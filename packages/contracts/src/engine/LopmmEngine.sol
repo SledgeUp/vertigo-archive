@@ -193,6 +193,20 @@ contract LopmmEngine {
         emit EventResolved(eventId, outcome);
     }
 
+    /// @notice Admin override for demo control: ends trading now and posts the final outcome.
+    /// @dev Owner only. Final results stay immutable; positions, books and funds are untouched.
+    function closeAndResolve(uint8 eventId, uint8 outcome) external {
+        if (msg.sender != owner) revert Unauthorized();
+        EventInfo storage info = events[eventId];
+        if (info.criteriaHash == 0 || info.resolved || outcome > VOID) {
+            revert InvalidEvent(eventId);
+        }
+        if (block.timestamp < info.closesAt) info.closesAt = uint64(block.timestamp);
+        info.resolved = true;
+        info.outcome = outcome;
+        emit EventResolved(eventId, outcome);
+    }
+
     function _define(uint8 eventId, bytes32 criteriaHash, uint64 closesAt, address resolver)
         private
     {

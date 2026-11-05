@@ -105,3 +105,13 @@ All 14 deployed contracts (router, collateral, gate/factory implementations and 
 engine/positions implementations, both beacons and the four beacon proxies) are source-verified
 on Sepolia Etherscan, e.g.
 [public engine](https://sepolia.etherscan.io/address/0x46bB1420e621A58a24Cc43E7af770a62b0725bd6).
+
+## Admin rollout on Sepolia (6 November 2026)
+
+Ten transactions (blocks 12,071,796 to 12,071,805, all successful; hashes in
+`deployments/11155111.json` under `adminUpgrade`): new engine implementation
+`0x41b1C082f6A2Ece560acf61037095211a970b3bF` with owner `closeAndResolve`, engine beacon
+upgraded (every live engine at once; state, positions and reserves preserved, rehearsed first on
+an anvil Sepolia fork), `VertigoRegistry` proxy `0x3E49b0d52283148C9B6Eb0E9189B52312c653007`, and
+readable criteria for the six initial events. The admin portal (`packages/admin`) reads this state
+live; its invite EIP-712 digest matches the deployed registry's `inviteDigest`.

@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./aqua": "./src/aqua.ts",
-    "./engine": "./src/engine.ts"
+    "./engine": "./src/engine.ts",
+    "./abi": "./src/abi.ts"
   },
   "dependencies": {
     "@vertigo/interfaces": "workspace:*",
