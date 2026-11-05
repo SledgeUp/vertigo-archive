@@ -9,9 +9,11 @@ import {LopmmEngine} from "../src/engine/LopmmEngine.sol";
 import {VertigoPositions} from "../src/engine/VertigoPositions.sol";
 import {CapacityGate} from "../src/identity/CapacityGate.sol";
 import {VertigoTestCollateral} from "../src/spike/VertigoTestCollateral.sol";
+import {VertigoFactory} from "../src/squads/VertigoFactory.sol";
 
-/// @notice Deploys the public engine stack on Sepolia (or an anvil fork of it) against the
-/// official Aqua registry, with a redeployed stock v1.0.2 router bound to that registry.
+/// @notice Deploys the engine stack on Sepolia (or an anvil fork of it) against the official Aqua
+/// registry: a redeployed stock v1.0.2 router bound to it, engine/positions implementations, the
+/// gate and the factory, then creates the public engine as a factory clone.
 /// Reads DEPLOYER_PRIVATE_KEY and CAPACITY_SIGNER_ADDRESS (or derives it from
 /// CAPACITY_SIGNER_PRIVATE_KEY) at runtime. Writes MANIFEST_PATH (default
 /// ../../deployments/local-11155111.json, ignored by git); public manifests are written by hand
@@ -28,6 +30,8 @@ contract DeployEngine is Script {
         VertigoPositions positions;
         CapacityGate gate;
         LopmmEngine engine;
+        VertigoFactory factory;
+        address engineImplementation;
     }
 
     function run() external returns (Deployment memory d) {
@@ -42,25 +46,39 @@ contract DeployEngine is Script {
         vm.startBroadcast(key);
         d.router = new AquaSwapVMRouter(REGISTRY, SEPOLIA_WETH, operator, "Vertigo SwapVM", "1.0.2");
         d.collateral = new VertigoTestCollateral();
-        d.positions = new VertigoPositions("Vertigo Positions", "VPOS");
         d.gate = new CapacityGate(operator, signer, 40e6);
-        d.engine = new LopmmEngine(
+        d.engineImplementation = address(new LopmmEngine());
+        d.factory = new VertigoFactory(
+            d.engineImplementation,
+            address(new VertigoPositions()),
             IAqua(REGISTRY),
             address(d.router),
             d.collateral,
-            d.positions,
             d.gate,
             operator,
-            operator,
-            Pricing.Config(8, 100e18, 30, 2e16)
+            20e6
         );
-        d.positions.bind(address(d.engine));
-        d.gate.registerEngine(address(d.engine), 20e6, true);
-        d.engine.defineEvent(0, keccak256("ETH/USD higher at close than at open"), closesAt);
-        d.engine.defineEvent(1, keccak256("BTC/USD higher at close than at open"), closesAt);
-        d.engine.defineEvent(2, keccak256("ETH outperforms BTC over the window"), closesAt);
-        d.collateral.mint(address(d.engine), vm.envOr("ENGINE_FUNDING", uint256(10_000e6)));
-        d.engine.activate();
+        d.gate.setRegistrar(address(d.factory), true);
+
+        VertigoFactory.CreateParams memory p;
+        p.name = "Vertigo Public";
+        p.config = Pricing.Config(8, 100e18, 30, 2e16);
+        p.funding = vm.envOr("ENGINE_FUNDING", uint256(10_000e6));
+        p.events = new LopmmEngine.EventSpec[](3);
+        p.events[0] = LopmmEngine.EventSpec(
+            0, keccak256("ETH/USD higher at close than at open"), closesAt, operator
+        );
+        p.events[1] = LopmmEngine.EventSpec(
+            1, keccak256("BTC/USD higher at close than at open"), closesAt, operator
+        );
+        p.events[2] = LopmmEngine.EventSpec(
+            2, keccak256("ETH outperforms BTC over the window"), closesAt, operator
+        );
+        d.collateral.mint(operator, p.funding);
+        d.collateral.approve(address(d.factory), p.funding);
+        (address engine, address positions) = d.factory.createPublicEngine(p);
+        d.engine = LopmmEngine(engine);
+        d.positions = VertigoPositions(positions);
         vm.stopBroadcast();
 
         writeManifest(d, operator, signer, closesAt);
@@ -77,6 +95,8 @@ contract DeployEngine is Script {
         vm.serializeAddress(m, "collateral", address(d.collateral));
         vm.serializeAddress(m, "positions", address(d.positions));
         vm.serializeAddress(m, "gate", address(d.gate));
+        vm.serializeAddress(m, "factory", address(d.factory));
+        vm.serializeAddress(m, "engineImplementation", d.engineImplementation);
         vm.serializeAddress(m, "operator", operator);
         vm.serializeAddress(m, "resolver", operator);
         vm.serializeAddress(m, "capacitySigner", signer);

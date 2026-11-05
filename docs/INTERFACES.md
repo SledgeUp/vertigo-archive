@@ -36,3 +36,15 @@ Registration, delegated grants, official deployment provenance, proposal encodin
 API exposes WS /ws public snapshot-required notifications and HTTP snapshots. It currently has no chain indexer. A must supply typed TradeExecuted/BlockUpdated/Claimed/EventResolved logs and deployment start blocks. B will add durable log IDs, checkpointing and reorg recovery.
 
 Manifest contract is not yet emitted: A supplies actual Sepolia addresses, code hashes, gate/engine bindings, adapter transaction builder, event definitions and selected upstream versions. Never insert example fixture addresses in a live manifest.
+
+## Engine factory (Engineer A, 2026-11-06)
+
+`VertigoFactory.createSquad(CreateParams{name, ensNode, config, events[], funding})` creates a
+privately funded squad engine in one transaction and emits `SquadCreated(index, engine, admin,
+positions, ensNode, promotional, funding, name)`. Each event spec fixes `{eventId,
+criteriaHash, closesAt, resolver}` before trading. The creator approves `funding` collateral to
+the factory first. B links ENS names using `ensNode` and the emitted engine address; the
+factory makes no ENS calls. Client: `buildCreateSquadTransaction` and `readSquads` in
+`@vertigo/protocol-client/engine`. The public engine is created the same way (owner-only,
+promotional). Engine resolution is now per event: `resolve` is accepted only from that event's
+resolver.

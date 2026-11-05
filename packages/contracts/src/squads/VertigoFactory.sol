@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: LicenseRef-Degensoft-SwapVM-1.1
+pragma solidity 0.8.30;
+
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
+import {IAqua} from "aqua/src/interfaces/IAqua.sol";
+
+import {LopmmPricing as Pricing} from "../lopmm/LopmmPricing.sol";
+import {LopmmEngine} from "../engine/LopmmEngine.sol";
+import {VertigoPositions} from "../engine/VertigoPositions.sol";
+import {CapacityGate} from "../identity/CapacityGate.sol";
+
+/// @notice Creates public and squad engines as EIP-1167 clones of one engine implementation.
+/// @dev One transaction clones a positions token and an engine, initializes both (events and the
+/// shipped Aqua strategy), registers the engine at the shared gate and funds it from the creator.
+/// Any failure reverts the whole creation. Each engine owns its books, collateral and positions;
+/// nothing in this factory can move an engine's funds afterwards.
+/// Vertigo integration added 2026-11-06; upstream license retained for SwapVM-dependent code.
+contract VertigoFactory {
+    using SafeERC20 for IERC20;
+
+    struct CreateParams {
+        string name;
+        /// @dev ENS namehash B links to this engine; metadata only, no ENS calls here.
+        bytes32 ensNode;
+        Pricing.Config config;
+        LopmmEngine.EventSpec[] events;
+        uint256 funding;
+    }
+
+    struct Squad {
+        address engine;
+        address positions;
+        address admin;
+        bytes32 ensNode;
+        uint64 createdAt;
+        bool promotional;
+        string name;
+    }
+
+    error Unauthorized();
+    error InvalidParams();
+
+    event SquadCreated(
+        uint256 indexed index,
+        address indexed engine,
+        address indexed admin,
+        address positions,
+        bytes32 ensNode,
+        bool promotional,
+        uint256 funding,
+        string name
+    );
+
+    address public immutable engineImplementation;
+    address public immutable positionsImplementation;
+    IAqua public immutable aqua;
+    address public immutable router;
+    IERC20 public immutable collateral;
+    CapacityGate public immutable gate;
+    address public immutable owner;
+    /// @notice Fee-inclusive personal allowance per engine per UTC day registered at the gate.
+    uint128 public immutable personalCap;
+
+    Squad[] private squads;
+    /// @notice 1-based index into squads; zero means not created by this factory.
+    mapping(address engine => uint256) public indexOf;
+    mapping(address creator => uint256) public creatorNonce;
+
+    constructor(
+        address engineImplementation_,
+        address positionsImplementation_,
+        IAqua aqua_,
+        address router_,
+        IERC20 collateral_,
+        CapacityGate gate_,
+        address owner_,
+        uint128 personalCap_
+    ) {
+        if (
+            engineImplementation_.code.length == 0 || positionsImplementation_.code.length == 0
+                || owner_ == address(0) || personalCap_ == 0
+        ) revert InvalidParams();
+        engineImplementation = engineImplementation_;
+        positionsImplementation = positionsImplementation_;
+        aqua = aqua_;
+        router = router_;
+        collateral = collateral_;
+        gate = gate_;
+        owner = owner_;
+        personalCap = personalCap_;
+    }
+
+    /// @notice Application-funded public engine; consumes the global promotional allowance.
+    function createPublicEngine(CreateParams calldata p)
+        external
+        returns (address engine, address positions)
+    {
+        if (msg.sender != owner) revert Unauthorized();
+        return _create(p, true);
+    }
+
+    /// @notice Privately funded squad engine; the caller becomes its admin and funds it.
+    function createSquad(CreateParams calldata p)
+        external
+        returns (address engine, address positions)
+    {
+        return _create(p, false);
+    }
+
+    function squadCount() external view returns (uint256) {
+        return squads.length;
+    }
+
+    function squadAt(uint256 index) external view returns (Squad memory) {
+        return squads[index];
+    }
+
+    function isEngine(address engine) external view returns (bool) {
+        return indexOf[engine] != 0;
+    }
+
+    /// @notice Addresses the creator's next engine and positions clones will have.
+    function predictNext(address creator)
+        external
+        view
+        returns (address engine, address positions)
+    {
+        (bytes32 engineSalt, bytes32 positionsSalt) = _salts(creator, creatorNonce[creator]);
+        engine = Clones.predictDeterministicAddress(engineImplementation, engineSalt);
+        positions = Clones.predictDeterministicAddress(positionsImplementation, positionsSalt);
+    }
+
+    function _create(CreateParams calldata p, bool promotional)
+        private
+        returns (address engine, address positions)
+    {
+        if (p.funding == 0 || bytes(p.name).length == 0 || bytes(p.name).length > 64) {
+            revert InvalidParams();
+        }
+        (bytes32 engineSalt, bytes32 positionsSalt) = _salts(msg.sender, creatorNonce[msg.sender]++);
+        positions = Clones.cloneDeterministic(positionsImplementation, positionsSalt);
+        engine = Clones.cloneDeterministic(engineImplementation, engineSalt);
+        VertigoPositions(positions).initialize(engine, p.name, "VPOS");
+        LopmmEngine(engine)
+            .initialize(
+                LopmmEngine.InitParams({
+                    aqua: aqua,
+                    router: router,
+                    collateral: collateral,
+                    positions: VertigoPositions(positions),
+                    gate: gate,
+                    owner: msg.sender,
+                    config: p.config
+                }),
+                p.events
+            );
+        gate.registerEngine(engine, personalCap, promotional);
+        collateral.safeTransferFrom(msg.sender, engine, p.funding);
+        squads.push(
+            Squad({
+                engine: engine,
+                positions: positions,
+                admin: msg.sender,
+                ensNode: p.ensNode,
+                createdAt: uint64(block.timestamp),
+                promotional: promotional,
+                name: p.name
+            })
+        );
+        indexOf[engine] = squads.length;
+        emit SquadCreated(
+            squads.length - 1,
+            engine,
+            msg.sender,
+            positions,
+            p.ensNode,
+            promotional,
+            p.funding,
+            p.name
+        );
+    }
+
+    function _salts(address creator, uint256 nonce) private pure returns (bytes32, bytes32) {
+        bytes32 salt = keccak256(abi.encode(creator, nonce));
+        return (salt, keccak256(abi.encode(salt, "positions")));
+    }
+}
