@@ -1157,3 +1157,63 @@ footer > span:last-child {
     scroll-behavior: auto !important;
   }
 }
+
+.wallet-dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: 24px;
+  color: var(--text);
+  background: #191c21;
+  border: 1px solid #454b51;
+  border-radius: 16px;
+}
+.wallet-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+.wallet-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.wallet-dialog-heading h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.wallet-dialog-heading button {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: 24px;
+}
+.wallet-dialog p {
+  margin: 12px 0;
+  line-height: 1.6;
+  font-size: 14px;
+}
+.wallet-options {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+.wallet-options button {
+  background: var(--panel);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #454b51;
+  border-radius: 10px;
+  text-align: left;
+}
+.wallet-options button:hover {
+  border-color: #b9d1b1;
+}
+.wallet-options button span:last-child {
+  font-size: 12px;
+  opacity: 0.7;
+}

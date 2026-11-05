@@ -56,7 +56,7 @@ Live voucher signing additionally requires CAPACITY_SIGNER_PRIVATE_KEY, CAPACITY
 
 ## Connect ENS
 
-Set RPC_URL to a Sepolia RPC, ENS_RESOLVER_ADDRESS to your actual resolver instance, and ENS_PARENT_NAME if owned. The UI can read records and simulate/publish a permitted setter transaction from the connected wallet. It does not register names or claim a configured address is an official v2 deployment merely because code exists there.
+Set RPC_URL to a Sepolia RPC, ENS_RESOLVER_ADDRESS to your actual resolver instance, and ENS_PARENT_NAME if owned. The UI resolves records through the Universal Resolver, checks the actual resolver against the configured squad instance, and can read records and simulate/publish a permitted setter transaction from the connected wallet. It does not register names or claim a configured address is an official v2 deployment merely because code exists there.
 
 For a read-only CLI trial, set ENS_NAME and run `pnpm --filter @vertigo/ens inspect`.
 
@@ -77,3 +77,9 @@ Original project-specific planning predates implementation and is preserved in t
 Engineer A's Foundry project, pure math/CRE/bots package boundaries, structure checker, protocol design and CI are preserved. See CODEBASE_PLAN.md and REPO_STRUCTURE.md. The combined toolchain is Node 24+ / pnpm 11.18.0 because the implemented local API uses Node SQLite. Web routes follow src/app. Run pnpm check for structure, compatibility pins, types, application/client tests, package/web builds and Foundry tests.
 
 A's newer commits add real pinned Aqua/SwapVM smoke contracts and compatibility tests, plus a Sepolia-only deployment script that has not been broadcast. These are separate from the app's fixture provider and do not implement LOPMM pricing. See COMPATIBILITY_PLAN.md, docs/SPIKE.md and docs/1inch/README.md. Protocol SDKs use a dedicated @vertigo/protocol-client/aqua entry; the application HTTP client remains the main entry.
+
+## World/ENS setup in progress
+
+The local ignored .env holds the identity salt; keep it stable and private. Add WORLD_APP_ID, WORLD_RP_ID and WORLD_RP_SIGNING_KEY from the Vertigo app's World ID 4.0 registration at https://developer.world.org. Never share the signing key in chat. WORLD_ACTION remains vertigo-capacity-v1; actions scope uniqueness and must not change between checks. Production needs a usable Proof of Human credential. Neither engineer currently has one, so use an eligible tester or complete Orb verification before claiming a production success. Official simulator checks use WORLD_EXPECTED_ENVIRONMENT=staging and do not prove a real human identity. Keep production and test environments separate. No capacity gate/engine or wallet private key is needed just to verify identity.
+
+ENS registration steps and the current public preflight result are in docs/ENS.md. The Sepolia parent is now registered and locally configured; the first squad chain metadata write is confirmed on Sepolia, while delegated permissions and a real World proof remain pending.

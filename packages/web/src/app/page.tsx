@@ -1,11 +1,10 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   createWalletClient,
   createPublicClient,
   custom,
   getAddress,
-  type EIP1193Provider,
   type Hex,
 } from "viem";
 import { sepolia } from "viem/chains";
@@ -24,6 +23,7 @@ import {
   type Position,
   type Address,
 } from "@vertigo/interfaces";
+import { discoverWallets, type BrowserWallet } from "../lib/wallets";
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
 const coords = [
@@ -46,14 +46,6 @@ const short = [
   "Live demo",
   "Attendance",
 ];
-function injected(): EIP1193Provider {
-  const p = (window as unknown as { ethereum?: EIP1193Provider }).ethereum;
-  if (!p)
-    throw new Error(
-      "No wallet found. Install a compatible browser wallet to connect.",
-    );
-  return p;
-}
 function money(v: string) {
   return v;
 }
@@ -84,6 +76,69 @@ export default function Home() {
     [recordKey, setRecordKey] = useState("org.vertigo.evidence"),
     [recordValue, setRecordValue] = useState(""),
     [receipt, setReceipt] = useState<string | null>(null);
+  const [worldStatus, setWorldStatus] = useState<{
+    verified: boolean;
+    environment: string | null;
+  } | null>(null);
+  useEffect(() => {
+    setWorldStatus(null);
+    if (!wallet) return;
+    let active = true;
+    void api
+      .request<{ verified: boolean; environment: string | null }>(
+        "/api/idkit/status",
+      )
+      .then((status) => {
+        if (active) setWorldStatus(status);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [wallet]);
+  const [wallets, setWallets] = useState<BrowserWallet[]>([]);
+  const [connectedWallet, setConnectedWallet] = useState<BrowserWallet | null>(
+    null,
+  );
+  const [walletPickerOpen, setWalletPickerOpen] = useState(false);
+  const walletDialog = useRef<HTMLDialogElement>(null);
+  const discovery = useRef<ReturnType<typeof discoverWallets> | null>(null);
+  useEffect(() => {
+    const observer = discoverWallets(window, setWallets);
+    discovery.current = observer;
+    return () => {
+      observer.destroy();
+      discovery.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const dialog = walletDialog.current;
+    if (walletPickerOpen && dialog && !dialog.open) dialog.showModal();
+    else if (!walletPickerOpen && dialog?.open) dialog.close();
+  }, [walletPickerOpen]);
+  useEffect(() => {
+    const provider = connectedWallet?.provider;
+    if (!provider?.on || !wallet) return;
+    const invalidate = () => {
+      setWallet(null);
+      setConnectedWallet(null);
+      void run("wallet-change", async () => {
+        await api.request("/api/auth/logout", {});
+        setNotice(
+          "Wallet account changed or disconnected. Choose a wallet and sign in again.",
+        );
+      });
+    };
+    const accountsChanged = (accounts: string[]) => {
+      if (accounts[0]?.toLowerCase() !== wallet.toLowerCase()) invalidate();
+    };
+    provider.on("accountsChanged", accountsChanged);
+    provider.on("disconnect", invalidate);
+    return () => {
+      provider.removeListener?.("accountsChanged", accountsChanged);
+      provider.removeListener?.("disconnect", invalidate);
+    };
+  }, [connectedWallet, wallet]);
   const refresh = useCallback(async () => {
     const [c, m, p] = await Promise.all([
       api.config(),
@@ -140,15 +195,14 @@ export default function Home() {
       ].sort((a, b) => a.eventId - b.eventId);
     });
   };
-  async function connect() {
+  async function connect(chosen: BrowserWallet) {
     const client = createWalletClient({
       chain: sepolia,
-      transport: custom(injected()),
+      transport: custom(chosen.provider),
     });
     const [address] = await client.requestAddresses();
     if (!address) throw new Error("Wallet connection was cancelled.");
     const account = getAddress(address);
-    setWallet(account);
     const challenge = await api.request<{ id: string; message: string }>(
       "/api/auth/challenge",
       { wallet: account },
@@ -158,7 +212,10 @@ export default function Home() {
       message: challenge.message,
     });
     await api.request("/api/auth/verify", { id: challenge.id, signature });
-    setNotice("Wallet authenticated. No token transfer was requested.");
+    setWallet(account);
+    setConnectedWallet(chosen);
+    setWalletPickerOpen(false);
+    setNotice(`${chosen.name} authenticated. No token transfer was requested.`);
   }
   async function startWorld() {
     if (!wallet) throw new Error("Connect and authenticate your wallet first.");
@@ -170,8 +227,9 @@ export default function Home() {
     setWorldOpen(true);
   }
   async function publishRecord() {
-    if (!wallet) throw new Error("Connect and authenticate a wallet first.");
-    const provider = injected(),
+    if (!wallet || !connectedWallet)
+      throw new Error("Connect and authenticate a wallet first.");
+    const provider = connectedWallet.provider,
       client = createWalletClient({
         chain: sepolia,
         transport: custom(provider),
@@ -182,6 +240,11 @@ export default function Home() {
       });
     if ((await client.getChainId()) !== 11155111)
       throw new Error("Switch your wallet to Ethereum Sepolia.");
+    const accounts = await client.getAddresses();
+    if (accounts[0]?.toLowerCase() !== wallet.toLowerCase())
+      throw new Error(
+        "Your wallet account changed. Connect and sign in again.",
+      );
     const tx = await api.request<{ to: Address; data: Hex; chainId: number }>(
       "/api/ens/prepare-write",
       { name: ensName, key: recordKey, value: recordValue },
@@ -210,6 +273,65 @@ export default function Home() {
   const chainCorrect = config?.mode === "fixture";
   return (
     <main>
+      <dialog
+        ref={walletDialog}
+        className="wallet-dialog"
+        aria-labelledby="wallet-dialog-title"
+        onCancel={() => setWalletPickerOpen(false)}
+        onClose={() => setWalletPickerOpen(false)}
+      >
+        <div className="wallet-dialog-heading">
+          <h2 id="wallet-dialog-title">Choose your wallet</h2>
+          <button
+            type="button"
+            aria-label="Close wallet picker"
+            onClick={() => setWalletPickerOpen(false)}
+          >
+            ×
+          </button>
+        </div>
+        <p>
+          Select the browser wallet you want to use for signing in and
+          publishing records.
+        </p>
+        <div className="wallet-options">
+          {wallets.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              disabled={!!busy}
+              onClick={() => void run("wallet", () => connect(option))}
+            >
+              <span>{option.name}</span>
+              <span>
+                {connectedWallet?.provider === option.provider
+                  ? "Connected"
+                  : "Connect ↗"}
+              </span>
+            </button>
+          ))}
+        </div>
+        {wallets.length === 0 && (
+          <p>
+            No browser wallets detected. Open Vertigo in the browser where your
+            wallet extension is enabled, then refresh this list.
+          </p>
+        )}
+        {busy === "wallet" && (
+          <p role="status">
+            Complete the connection and sign-in request in your selected wallet.
+          </p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <button
+          type="button"
+          className="secondary"
+          disabled={!!busy}
+          onClick={() => discovery.current?.refresh()}
+        >
+          Refresh wallet list
+        </button>
+      </dialog>
       <header className="topbar">
         <a className="brand" href="/" aria-label="Vertigo home">
           <span className="brand-mark">v</span>vertigo
@@ -232,7 +354,15 @@ export default function Home() {
         <button
           className="wallet"
           disabled={!!busy}
-          onClick={() => void run("wallet", connect)}
+          title={
+            connectedWallet
+              ? `Connected with ${connectedWallet.name}. Click to change wallet.`
+              : "Choose a browser wallet"
+          }
+          onClick={() => {
+            discovery.current?.refresh();
+            setWalletPickerOpen(true);
+          }}
         >
           <span className="wallet-dot" />
           {wallet
@@ -648,6 +778,7 @@ export default function Home() {
                     onChange={(e) => setRecordKey(e.target.value)}
                   >
                     {[
+                      "org.vertigo.chain",
                       "org.vertigo.evidence",
                       "org.vertigo.outcome",
                       "org.vertigo.engine",
@@ -689,9 +820,9 @@ export default function Home() {
                   </a>
                 )}
                 <p className="fine">
-                  Direct resolver reads do not prove name registration or ENSv2
-                  provenance. Permission failures are enforced by the configured
-                  contract.
+                  Reads use ENS resolution and check the configured squad
+                  resolver. Writes require the connected wallet's onchain
+                  permissions. Record edits do not finalize event outcomes.
                 </p>
               </section>
             )}
@@ -867,8 +998,19 @@ export default function Home() {
                   ? "Verify with World ID ↗"
                   : "World verification not connected"}
               </button>
+              <p role="status" className="fine">
+                {worldStatus?.verified
+                  ? worldStatus.environment === "staging"
+                    ? "✓ World test proof verified for this wallet"
+                    : worldStatus.environment === "production"
+                      ? "✓ World production proof verified for this wallet"
+                      : "✓ World proof previously accepted for this wallet (environment was not recorded)"
+                  : wallet
+                    ? "World proof not yet confirmed for this wallet"
+                    : "Connect your wallet to check World verification"}
+              </p>
               <div className="demo-identity">
-                <span>FOR THIS LOCAL PREVIEW</span>
+                <span>SEPARATE DEMO IDENTITY · NO WORLD PROOF</span>
                 <button
                   disabled={demoIdentity || !!busy}
                   onClick={() =>
@@ -915,7 +1057,10 @@ export default function Home() {
             const r = await api.request<{
               verified: boolean;
               warning?: string;
+              environment: string;
             }>("/api/idkit/verify", result);
+            if (!r.verified) throw new Error("World proof was not verified.");
+            setWorldStatus({ verified: true, environment: r.environment });
             setNotice(
               r.warning ??
                 "World identity verified. Capacity remains subject to the deployed contract.",

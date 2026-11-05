@@ -35,6 +35,24 @@ export class WorldService {
     readonly fetcher: typeof fetch = fetch,
     readonly now = () => Math.floor(Date.now() / 1000),
   ) {}
+  status(session: Session) {
+    const binding = this.store.get<{
+      humanId: Address;
+      environment?: string;
+      rpId?: string;
+      action?: string;
+      verifiedAt?: number;
+    }>("wallet", session.wallet.toLowerCase());
+    const matches =
+      !!binding &&
+      (!binding.rpId || binding.rpId === this.config.rpId) &&
+      (!binding.action || binding.action === this.config.action);
+    return {
+      verified: matches,
+      environment: matches ? (binding.environment ?? null) : null,
+      verifiedAt: matches ? (binding.verifiedAt ?? null) : null,
+    };
+  }
   request(session: Session) {
     const c = this.config;
     if (
@@ -176,7 +194,13 @@ export class WorldService {
           "Proof request already consumed.",
         );
       this.store.set("human", humanId, { wallet: session.wallet });
-      this.store.set("wallet", session.wallet.toLowerCase(), { humanId });
+      this.store.set("wallet", session.wallet.toLowerCase(), {
+        humanId,
+        environment: c.environment,
+        rpId: c.rpId,
+        action: c.action,
+        verifiedAt: this.now(),
+      });
     });
     if (!c.capacityKey || !c.gate || !c.engine)
       return {

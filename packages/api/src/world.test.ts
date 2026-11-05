@@ -96,3 +96,33 @@ it("fails closed if upstream success has the wrong environment", async () => {
     /expected environment/,
   );
 });
+
+it("reports only actual World bindings, not the sample demo identity", async () => {
+  const { world, store } = setup();
+  const s = session();
+  store.set("demo-identity", s.wallet, { verified: true });
+  expect(world.status(s).verified).toBe(false);
+  await world.verify(s, proof(world, s));
+  expect(world.status(s)).toMatchObject({
+    verified: true,
+    environment: "staging",
+  });
+  expect(
+    world.status(session("other", "0x0000000000000000000000000000000000000002"))
+      .verified,
+  ).toBe(false);
+  expect(
+    new WorldService(store, { ...config, action: "different-action" }).status(s)
+      .verified,
+  ).toBe(false);
+});
+it("does not invent an environment for earlier verified bindings", () => {
+  const { world, store } = setup();
+  const s = session();
+  store.set("wallet", s.wallet.toLowerCase(), { humanId: "legacy-binding" });
+  expect(world.status(s)).toEqual({
+    verified: true,
+    environment: null,
+    verifiedAt: null,
+  });
+});

@@ -8,7 +8,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "inspect": "tsx --env-file-if-exists=../../.env src/inspect.ts"
+    "inspect": "tsx --env-file-if-exists=../../.env src/inspect.ts",
+    "preflight": "tsx --env-file-if-exists=../../.env src/preflight.ts",
+    "namespace": "tsx --env-file-if-exists=../../.env src/namespace.ts"
   },
   "dependencies": {
     "viem": "2.57.16",

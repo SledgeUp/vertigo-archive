@@ -1,0 +1,15 @@
+{
+  "chainId": 11155111,
+  "transactionHash": "0x5d15cb0ed0eb082648fd14fc6a8721bfa18c266ced079fd3a79b3a6a022496ac",
+  "status": "success",
+  "blockNumber": "12071003",
+  "from": "0x034501ca001dcd286d9705adafba21416c7734a0",
+  "resolver": "0xfb1dbd6d6a93cb1724909d4c8a2370ffbfa91ed6",
+  "function": "setText",
+  "name": "mumbai.vertigo-mumbai-2026.eth",
+  "key": "org.vertigo.chain",
+  "value": "11155111",
+  "universalResolverReadBack": "11155111",
+  "submittedBy": "user wallet",
+  "verifiedBy": "receipt, decoded transaction and ENS resolution"
+}

@@ -1,7 +1,6 @@
 import {
   createPublicClient,
   http,
-  namehash,
   parseAbi,
   encodeFunctionData,
   type Address,
@@ -38,17 +37,17 @@ export async function readRecords(
   const code = await client.getCode({ address: resolver });
   if (!code || code === "0x")
     throw new Error("No resolver code at the configured address.");
+  const actualResolver = await client.getEnsResolver({ name });
+  if (actualResolver.toLowerCase() !== resolver.toLowerCase())
+    throw new Error(
+      "Name does not resolve through the configured squad resolver.",
+    );
   const values = await Promise.all(
     ENS_KEYS.map(
       async (key) =>
         [
           key,
-          await client.readContract({
-            address: resolver,
-            abi: resolverAbi,
-            functionName: "text",
-            args: [namehash(name), key],
-          }),
+          (await client.getEnsText({ name, key, strict: true })) ?? "",
         ] as const,
     ),
   );
@@ -57,7 +56,7 @@ export async function readRecords(
     resolver,
     chainId: sepolia.id,
     records: Object.fromEntries(values),
-    note: "Direct reads from the explicitly configured resolver; this does not prove registration or ENSv2 provenance.",
+    note: "Records resolved through the canonical Universal Resolver and matched to the configured squad resolver. Registration ownership and resolver permissions require separate checks.",
   };
 }
 export function buildRecordWrite(

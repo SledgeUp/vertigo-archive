@@ -79,3 +79,10 @@ it("rejects foreign-origin mutations and missing integration configuration", asy
   );
   expect((await app.request("/api/ens/records?name=x.eth")).status).toBe(503);
 });
+
+it("requires authentication before returning World verification status", async () => {
+  const store = new Store();
+  stores.push(store);
+  const { app } = createApp({ store });
+  expect((await app.request("/api/idkit/status")).status).toBe(401);
+});

@@ -44,3 +44,15 @@ Application: 22 tests across six suites. SDK/client: three tests. Foundry: 16 lo
 Frozen installation and the full pnpm check passed after reconciliation on Node 24.18.0, pnpm 11.18.0 and checksum-verified Foundry 1.9.0: 41 tests passed, one optional fork test skipped. The check includes dependency/source pins, TypeScript, Foundry formatting, Solidity compilation and production web/package builds. A production smoke check rendered the moved src/app page and verified the API proxy with temporary fixture data. Prior browser checks at 390px and 1440px found no horizontal overflow and verified the fixture trade/resolve/claim/round journey; screenshot: docs/screenshots/first-build.jpg.
 
 Upstream submodule tests are excluded from the application Vitest runner; the protocol's own Node and Foundry suites run separately. No public deployment, real World/ENS proof or completed LOPMM trade has been demonstrated. Shared main is the integration branch; both engineers' histories are retained without force-pushing.
+
+## ENS parent registration follow-up
+
+User registered vertigo-mumbai-2026.eth. Sepolia ETHRegistry ownership matches 0x034501cA001DcD286D9705AdaFbA21416c7734A0; its resolver is 0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6. Parent and mumbai wildcard record reads succeed through the running API. A proposed org.vertigo.chain=11155111 write simulates successfully for the owner and reverts for an unrelated wallet. No record-write transaction was broadcast; wallet confirmation is next. Evidence: docs/ens/namespace-sepolia.json. Five ENS helper tests and ENS/web type checks passed for this follow-up. World credentials are locally loaded with successful request signing; no actual World proof has completed.
+
+The first ENS squad metadata write is now confirmed: 0x5d15cb0ed0eb082648fd14fc6a8721bfa18c266ced079fd3a79b3a6a022496ac succeeded at Sepolia block 12071003. org.vertigo.chain on mumbai.vertigo-mumbai-2026.eth reads back as 11155111 through ENS resolution. See docs/ens/record-chain-sepolia.json. World proof completion and ENS delegated roles remain pending.
+
+## World status follow-up
+
+The local database now contains a real WorldService identity binding for the ENS owner wallet (confirmed without exposing identity/nullifier values). That binding is written only after upstream proof acceptance. The app was configured for staging during this flow; the earlier stored binding lacks per-proof environment/time metadata, so the status API deliberately reports those historical fields as unknown rather than inventing them. No production proof is claimed.
+
+Added an authenticated World status endpoint and a separate persistent World-status display for the connected wallet; the sample demo identity label is explicitly unrelated. New successful verifications store environment, RP/action and verification time. Status lookups do not disclose the internal human identifier. Nine targeted World/API tests and API/web type checks passed. ENS permission delegation/revocation remains next.

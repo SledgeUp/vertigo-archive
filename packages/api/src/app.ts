@@ -236,6 +236,16 @@ export function createApp(options: AppOptions = {}) {
     setCookie(c, "vertigo_session", "", { maxAge: 0, path: "/api" });
     return c.json({ ok: true });
   });
+  app.get("/api/idkit/status", (c) => {
+    const s = session(c);
+    return c.json(
+      world?.status(s) ?? {
+        verified: false,
+        environment: null,
+        verifiedAt: null,
+      },
+    );
+  });
   app.post("/api/idkit/rp-signature", (c) => {
     if (!world)
       throw new VertigoError(

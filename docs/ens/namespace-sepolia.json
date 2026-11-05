@@ -1,0 +1,41 @@
+{
+  "chainId": 11155111,
+  "blockNumber": "12070916",
+  "name": "vertigo-mumbai-2026.eth",
+  "owner": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+  "registry": "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",
+  "status": 2,
+  "resolver": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+  "subregistry": "0x0000000000000000000000000000000000000000",
+  "parentRecords": {
+    "org.vertigo.chain": "",
+    "org.vertigo.engine": "",
+    "org.vertigo.question": "",
+    "org.vertigo.closesAt": "",
+    "org.vertigo.rule": "",
+    "org.vertigo.source": "",
+    "org.vertigo.outcome": "",
+    "org.vertigo.evidence": ""
+  },
+  "squadRecords": {
+    "org.vertigo.chain": "",
+    "org.vertigo.engine": "",
+    "org.vertigo.question": "",
+    "org.vertigo.closesAt": "",
+    "org.vertigo.rule": "",
+    "org.vertigo.source": "",
+    "org.vertigo.outcome": "",
+    "org.vertigo.evidence": ""
+  },
+  "ownerWriteSimulation": true,
+  "unrelatedWalletWriteSimulation": false,
+  "proposedWrite": {
+    "name": "mumbai.vertigo-mumbai-2026.eth",
+    "key": "org.vertigo.chain",
+    "value": "11155111",
+    "chainId": 11155111,
+    "to": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+    "data": "0xc7279f88000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000e00000000000000000000000000000000000000000000000000000000000000020066d756d626169137665727469676f2d6d756d6261692d32303236036574680000000000000000000000000000000000000000000000000000000000000000116f72672e7665727469676f2e636861696e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000083131313535313131000000000000000000000000000000000000000000000000"
+  },
+  "broadcast": false
+}
