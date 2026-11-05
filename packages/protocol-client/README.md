@@ -27,6 +27,18 @@ Import from `@vertigo/protocol-client/engine`; the root entry stays the HTTP cli
   `buildClaimTransaction`, `encodeCapacityAuth`, `encodeTradeArgs`.
 - Squads: `buildCreateSquadTransaction` (creator approves funding to the factory first) and
   `readSquads`; `vertigoFactoryAbi`.
+- **Amount-based trading** (what members type): `quoteByAmount(client, engine, { legs, amountUsdc,
+  humanId?, deadline })` reads the engine's live books at one block, runs the contract-identical
+  `lopmm-core` bounded-grid search for the largest position the amount buys (capped by the
+  member's remaining daily allowance when `humanId` is given), cross-checks the result against the
+  engine's own `previewOrder` at that block, and returns a `Quote` in the `@vertigo/interfaces`
+  shape plus the data to trade. `buildAmountTrade(result, { voucher, signature })` returns
+  `approve` (exact payment) and `trade` (router `maxIn` = the typed amount, bound to the quote's
+  `stateVersion`). Typed failures: `AMOUNT_TOO_SMALL`, `NO_FEASIBLE_TARGET`, `ALLOWANCE_EXHAUSTED`.
+- `readPositionsOf(client, engine, positions, owner, { fromBlock })`: holdings rebuilt from
+  ERC-721 Transfer logs since the deployment block, with status `open | claimable | claimed |
+  lost` and the payout the engine pays now (contract-identical Void averaging).
+- `readSquadMeta(client, registry, engine)`: members, published event text, active parlays.
 - `prepareTrade` reads authoritative state and returns the wallet transaction bound to the
   exact state version, expected position ID and fee-inclusive payment cap, plus the matching
   router quote call (send it from the trader).

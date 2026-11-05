@@ -9,6 +9,7 @@
   "include": [
     "src/aqua.ts",
     "src/engine.ts",
-    "src/abi.ts"
+    "src/abi.ts",
+    "src/amount.ts"
   ]
 }

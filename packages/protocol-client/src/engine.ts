@@ -392,3 +392,6 @@ export async function readSquads(client: PublicClient, factory: Address) {
 export function createEngineReadClient(rpc: string): PublicClient {
   return createPublicClient({chain: sepolia,transport: http(rpc,{timeout:15000})});
 }
+
+// Amount-based quoting, positions and registry readers.
+export * from './amount.js';
