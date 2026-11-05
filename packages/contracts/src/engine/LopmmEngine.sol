@@ -200,6 +200,16 @@ contract LopmmEngine {
         }
     }
 
+    /// @notice Current joint probabilities over the selected events' patterns (WAD).
+    function quote(uint16 mask) public view returns (uint256[] memory) {
+        return Pricing.quote(config(), mask, selectedBooks(mask));
+    }
+
+    /// @notice Feasible requested-probability interval for one side of a selection.
+    function bounds(uint16 mask, uint8 side) external view returns (Pricing.Bounds memory) {
+        return Pricing.bounds(quote(mask), side, floorWad);
+    }
+
     /// @notice Read-only preview against authoritative state, with the version to bind.
     function previewOrder(uint16 mask, uint8 side, uint256 requestedWad)
         external

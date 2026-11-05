@@ -456,6 +456,17 @@ contract LopmmEngineTest is EngineFixture {
         assertEq(usdc.balanceOf(alice), 100e6 - spent);
     }
 
+    function testQuoteAndBoundsViewsTrackTrades() public {
+        uint256[] memory fresh = engine.quote(5);
+        assertEq(fresh.length, 4);
+        assertEq(fresh[0] + fresh[1] + fresh[2] + fresh[3], 1e18);
+        Pricing.Bounds memory b = engine.bounds(5, 3);
+        assertTrue(b.available);
+        assertEq(b.currentWad, fresh[3]);
+        (, Pricing.Preview memory p) = buy(alice, 5, 3, b.currentWad + 1e17);
+        assertEq(engine.quote(5), p.quoteAfterWad);
+    }
+
     function testRuntimeSizesFitEip170() public view {
         assertLe(address(engine).code.length, 24_576);
         assertLe(address(positions).code.length, 24_576);

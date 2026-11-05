@@ -9,7 +9,10 @@ evm_version = "cancun"
 optimizer = true
 optimizer_runs = 700
 via_ir = true
-fs_permissions = [{ access = "read", path = "./test/fixtures" }]
+fs_permissions = [
+    { access = "read", path = "./test/fixtures" },
+    { access = "write", path = "../../deployments" },
+]
 
 [profile.default.optimizer_details]
 yul = true
