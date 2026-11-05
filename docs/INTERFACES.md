@@ -77,3 +77,13 @@ engine enforces the quoted `stateVersion`, so the member never pays more than ty
 price reverts instead of filling worse. Pass `humanId` so the quote is capped by the remaining
 daily allowance instead of failing at the gate. Positions: `readPositionsOf(..., { fromBlock:
 deployedAtBlock })`; squad metadata: `readSquadMeta`.
+
+## Squad voting and activity feeds (Engineer A, 2026-11-06)
+
+Subjective squad events can name `SquadVoteResolver` (`voteResolver` in the manifest) as resolver.
+App screens: `readVote(client, resolver, engine, eventId)` (phase, deadlines, tally, majority,
+finalizable outcome, evidence, challenge), `canVote(..., wallet)`, and `voteTransactions.{open,
+propose, challenge, vote, finalize}` for the member's wallet. Electors are squad members whose
+wallet the gate has bound to a verified human (they traded once with a voucher). Feeds:
+`readActivity(client, engine, { fromBlock })` returns ordered trades, claims and resolutions;
+`summarizeActivity` gives volume, fees and a per-wallet leaderboard.
