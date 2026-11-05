@@ -1,83 +1,97 @@
 # Vertigo Engineer B Agent Brief
 
-Prepared and updated 4 November 2026 IST. Assigned to you and your coding agent. Role: application, backend, identity, ENS and indexing engineer. Confirmed prize targets: Aqua, ENS and World. ENS squads are core. This handoff is planning material. Begin implementation only after the human confirms the allowed event start and the eligibility decision described in the main plan.
+Updated 5 November 2026 IST. Assigned to you and your coding agent. You own app, backend, World identity, ENS and the user-facing squad experience. Your teammate is Engineer A and owns pricing, contracts, adapters, settlement and deployments.
 
-## Mission and required context
+Read Vertigo ETHGlobal Mumbai Team Build Plan.md first, especially sections 3–5 and 9–17, then source sections 22, 25–27 and the consumer-order part of section 23.
 
-Build the independently runnable application half of **Vertigo**, a valueless-test-token prediction app. Users discover a real named ENS squad, select one to three binary events, inspect a multi-scenario position, verify human capacity, pay onchain, watch connected books reprice, and claim after resolution. A constrained squad-event creation and delegated ENS outcome lifecycle are required. The pricing engine buys shares across sub-books, so partial matches may pay. Do not show fixed conjunction odds or calculate a promised payout as stake divided by probability.
+## Confirmed scope and changes
 
-Read `Vertigo ETHGlobal Mumbai Team Build Plan.md`, especially sections 4–9 and 11–20. The original Parlay Pool file is background and references implementation sections that are absent. The main plan fixes cross-team boundaries; you choose your app’s granular design.
+Full updated squads are required: a separate engine per squad, squad/member/event names, custom events and shared slips. After the trading loop, add majority-vote disputes, treasury approval/contribution splitting, round rollover and scoring.
 
-Your teammate is Engineer A and owns the math, core contracts, execution SDK, required pool-facing ENS finalizer, CRE workflow/receiver, and deployment manifest. CRE supports objective resolution without a Chainlink prize selection. Start with shared mock fixtures. Your app should switch from fixtures to their SDK by changing the provider, not by rewriting screens.
+Partner targets are ENS and World plus one execution partner. The initial tests may choose Uniswap instead of Aqua, in source order: custom SwapVM → Uniswap v4 → AquaApp → standalone engine. CRE supports objective settlement, normally without a prize selection.
 
-## Ownership
+Keep the stronger payout, collateral and identity protections when updating the interfaces. Do not continue with the old single-pool-only design, reserved event-slot assumption or optional ENS scope.
 
-Own `apps/web`, `apps/service`, `packages/app-client`, app/identity/indexing tests, `tests/e2e`, `tests/acceptance`, `docs/app`, `docs/world`, required `integrations/ens` and `docs/ens`, and the submission pack. A supplies protocol README/evidence sections; you assemble the coherent final README.
+## Own these paths
 
-After shared bootstrap, A owns `packages/interfaces` and root workspace/lockfile edits. Request dependency additions in a small package/version list rather than concurrently changing the lockfile. Do not patch protocol math or contract storage. Boundary changes require a version and updated fixture; ordinary component/service decisions are yours.
+- packages/web: Next.js app, wallet states, ENS names/rooms, event forms, shared slips, votes and treasury screens.
+- packages/api: API, authentication, World verification/signing, database/log reader, WebSocket and keeper orchestration.
+- packages/ens: official ENS calls/scripts/wrappers and permission/encoding fixtures.
+- packages/bots: demo orchestration; import A's pricing and independent-book model.
+- App/end-to-end tests, docs/app/DESIGN.md, docs/ENS.md, docs/DEBRIEF.md and the assembled README/submission pack.
 
-## Frozen boundary to consume
+A owns packages/interfaces after joint review, packages/protocol-client, pricing/core contracts, CRE, deployments and root lockfile. Request dependency additions rather than editing the lockfile concurrently. Never patch settlement math to match an animation.
 
-At kickoff jointly confirm interface v0.1 from section 9: QuoteV1, TradeRequestV1, snapshots, position/event shapes, exact ABI, typed transaction builder, EIP-712 capacity voucher, resolution report schema, manifest, errors and SSE events.
+## First shared agreement
 
-- JSON money/WAD/big integers are decimal strings; settlement is in raw 6-decimal mock-token units.
-- Lowest selected event ID is the most significant pattern bit. Display all `2^m` scenario payouts in that order.
-- Quote contains concrete target, version, max cost/deadline and payouts. Another trade invalidates its version; require the user to review the refreshed quote.
-- Contract/indexed state is authoritative. Mocks visibly say “Demo fixtures”; pending indexing is not a failed onchain transaction.
-- A’s SDK builds the execution transaction. No SwapVM bytecode construction inside UI components.
-- Deployments are imported from one manifest. Reject chain/interface/token mismatches rather than guessing addresses.
-- Freeze `SquadConfigV1`, `EnsOutcomeV1` ABI encoding, event text key and finalizer methods with A at G0. Your official ENS writes and their finalizer must consume identical bytes.
-- Seven seeded events plus one squad-created event in reserved slot 7 keep the pool capped at eight. No arbitrary public event creation.
+At M0 agree the revised source-derived types with A. Every quote/position/event carries engine identity. The browser supplies selected legs/sides and budget; the backend converts to pStar using A's package. The contract takes the selected target probability, not the budget.
 
-## Implementation sequence
+Preview must return actual effective probability, payment and fee, purchased shares, scenario payout/net results and a state reference. A concurrent trade needs a visible requote; a maximum-price check alone does not protect changed payouts.
 
-| Step | Work | Acceptance evidence |
-| --- | --- | --- |
-| B0 | Typed mock provider, small Hono service and local product journey | Browse through claim using fixtures, including failures |
-| B1 | Wallet authentication, actual IDKit flow, server verification, signed vouchers and bindings | Success plus duplicate-wallet, cancellation and invalid-context alternatives |
-| B2 | Wallet/chain UI, event discovery, slip, quote/payout table, confirm, positions and claim | Complete usable mobile flow and correct states |
-| B3 | Durable Postgres read model, log backfill, cursor/reorg handling, API and SSE | Restart/duplicate-log/reorg checks; consistent snapshots |
-| B4 | Minimal eight-node constellation and one untouched-book repricing highlight | Values match fixtures/chain; accessible list and reduced motion; no live duel |
-| B5 | Real protocol SDK and deployment manifest | Real approval, trade, indexed position, resolution and claim without screen rewrite |
-| B6 | Familiar hosting, health, clean setup, video and evidence index | Accessible live app plus reliable local/recorded fallback |
-| Required ENS | Namespace, isolated resolver roles, discoverable room, constrained event creation and delegated outcome lifecycle | Real ENSv2 transactions, canonical payload, unauthorized/revoked-write failure and finalization/claim integration |
+API money follows the source as decimal strings in whole test-token units; probability is a decimal string between zero and one. Contract helpers convert exactly to raw integers/WAD without JavaScript floating-point money. Use shared conversion functions.
 
-Write `docs/app/DESIGN.md`: screen state model, API/auth flows, retention, database/indexer cursor and reorg plan, provider injection, deployment and feature flags. Keep required ENS in a separate package with its own design note and encoding/permission fixtures. Start its namespace/access probe alongside IDKit; it does not wait for the full trading core.
+Event status follows the new source: 0 open, 1 closed, 2 resolved; outcome 0 No/1 Yes is meaningful only when resolved. Stop using the old combined outcome enum.
 
-## Identity requirements
+Freeze voucher signing/domain, ENS record bytes, event state/logs, manifest and finalizer calls with A. Use A's transaction builder; no router bytecode inside components.
 
-The trust moment is scarce subsidized trading capacity. Start with one supported credential and one verified tier, not three partially implemented tiers. Unverified browsing is the default. A per-wallet allowance does not prevent Sybil use; any unverified demo trade uses a separately limited pool-wide faucet budget.
+## Pricing and screen behavior
 
-Obtain developer portal/RP access, current credential/device or simulator setup, and the server signing key. Authenticate the wallet using a one-use signed challenge. Bind the proof signal/context to that wallet, allowlist RP/action, expire and consume RP nonce, forward the original IDKit payload to the documented verifier, and validate expected environment and returned context before issuing a voucher. Read [current IDKit integration](https://docs.world.org/world-id/idkit/integrate).
+Do not implement a second pricing engine. Use packages/lopmm-core for budget-to-target search, previews and comparison.
 
-Use the exact voucher type/domain from interfaces. Service signer is trusted; the contract checks aggregate spend per human/epoch and one bound wallet. Do not promise KYC, age/jurisdiction checks, or guaranteed honest flow. A repeat verification or second wallet must not reset capacity. Different credential families may not share a comparable uniqueness identifier; prove that before adding another tier.
+**Q1 blocks final real quote behavior.** The supplied clamp changes a requested three-leg probability of 0.98 into 0.875, and a no-change request can still cost tokens. A must fix the rule and verify the allowed budget-search interval. Display the actual effective result, not the requested value if the two differ.
 
-Persist the minimum transformed identifier/binding/session state and avoid proof/nullifier logging. Use DB uniqueness for races and contract counters for actual spend. Keys are server-only and distinct from deployer/CRE/bot keys. Retain debrief notes from the first trial: time to success, friction, missing documentation and most useful improvement.
+The source V3 position costs about 1.098612 before fees, pays about 0.693147 for partial/lost combinations and 1.791759 for the selected winning combination. Show all possible payouts and net after fee. Do not promise all-or-nothing tickets or infer payout as budget divided by probability.
 
-## Indexer and product states
+Build with a fake provider first. Required states include wrong chain, empty engine, stale quote, unavailable target, wallet rejection, pending/failed transaction, confirmed but not indexed, identity cancellation/duplicate, insufficient reserve, unresolved/double claim, forbidden ENS edit and pending/failed vote. Fixture mode must be visible; no fake explorer receipts.
 
-Index from the manifest deployment block, persist cursor only with committed rows, record block hashes, replay an overlap idempotently, and recover from reorgs. One active worker is enough. Stream snapshots/updates by SSE with polling fallback. Host this on a persistent Node service rather than assume a short-lived frontend function can maintain it.
+## World identity
 
-Required UI states: disconnected wallet, wrong chain, loading, fixture mode, unavailable source, invalid quote, stale quote, identity cancel/unavailable/denied, insufficient reserve, approval pending, signature rejected, transaction pending/reverted/confirmed, confirmed but indexing, unresolved event, claim ready/pending/claimed and zero-payout completion.
+The trust moment is granting finite subsidized trading capacity. Authenticate the wallet with a one-use challenge; bind World request context to it; verify the original proof on the server and validate environment/RP/action/signal before signing an allowance.
 
-Show source and close/observation time clearly, plus actual/controlled source labels. Do not treat a synthetic duel as a historical replication. Constellation edges must describe their modeled interaction metric; do not imply proven real-world correlation. Keep a readable accessible table/list alongside the graph.
+Pick one appropriate credential initially. Do not assume different credential families expose interchangeable person identifiers. Test the actual current simulator/device flow with booth guidance.
 
-## Required ENS scope
+Q3 decides independent-squad versus global allocation and treasury treatment. Keep a stable binding and used allowance; multiple wallets, repeated verification and reissued vouchers cannot reset it. Database constraints handle races; A's contracts enforce actual spend. Avoid raw proof/nullifier logging.
 
-The user confirmed Aqua, ENS and World as the three targets. Allocate four to five focused hours to the required ENS module within a 24–28 hour application workload, plus shared integration. Omit live bots, the live duel and elaborate graph polish; reuse one constrained event form. ENS is part of release acceptance and cannot be silently demoted to stretch work.
+The source's small unverified tier is not one-person protection. If enabled, restrict it to a globally limited demo faucet allocation. Browsing can remain open. Server signing keys never enter NEXT_PUBLIC variables.
 
-ENS Classic requires real ENSv2 on Ethereum mainnet or Sepolia. Confirm parent ownership/availability and current v2 deployments; never assume `vertigo.eth` is owned or use ENSv1 as a substitute. No cross-chain bridge. Work with A on same-chain finalization only.
+## ENS and full squad flow
 
-Implement one real squad subname, actual discovery records, one constrained squad event and one delegated outcome writer lifecycle. Write the shared `EnsOutcomeV1` canonical hex ABI payload to the frozen event text key. Then use A’s SDK to call `proposeFromEns`; its contract starts the challenge clock and pins the payload hash. A changed record restarts the full proposal window; a challenged proposal stays frozen. Finalize through A’s same-chain finalizer, then claim against the immutable registry result.
+Start ENS account/permission scripts alongside World and mocked UI; do not wait for A's whole engine.
 
-The official Permissioned Resolver’s key-scoped grant applies across **every name served by its instance**. Use isolated resolver instances for unrelated squads. V2 setter names are DNS-encoded; do not copy v1 setter assumptions. An unauthorized/revoked writer must fail, and a later record edit cannot change an already finalized registry outcome. See [ENSv2 Permissioned Resolver](https://docs.ens.domains/ensv2/permissioned-resolver/).
+Create a real squad subname under an available parent, member subnames resolving to wallets and event subnames with question/close/rule/source/outcome/evidence/engine/chain records. A creates the squad engine; you connect its actual address and chain to the room.
 
-Do not add chat, treasury voting, per-squad pool factories, public arbitrary custom events or joint position ownership. A simple squad room can coexist with each member buying their own position from the shared pool. If namespace access or permissions block the core route, record the exact failure and present concrete options to the humans; continue independent app work while the blocker is investigated. Do not substitute ENSv1 or app-only squads without a human scope decision.
+Test admin create/revoke, creator descriptive edits, resolver-only outcome/evidence, wrong-role failure and expired name behavior before UI depends on them. Time restrictions and outcome locking may need extra contract logic; ENS role grants do not supply them automatically. Key permissions can cover every name in a resolver instance, so isolate unrelated squads/events appropriately.
 
-## Checkpoints and handoff
+Ask the booth about current contracts, nontransferable names, permission isolation, namespace cost and expiry/grace behavior. Record actual supported calls in docs/ENS.md.
 
-G0 at roughly kickoff plus one hour: consume interfaces and freeze ENS encoding/finalizer methods. G1 at plus three hours: real identity result, actual ENS namespace/authorized-and-denied writes and mock journey. G2 at plus nine hours: usable app and squad modules. G3 around plus fourteen to sixteen hours: integrate real quote/trade and ENS proposal calls with A. Complete ENS settlement and claim by deadline minus fourteen hours, freeze features by minus ten hours, and reserve final hours for combination and submission. Current official deadline: **7 November 2026, 09:00 IST**, subject to Dashboard confirmation.
+Write the frozen outcome bytes and call A's proposal method. Contract time starts the window; changed records require a new window. Final claims use the permanent registry outcome. Do not delete the only settlement evidence by expiring a name before it is copied/finalized.
 
-Handoff: commit SHA, owned paths, package versions, run/test command, public URLs, manifest/interface version, database migration/backfill/reorg procedure, environment variable names, screenshots or recording, identity debrief, known limitations, and required ENS namespace/role/outcome transactions. The primary demo shows real named-squad discovery and the authorized/denied outcome lifecycle; the duel is optional supporting material. Never include secret values or personal proof payloads. Prepare AI-use/reuse attribution and partner evidence; humans review and submit the final material.
+Q2 decides any trusted cross-chain relay. Q4 decides vote eligibility/snapshot, participation, majority, tie and timeout. UI vote counts alone cannot settle money.
 
-Escalate access, prize eligibility, economic product promise, subjective event truth, or legal questions to the humans. Resolve normal app decisions autonomously inside your ownership. Preparing sponsor evidence does not authorize contacting people or publishing on social platforms.
+Shared slips let each member review and join a proposal with their own stake. Later treasury trading uses A's onchain approvals and exact beneficiary allocations under Q5; distinguish subsidy funding, treasury spending and individual positions.
+
+## API and live data
+
+Follow source section 25 routes: /api/markets, /api/quote, /api/idkit/rp-signature, /api/idkit/verify, /api/positions/:address, /api/events, /api/squads/:id, admin /api/demo/replay and WS /ws. Add engine identity, quote version, expiry and payout protection consistently.
+
+Custom-event/admin endpoints require authorization; they must not be public spenders of a funded server wallet. Quote breakdown displays actual pricing-block contributions, not invented percentages.
+
+Use a persistent database and one active log worker. Start from each deployment block, save block hashes/cursor with durable rows, replay idempotently and recover from reorganizations. WebSocket reconnect uses a cursor or fresh snapshot; polling is the fallback. Show indexed block and pending confirmation honestly.
+
+Keep controlled sources clearly labeled DEMO. The source lists seven seeds despite specifying eight; Q6 supplies the eighth. Do not display unrelated seed probabilities as though the zero-state engine used them.
+
+## Later automation and scoring
+
+After trading and named squads work, build vote/treasury screens, simple squad messages, bot replay, keeper rollover and log-score views. A exposes limited lifecycle methods; the keeper uses a separate limited test key and cannot reset open liabilities.
+
+New rounds use new engines. Old positions remain visible and claimable. Define scoring formula and which probability/time counts before publishing ranks. Comparison uses the same external targets/truth and declares seed, fees and liquidity; never label synthetic data as the historical paper replay.
+
+## Milestones and handoff
+
+B0 mocks → B1 World → B2 ENS scripts → B3 trade screens → B4 indexed live data → B5 full squad foundation → B6 votes/treasury → B7 comparison → B8 automation/release.
+
+Use source milestones M0–M8. At M4 integrate a real trade with A. At M5b integrate actual names, permissions, per-squad engine and claim. Most implementation stays independent; final merge is not the first integration.
+
+Handoff: branch/commit, interface version, package versions, setup/test steps, database recovery, manifest and hosted URLs, required environment names, World debrief, actual ENS/permission/claim receipts, recording and limitations. No secrets or personal proof payloads.
+
+Ask before inventing unresolved money/vote/expiry policies or dropping core ENS scope. Routine layout/service choices are yours. Preparing evidence does not authorize external messages or social posts.

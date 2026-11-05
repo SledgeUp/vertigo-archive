@@ -411,6 +411,422 @@ Risks:
 - Legal: a synthetic product referencing venue contracts. Testnet or points only.
 - Placement: build after M5 and before the polish pass. Cut it first if behind.
 
+## 21. Engine decision and final track picks
+
+Build the LOPMM math once as a plain Solidity library with no Aqua or Uniswap dependency, then wrap it in whichever adapter the day-0 spike supports. The product, API and frontend never depend on the adapter.
+
+Architecture:
+
+- LOPMMLib: pure math and sparse state (section 23).
+- ParlayEngine: our contract. Holds the quote, preview, trade and claim logic, the voucher check, caps, the reserve and the ledger (section 24).
+- Adapter A: a custom SwapVM instruction in a redeployed Aqua router that calls ParlayEngine.
+- Adapter B: a Uniswap v4 hook with a custom curve (beforeSwap with a return delta, starting from the OpenZeppelin uniswap-hooks BaseCustomCurve or BaseCustomAccounting) that calls ParlayEngine. The hook address must carry the right permission flags, so mine a CREATE2 salt.
+- Adapter C: a custom AquaApp (fallback).
+- The API and frontend call ParlayEngine views and the chosen adapter's swap entry point only.
+
+Spike (3 hours at most, at milestone M1; write results to docs/SPIKE.md):
+
+- S1 (Aqua): can a custom instruction, in a router that extends AquaOpcodes, read external contract state and write state in the same swap?
+- S2 (Aqua): can the same swap atomically mint a position by calling ParlayEngine?
+- S3 (Aqua): how does the taker receive a position (receipt token plus ledger entry), and does the deployed taker credential contract gate our flow?
+- S4 (Aqua): which testnet has the registry and router, and what does a 3-leg trade cost in gas?
+- S5 (Uniswap v4): can a hook take USDC from the swapper and settle against a receipt token through beforeSwap return deltas? Which testnet has the PoolManager?
+
+Decision rule:
+
+| Spike result | Build | Submit to |
+| --- | --- | --- |
+| S1 and S2 are yes | Adapter A | 1inch |
+| Otherwise, S5 is yes | Adapter B | Uniswap |
+| Otherwise, the AquaApp path works | Adapter C | 1inch (expect a lower score) |
+| Nothing works | Standalone ParlayEngine with a direct swap entry | ENS and World only |
+
+The Aqua and Uniswap prizes need one pick between them. Entering both would cost a second pick and a second adapter, so do it only if the spike goes smoothly and the team agrees.
+
+Final track picks (prize pages as of 4 Nov 2026). Confirm with the team before spending effort.
+
+| Track | Pool | What judges check | Our proof |
+| --- | --- | --- | --- |
+| 1inch, Build an Aqua App | $5,000 (3 places) | Official Aqua and SwapVM contracts (a modified SwapVM redeploy is allowed); onchain token transfers in the demo (a local fork is fine); real commit history. Using SwapVM scores higher | Custom instruction, explorer links, daily commits |
+| Uniswap, Build with Uniswap (only if the spike picks it) | $10,000 (4 places) | Public open-source repo; a FEEDBACK.md; the Uniswap feedback form with that link; a README that points to the relevant contracts and lines | v4 hook, FEEDBACK.md, README pointers |
+| ENS, Best Use of ENSv2 | $7,000 (4 prizes) | ENSv2 central to the product and functional, not hard-coded; mainnet or Sepolia; live demo link; open-source repo | Section 27 |
+| World, Best Use of IDKit | $2,500 (up to 2 teams) | Functioning app; a credential verified on the server or onchain; the trust moment named; the minimum sufficient credential; a success path and an alternative path; a short integration debrief | Section 10 |
+| World, Agent Pass (optional) | $5,000 (3 places) | A complete journey with a human-approval moment and a denied path, backend validation, and a debrief. Proofs are mocked for now | Treasury trades above a threshold require a fresh World ID approval. Confirm the team may enter both World prizes |
+| Chainlink, CRE (used, not submitted) | $1,500 | A workflow joining a blockchain to an external API with a successful simulation | Section 11. Submit only if ENS is dropped |
+
+ENS fallback rule: if ENSv2 integration is not working at milestone M4, drop ENS, keep a plain registry contract for squads and events, and submit the Chainlink CRE prize instead.
+
+Alternates, in order: Arkiv (expiring entities for events and squad rooms), 0G Build with 0G PC (only if AI becomes the product), Arc advanced stablecoin logic (treasury splits and dispute release, but needs Arc Studio).
+
+## 22. Repository layout and tooling
+
+Use a pnpm monorepo. Pin every dependency version at install and commit the lockfiles.
+
+```
+parlay-pool/
+  README.md
+  .env.example
+  docs/            PLAN.md (this document), SPIKE.md, BLOCKERS.md, FEEDBACK.md, DEBRIEF.md
+  packages/
+    lopmm-core/    TypeScript reference model, payout tables, loss accounting, vitest tests
+    contracts/     Foundry: src/lopmm, src/engine, src/adapters, src/registry, test/, script/
+    api/           Hono or Fastify: quote, markets, idkit, events, websocket, keeper, indexer
+    bots/          seeded demo traders and the independent-books baseline
+    cre/           Chainlink CRE workflow: resolve-events
+    web/           Next.js app: constellation, slip builder, squads
+  scripts/         deploy, seed events, run demo round, record demo
+```
+
+Tooling: Node 20 or newer, pnpm workspaces, TypeScript in strict mode, Foundry (forge, anvil, cast), viem and wagmi, vitest, Solady for fixed-point math, Next.js (App Router) with Tailwind, d3-force for the graph layout.
+
+Commands every package should support: pnpm install; pnpm -w test; forge test; pnpm -w lint; pnpm dev (api and web together); pnpm seed (create the first round of events); pnpm demo (run the scripted demo flow).
+
+CI (optional, cheap): run pnpm -w test and forge test on every push.
+
+## 23. LOPMM implementation spec
+
+lopmm-core (TypeScript) and the Solidity library must agree on every quote and cost to within 1e-9. The Python below is the executable reference. It reproduces the paper's Appendix B example exactly, and its loss matches the paper's Theorem 2(a) formula to 1e-12. Port it to TypeScript first, then Solidity, and check each against the vectors below.
+
+### Conventions (do not change without updating the vectors)
+
+- Events are numbered 0 to M-1 (M up to 12). A leg-set S is an ascending list of event ids with 1 to 3 legs. Its bitmask key is the sum of 1 shifted left by each event id (uint16).
+- A pattern p of S is an integer from 0 to 2^|S|-1. Leg j of S (in ascending order) is bit |S|-1-j of p, so the lowest event id is the most significant bit. This matches the paper's tables.
+- Sub-trade order: size ascending, ties by ascending bitmask value. Ties do not affect the math, only the order of the flattened deltas array.
+- Stored state: one block r(S) per covered leg-set, a vector of 2^|S| reals. Blocks start at zero. Store sparsely (only leg-sets that have ever been touched).
+- Aggregate for book S: Q(S)\[p\] = sum over every non-empty T that is a subset of S (including S itself) of r(T)\[p restricted to T\].
+- LMSR: C(Q) = b ln sum exp(Q/b). Quote pi\[p\] = exp(Q\[p\]/b) / sum exp(Q/b). Always subtract max(Q) before exponentiating.
+- Full trade on S with target marginal tau (length 2^|S|, sums to 1): for each non-empty subset S' of S in sub-trade order, take tau' = marginal of tau on S'. Then compute target\[p\] = b ln tau'\[p\] minus the sum of the already-updated blocks of every proper non-empty subset of S' (restricted to p). Set delta\[p\] = target\[p\] minus the old block, then add the constant that makes min(delta) = 0 (the buy-only gauge). The sub-trade costs C(Q + delta) - C(Q) where Q is the aggregate with the lower blocks already updated and the old own block. Add delta to r(S'). The trader receives delta\[p\] contracts on pattern p of book S', and each contract pays 1 unit if that pattern resolves.
+- Clamp: before marginalizing, clamp every entry of tau into \[eps, 1-eps\] and renormalize, with eps = 0.02. Zero entries are never allowed because ln(0) is undefined.
+- Resolution: for event outcomes z, a position pays the sum, over its sub-trades, of delta at the pattern of z restricted to S'. Operator loss = total payout minus total premium.
+
+### Reference implementation (Python)
+
+```python
+import math, itertools
+
+class Lopmm:
+    # Leg-set S = ascending tuple of event ids. Pattern p in [0, 2^|S|): leg j of S is bit (|S|-1-j) of p (MSB first).
+    def __init__(self, b=1.0):
+        self.b = b
+        self.r = {}            # S -> list[float] of length 2^|S| (sparse: only covered leg-sets)
+        self.ledger = []       # (S, deltas) contracts issued, per sub-trade
+
+    @staticmethod
+    def restrict(S, p, T):
+        m = len(S); out = 0
+        for t in T:
+            j = S.index(t)
+            out = (out << 1) | ((p >> (m - 1 - j)) & 1)
+        return out
+
+    @staticmethod
+    def proper_subsets(S):
+        for k in range(1, len(S)):
+            for T in itertools.combinations(S, k):
+                yield T
+
+    @staticmethod
+    def subsets_ascending(S):
+        # order: size ascending, ties by ascending bitmask value (sum of 1<<event)
+        allT = [T for k in range(1, len(S) + 1) for T in itertools.combinations(S, k)]
+        allT.sort(key=lambda T: (len(T), sum(1 << e for e in T)))
+        for T in allT:
+            yield T
+
+    def block(self, S):
+        return self.r.get(S, [0.0] * (1 << len(S)))
+
+    def lower(self, S):
+        n = 1 << len(S)
+        out = [0.0] * n
+        for T in self.proper_subsets(S):
+            if T in self.r:
+                for p in range(n):
+                    out[p] += self.r[T][self.restrict(S, p, T)]
+        return out
+
+    def Q(self, S):
+        low = self.lower(S); own = self.block(S)
+        return [low[p] + own[p] for p in range(1 << len(S))]
+
+    def C(self, Q):
+        m = max(Q)
+        return self.b * (m / self.b + math.log(sum(math.exp((q - m) / self.b) for q in Q)))
+
+    def quote(self, S):
+        Q = self.Q(S); m = max(Q)
+        w = [math.exp((q - m) / self.b) for q in Q]; s = sum(w)
+        return [x / s for x in w]
+
+    @staticmethod
+    def marginal(S, tau, T):
+        out = [0.0] * (1 << len(T))
+        for p, v in enumerate(tau):
+            out[Lopmm.restrict(S, p, T)] += v
+        return out
+
+    def trade(self, S, tau, eps=0.0):
+        # Full trade on leg-set S toward target marginal tau. Returns (total_cost, subtrades).
+        if eps:
+            tau = [min(max(x, eps), 1 - eps) for x in tau]; z = sum(tau); tau = [x / z for x in tau]
+        total = 0.0; subs = []
+        for Sp in self.subsets_ascending(S):
+            t = self.marginal(S, tau, Sp)
+            low = self.lower(Sp); old = self.block(Sp)
+            target = [self.b * math.log(t[p]) - low[p] for p in range(len(t))]
+            delta = [target[p] - old[p] for p in range(len(t))]
+            c = -min(delta)
+            delta = [d + c for d in delta]
+            Qb = [low[p] + old[p] for p in range(len(t))]
+            cost = self.C([Qb[p] + delta[p] for p in range(len(t))]) - self.C(Qb)
+            self.r[Sp] = [old[p] + delta[p] for p in range(len(t))]
+            self.ledger.append((Sp, delta))
+            subs.append((Sp, cost, delta)); total += cost
+        return total, subs
+
+    def build_target(self, S, side, p_star):
+        # Pin pattern `side` to price p_star, rescale the other patterns proportionally to the current book quote.
+        ref = self.quote(S); rest = 1.0 - ref[side]
+        return [p_star if p == side else (1.0 - p_star) * ref[p] / rest for p in range(len(ref))]
+
+    def payout(self, z):
+        # z = tuple of 0/1 per base event. Payout of everything issued so far.
+        tot = 0.0
+        for Sp, delta in self.ledger:
+            p = 0
+            for l in Sp: p = (p << 1) | z[l]
+            tot += delta[p]
+        return tot
+```
+
+### From a user order to a target
+
+A user picks legs S, a side pattern (which outcomes of each leg they back) and a stake. The app turns that into a target with build\_target: pin the chosen pattern to a price p\_star above its current quote and rescale the other patterns in proportion to the current book quote. This is our design choice; the paper's Kalshi replay instead rescales around the product of the base-leg quotes. Using the current book quote preserves correlation the pool has already learned, and a p\_star equal to the current quote costs exactly zero.
+
+Premium rises monotonically with p\_star, so the API finds p\_star for a given stake by bisection on the interval from the current quote to 1 minus eps, running the trade on a copy of the state. The on-chain previewTrade takes p\_star, never the stake.
+
+The user-facing payout table has 2^m rows. For each resolution of the legs, payout is the sum of delta over the position's sub-trades and net result is payout minus premium. Show net results, because a position pays something in most scenarios.
+
+### Test vectors (b = 1.0, probabilities as decimals)
+
+V1, the paper's Appendix B. Fresh book, trade S = (0,1), tau = (0.1, 0.2, 0.2, 0.5), no clamp:
+
+- Sub-trade (0): cost 0.510826, delta (0, 0.847298). Sub-trade (1): the same.
+- Sub-trade (0,1): cost 0.048790, delta (0.154151, 0, 0, 0.068993). Total cost 1.070441.
+- Quotes afterwards: (0) and (1) give (0.3, 0.7); (2) gives (0.5, 0.5); (0,1) gives (0.1, 0.2, 0.2, 0.5); (0,2) and (1,2) give (0.15, 0.15, 0.35, 0.35); (0,1,2) gives (0.05, 0.05, 0.1, 0.1, 0.1, 0.1, 0.25, 0.25).
+- Operator loss by resolution z = (z0,z1,z2): -0.916291 when z0=0 and z1=0; -0.223144 when exactly one of z0, z1 is 1; +0.693147 when z0=1 and z1=1 (z2 does not matter).
+
+V2, honest flow on a fixed truth. P\* over atoms 000 to 111 (event 0 is the most significant bit) = (0.20, 0.05, 0.10, 0.15, 0.05, 0.10, 0.05, 0.30). Trade 1: S = (0,1), tau = marginal of P\* on (0,1) = (0.25, 0.25, 0.15, 0.35). Trade 2: S = (0,1,2), tau = P\*. No clamp.
+
+- Trade 1 sub-trade costs: (0) 0.0; (1) 0.223144; (0,1) 0.287682. Total 0.510826.
+- Trade 2 sub-trade costs: (0) 0.0; (1) 0.0; (2) 0.223144; (0,1) 0.0; (0,2) 0.693147; (1,2) 0.470004; (0,1,2) 0.192372. Total 1.578666.
+- Repeating trade 2 costs exactly 0.
+- Final quotes: (0) (0.5, 0.5); (1) and (2) (0.4, 0.6); (0,1) (0.25, 0.25, 0.15, 0.35); (0,2) (0.3, 0.2, 0.1, 0.4); (1,2) (0.25, 0.15, 0.15, 0.45); (0,1,2) equals P\*.
+- Total premium 2.089492. Operator loss by atom 000 to 111: 0.500775, -0.885519, -0.192372, 0.213093, -0.885519, -0.192372, -0.885519, 0.906240. Worst case 0.906240.
+
+V3, a user order. Fresh book, S = (0,1), side pattern 3 (both legs yes), p\_star = 0.5, eps = 0.02. build\_target gives tau = (1/6, 1/6, 1/6, 0.5).
+
+- Sub-trade (0): cost 0.405465, delta (0, 0.693147). Sub-trade (1): the same. Sub-trade (0,1): cost 0.287682, delta (0.693147, 0, 0, 0.405465). Total premium 1.098612 (that is ln 3).
+- Payout by resolution (z0,z1): 0.693147 for 00, 01 and 10; 1.791759 for 11. Net result is payout minus premium: -0.405465 for the first three and +0.693147 for 11.
+- Trading to the current quote costs exactly 0.
+
+### Invariants to test (property tests and fuzz)
+
+1. Every book's quotes are positive and sum to 1.
+2. Every delta is at least 0 and the smallest delta in each sub-trade is exactly 0.
+3. A repeated trade on the same target costs 0 and changes no quote.
+4. Premium is non-decreasing in p\_star.
+5. Honest flow: for any sequence of trades whose targets are marginals of one fixed P\*, the operator loss at each atom equals the paper's Theorem 2(a) expression, and never exceeds b M ln 2 + b B (number of covered leg-sets of order 2 or more), where B is the largest log-ratio of any book quote across any paid move observed in the test (the paper's Assumption 2). The clamp keeps posted quotes inside \[eps, 1-eps\], but unpaid moves can push a higher-order book's quote outside that range, so do not assume B = ln((1-eps)/eps) in this test.
+6. TypeScript and Solidity agree on quotes and costs to 1e-9 across at least 10,000 random trades on up to 8 events with at most 3 legs.
+7. Total premium collected minus the maximum payout over all atoms is at least minus the loss bound (reserve check).
+
+### Fixed-point rules for Solidity
+
+- Probabilities, shares and costs use 18-decimal fixed point (WAD, int256). The liquidity parameter b is in WAD units of the payout currency.
+- Use Solady expWad and lnWad. Subtract the maximum aggregate before exponentiating. Revert if the absolute value of any Q/b exceeds 50 (this also prevents expWad overflow).
+- The payout currency is test USDC with 6 decimals, and one contract pays 1 USDC. Convert at the boundary only: premium rounds up to the next USDC unit, minted contracts round down. Both favor the pool.
+- Never take ln of zero. The clamp guarantees every target entry is at least about eps.
+- Gas: a 3-leg trade has 7 sub-trades and touches 26 stored entries. Measure it at milestone M3 and record it in docs/SPIKE.md.
+
+### Reserve guard
+
+The paper's worst-case bound for honest, informed flow is b M ln 2 + b B times the number of paid moves on books of order 2 or more. Use B = ln((1-eps)/eps) as the working estimate; the paper derives it only when every posted quote stays inside \[eps, 1-eps\], which unpaid moves can break. A full trade on 2 legs adds 1 such move and on 3 legs adds 4. ParlayEngine tracks these counts and reverts a trade if the resulting bound would exceed the funded reserve. This is a guard under the paper's assumptions, not a proof of solvency against strategic traders, so also enforce per-human caps (section 10), per-market notional caps and an admin pause.
+
+## 24. Contract interfaces (freeze at milestone M0)
+
+These signatures are the starting point. Once the team freezes them at M0, change them only with a note in docs/PLAN.md, because the API and frontend are built against them.
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+struct Voucher {
+    bytes32 humanId;   // derived from the World ID nullifier, stable per human
+    address wallet;
+    uint8 tier;        // 0 unverified, 1 selfie, 2 proof of human
+    uint128 capUsdc;   // total premium this human may spend on this engine
+    uint64 expiry;
+    uint256 nonce;
+}
+
+interface IParlayEngine {
+    // views
+    function quote(uint16 mask, uint8 pattern) external view returns (uint256 priceWad);
+    function previewTrade(uint16 mask, uint8 side, uint256 targetPriceWad)
+        external view returns (uint256 premiumUsdc, uint256 feeUsdc, uint128[] memory deltas);
+    function maxLossBound() external view returns (uint256 usdc);
+    function reserve() external view returns (uint256 usdc);
+
+    // actions
+    function trade(
+        uint16 mask, uint8 side, uint256 targetPriceWad,
+        uint256 maxPremiumUsdc, uint64 deadline,
+        Voucher calldata v, bytes calldata sig
+    ) external returns (uint256 positionId);
+
+    // only callable by a registered adapter (Aqua instruction, v4 hook or AquaApp)
+    function tradeFor(
+        address trader, uint16 mask, uint8 side, uint256 targetPriceWad,
+        uint256 maxPremiumUsdc, uint64 deadline,
+        Voucher calldata v, bytes calldata sig
+    ) external returns (uint256 positionId);
+
+    function claim(uint256 positionId) external returns (uint256 payoutUsdc);
+
+    event TradeExecuted(uint256 indexed positionId, address indexed trader, uint16 mask, uint8 side, uint256 premiumUsdc, uint256 feeUsdc);
+    event BlockUpdated(uint16 indexed mask, int256[] blockWad);   // one per sub-trade, drives the constellation
+    event Claimed(uint256 indexed positionId, address indexed trader, uint256 payoutUsdc);
+
+    error PriceMoved();
+    error DeadlinePassed();
+    error CapExceeded();
+    error BadVoucher();
+    error TooManyLegs();
+    error LegNotOpen(uint8 eventId);
+    error ReserveBreached();
+    error Paused();
+    error NotResolved(uint8 eventId);
+    error AlreadyClaimed();
+}
+
+interface IEventRegistry {
+    // state: 0 open, 1 closed, 2 resolved. outcome: 0 or 1, valid only when resolved.
+    function createEvent(bytes32 questionHash, uint64 closeTime, address resolver, bytes32 sourceId) external returns (uint8 eventId);
+    function status(uint8 eventId) external view returns (uint8 state, uint8 outcome);
+    function resolve(uint8 eventId, uint8 outcome) external;   // ResolverReceiver or the designated resolver only
+}
+```
+
+Rules:
+
+- trade reverts with PriceMoved if the recomputed premium is above maxPremiumUsdc, DeadlinePassed after the deadline, LegNotOpen if any leg is closed, TooManyLegs above 3 legs, ReserveBreached if the reserve guard in section 23 trips.
+- The delta array is flattened in sub-trade order (size ascending, then bitmask ascending). A 3-leg trade has 26 entries.
+- The voucher is an EIP-712 typed message with domain name ParlayPool, version 1, the chain id and the engine address. The engine accepts it only if it is signed by the configured voucher signer, has not expired and names msg.sender (or the trader in tradeFor). It tracks spent premium per humanId and reverts with CapExceeded when spent plus premium plus fee exceeds capUsdc. An unverified wallet trades under a small default cap that the engine enforces itself; a voucher is needed only to go above it.
+- claim computes the payout by summing the position's deltas at the resolved pattern of each sub-trade, and reverts with NotResolved if any leg is unresolved. It pays once.
+- Immutable per engine: b, eps, number of events M, fee in basis points, payout token. Admin: pause, rotate the voucher signer, fund the reserve.
+- Each engine instance is one market. A squad gets its own instance (a minimal proxy created by a SquadFactory) funded by the squad treasury. The public pool is the default instance.
+- ResolverReceiver implements the CRE consumer interface from the Chainlink docs, checks that the caller is the configured forwarder, decodes (eventId, outcome) and calls resolve. Follow the docs for the exact receiver interface rather than guessing it.
+- Deploy scripts write addresses to deployments/CHAIN\_ID.json. The API and web app read that file.
+
+Foundry tests required before milestone M4: the three vectors from section 23 through the contract; PriceMoved, deadline and cap reverts; voucher replay and expiry; claim math across every resolution of a 3-leg position; reserve guard; fuzz parity with lopmm-core.
+
+## 25. API, data and environment
+
+Backend: Node and TypeScript, SQLite or Postgres for the indexer, viem for chain access. All amounts in API responses are decimal strings in USDC units. All probabilities are decimal strings between 0 and 1.
+
+Endpoints:
+
+| Method and path | Purpose | Response shape |
+| --- | --- | --- |
+| GET /api/markets | Events and current book quotes | events: id, question, closesAt, status, outcome, cluster, source, probability; books: legs, quote |
+| GET /api/quote?legs=0,1&side=3&stake=10 | Price a slip | pStar, premium, fee, deltas, payoutTable (rows: z, payout, net), breakdown (rows: legs, contribution), maxPremium |
+| POST /api/idkit/rp-signature | Sign the IDKit request server-side | per the IDKit docs |
+| POST /api/idkit/verify | Verify the proof with World, then issue a capacity voucher | voucher, signature, tier, cap |
+| GET /api/positions/:address | A wallet's positions | id, legs, premium, deltas, status, net by scenario |
+| POST /api/events | Propose a custom event (squads) | eventId, ENS name (section 27) |
+| GET /api/squads/:id | Squad room, members, treasury, events | per section 18 |
+| POST /api/demo/replay | Admin only. Run a seeded flow through LOPMM and independent books | series for the duel meter |
+| WS /ws | Live stream | messages of type trade, block, resolved, squad |
+
+The breakdown in the quote response lists, for the chosen pattern, each stored block that contributes to the aggregate (single legs, pairs, triple) with its value. The explainer and the fair-price view read only this field, so every number shown to users comes from code.
+
+Seed events (8 per engine instance, 3 clusters; adjust at M2):
+
+- Cluster A, prices: ETH above a threshold at close; BTC above a threshold at close; ETH 1-hour move up. These are correlated by construction.
+- Cluster B, chain activity: mainnet base fee above a threshold at close; a mainnet activity threshold.
+- Cluster C, demo-controlled: two events resolved by an operator endpoint, clearly labelled DEMO in the UI so a round can settle on cue.
+- Venue-anchored legs (section 20) are added after M5.
+- Each event has: question, closeTime, source (type http with a URL and JSON path, or demo, or venue), cluster and a seed probability used only for display.
+- An engine instance supports up to 12 events. For rolling rounds, a keeper script deploys a fresh engine instance for the next batch and retires the old one after claims.
+
+Environment variables (list in .env.example, never commit values):
+
+- CHAIN\_ID, RPC\_URL, ENGINE\_ADDRESS, REGISTRY\_ADDRESS, USDC\_ADDRESS
+- VOUCHER\_SIGNER\_PRIVATE\_KEY and KEEPER\_PRIVATE\_KEY (server only)
+- World IDKit values named in the IDKit docs, with the RP signing key server only
+- CRE\_ETH\_PRIVATE\_KEY and CRE\_TARGET (the CRE CLI settings)
+- ENS\_NETWORK and ENS\_PARENT\_NAME (section 27)
+- DATABASE\_URL
+- NEXT\_PUBLIC\_CHAIN\_ID and NEXT\_PUBLIC\_ENGINE\_ADDRESS (the only values that reach the browser)
+
+## 26. Acceptance criteria, submission checks and working loop
+
+This extends the milestones in section 12. Each gate is green only when every listed check passes. At the end of each gate, update docs/STATUS.md with what is done, what is broken and what is next, so a new agent session can resume cold.
+
+- M0, kickoff: repo created at the event start; this document copied to docs/PLAN.md; the section 24 interfaces frozen; .env.example written; accounts ready (World developer portal app and RP id, CRE CLI logged in, funded wallets on the candidate testnets, an ENS parent name on the candidate ENS network).
+- M1, spike: docs/SPIKE.md answers S1 to S5 with evidence (code or transaction hashes) and records the engine decision and the chain. IDKit sandbox verification works end to end. A CRE hello-world simulation runs. One ENSv2 name is created, a text record is set and read back in a script.
+- M2, math: lopmm-core passes V1 to V3 and invariants 1 to 5. The independent-books baseline and the honest-flow bots exist. The duel series generates.
+- M3, onchain math: the Solidity library passes V1 to V3 and fuzz parity (invariant 6). Gas for a 3-leg trade is recorded. The section 24 Foundry tests pass.
+- M4, thin slice: verify, quote, trade through the chosen adapter, BlockUpdated events, UI graph update. ENS gate: ENSv2 reads and writes work in the app, or apply the fallback rule from section 21.
+- M5, resolution: a CRE simulation with the broadcast flag writes an outcome; claim pays the right amount; demo-controlled events are labelled.
+- M5b, Squad Mode core (required if ENS is submitted): squad room, per-squad engine, a custom event with its ENS name and a role-gated outcome, a shared slip.
+- M6, wow layer: constellation ripple, duel meter, payout table, mobile pass.
+- M7, automation: keeper rolls rounds; leaderboard by log-score; deployed on a public testnet with a live URL.
+- M8, hardening: caps, breaker and pause tested; README; docs/DEBRIEF.md; architecture diagram; demo video; rehearsals; backup recordings.
+
+Submission checks by sponsor:
+
+- 1inch: official Aqua and SwapVM contracts or an allowed router redeploy; token transfers visible onchain; a commit history across days; README points to the instruction code.
+- Uniswap (if chosen): open-source repo; docs/FEEDBACK.md; the feedback form submitted with the FEEDBACK.md link; README points to contracts and lines.
+- ENS: ENSv2 central and functional; mainnet or Sepolia; live demo link; open-source repo; docs/ENS.md listing the ENSv2 calls actually used.
+- World: trust moment stated in the README; minimum credential justified; a success path and a failure path in the demo; docs/DEBRIEF.md with time to first success, friction, missing docs and one improvement.
+- CRE (if submitted): workflow source and a simulation log with the transaction hash.
+- ETHGlobal: demo video of the length the event requires (past events asked for 2 to 4 minutes), and the right prize selections in the form.
+
+Working loop for the agent: write a failing test, make it pass, commit, repeat. Run pnpm -w test and forge test before every commit. Prefer small commits with messages that say what changed. When a task touches a number the section 23 vectors cover, run the vectors first.
+
+## 27. ENS design (ENSv2)
+
+Goal: make ENS the place where squads, members and custom events live and where subjective outcomes are written under permissions, so ENSv2 is central to the product and not a display name. Confirm every item below against the ENSv2 docs and the ENS track page, record the calls you actually use in docs/ENS.md, and use the fallback in section 21 if a needed feature does not work.
+
+Names, on a parent name we control on the chosen ENS network (mainnet or Sepolia):
+
+- Squad: a subname of the parent, one per friend group, with its own permissions so the squad admin manages what lives under it.
+- Member: a subname under the squad that resolves to the member's wallet. Make it non-transferable if ENSv2 supports that, since it is identity and not an asset.
+- Event: a subname under the squad that expires at the event's close time plus the challenge window. Text records: question, closesAt, rule, source, outcome, evidence and engine (the engine address and chain).
+
+Permissions (ENSv2 access control roles):
+
+- The squad admin can create and revoke member and event subnames.
+- The event creator can edit the descriptive records until the event closes.
+- The designated resolver can write only outcome and evidence, and only after closing.
+- After the challenge window, the outcome record is locked.
+
+How it connects to the market:
+
+- The app finds squads, members and events by name, and reads event details from records.
+- Objective events resolve through CRE as before. For subjective events, the resolver writes the outcome record, members can dispute during the challenge window (a majority vote in the squad room decides), and then a keeper (or the CRE workflow, if it can read the ENS network) relays the final outcome to the EventRegistry on the engine chain.
+- If the ENS network and the engine chain differ, say so in the README. ENS is the source of truth for names and subjective outcomes; the engine chain holds money and positions.
+
+Demo moments and tests:
+
+- Create a squad name, add a member, propose an event with records, see it in the app.
+- Show that the resolver cannot edit question, that the creator cannot write outcome, and that a closed event's outcome locks.
+- Show that an expired event name stops resolving.
+- Test each permission from a script before building any UI on it.
+
+Open questions to resolve in the M1 spike: which ENSv2 registry and resolver contracts to deploy on the chosen network, how roles are granted per record, whether non-transferable subnames are supported, and what the parent name registration costs.
+
 ## Sources
 
 - LOPMM: A Low-Order Parlay Market Maker, arXiv 2607.18299
@@ -430,3 +846,9 @@ Added in the 4 Nov 2026 revision:
 - [Kalshi bars India users (Business Standard)](https://www.business-standard.com/markets/news/kalshi-bars-india-users-after-govt-crackdown-on-prediction-markets-126062301054_1.html)
 - [Prediction market aggregator landscape (Interexy)](https://interexy.com/how-to-integrate-prediction-market-aggregators)
 - [Cross-platform resolution caveat (NexusFi)](https://nexusfi.com/a/prediction-markets/arbitrage-prediction-markets)
+
+Added with the engine decision and implementation spec (4 Nov 2026):
+
+- [LOPMM: A Low-Order Parlay Market Maker (arXiv 2607.18299)](https://arxiv.org/pdf/2607.18299)
+- [Uniswap v4 custom accounting and custom curves](https://docs.uniswap.org/contracts/v4/guides/custom-accounting)
+- [Orbital Hook, a custom-curve v4 hook that won at ETHGlobal Buenos Aires](https://ethglobal.com/showcase/orbital-hook-no27o)

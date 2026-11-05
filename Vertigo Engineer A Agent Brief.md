@@ -1,78 +1,92 @@
 # Vertigo Engineer A Agent Brief
 
-Prepared and updated 4 November 2026 IST. Assigned to the user’s teammate and their coding agent. Role: protocol, pricing, execution, ENS finalization and deployment engineer. Confirmed prize targets: Aqua, ENS and World. This handoff is planning material. Begin implementation only after the human confirms the allowed event start and the eligibility decision described in the main plan.
+Updated 5 November 2026 IST. Assigned to the user's teammate and their coding agent. You own pricing, contracts, execution, settlement and deployments. The user is Engineer B and owns app/backend/World/ENS interaction work.
 
-## Mission and required context
+Read Vertigo ETHGlobal Mumbai Team Build Plan.md first, especially sections 4–10 and 12–16. Then read the complete source Parlay Pool ETHGlobal Mumbai Build Plan.md sections 21–27. Those sections now exist. The source's executable example is useful, but its probability clamp has a reproduced defect; do not port every claim as proven.
 
-Build the independently testable protocol half of **Vertigo**, a valueless-test-token prediction app. One shared low-order pricing engine quotes positions on one to three binary events. Positions hold purchased deltas in several sub-books and can pay on partial matches. The client must receive the full scenario payout table. Do not replace that mechanism with a conventional all-or-nothing ticket without a human decision.
+## Confirmed scope and priorities
 
-Read `Vertigo ETHGlobal Mumbai Team Build Plan.md`, especially sections 2–10 and 12–20. The original Parlay Pool file is background; its implementation sections 21–27 are missing. Use the main plan and dated human decisions for interfaces. Pin the [LOPMM v3 paper](https://arxiv.org/html/2607.18299v3), rather than implementing its differently titled v1 by accident.
+- Product name: Vertigo; valueless test tokens only.
+- Full updated squads: separate funded engine per squad, squad/member/event ENS names, custom events and shared slips.
+- Build voting, treasury approval/splitting, rollover and scoring after the trading loop.
+- Test execution in order: custom Aqua SwapVM, Uniswap v4, custom AquaApp, standalone engine. The user authorized Uniswap to replace Aqua after these tests.
+- Keep ENS and World as core partner targets, plus the successful execution partner. CRE supports objective outcomes and normally is not a fourth submission.
+- Retain changed-payout protection, funded liabilities and persistent human allowance checks while revising the source interfaces.
 
-The user is Engineer B and owns the app, service, identity verifier/signer, indexer, SSE, and required ENS namespace. ENS squads are core. B must be able to work against your fixtures without waiting for live contracts. Chainlink CRE remains supporting objective-resolution infrastructure, with no Chainlink prize selection.
+Do not retain our old “one shared engine for all squads,” “ENS optional,” “fixed seventh event slot,” or “AquaApp before Uniswap” assumptions.
 
-## Ownership
+## Ownership and separation
 
-Own `packages/interfaces`, `packages/lopmm-core`, `packages/protocol-client`, `contracts/core`, `contracts/adapters`, protocol tests/scripts, `workflows/cre`, `deployments`, `docs/protocol`, and SPIKE.md. After shared bootstrap, own root workspace manifests and the lockfile as single writer.
+Own packages/lopmm-core, packages/contracts, packages/protocol-client, packages/cre, deployments and deployment scripts. Coordinate packages/interfaces with B and own its edits after review. Own root workspace files and the lockfile as single writer.
 
-Do not edit the other engineer’s application internals. Their required ENS package lives under `integrations/ens`; you implement the required pool-facing ENS proposal/challenge/finalizer behind the frozen interface boundary. Public interface changes require an explicit version, fixture update, and consumer acknowledgment. Internal implementation choices are yours.
+B owns packages/api, packages/web, packages/ens and bot/keeper orchestration. B's ENS scripts/optional wrappers must consume the agreed outcome format; your contracts enforce finalization, voting and treasury behavior. B can continue against fixtures without live contracts.
 
-## Frozen boundary to establish together
+Your pricing implementation must not depend on Aqua or Uniswap. A different adapter must not require a different economic model or screen rewrite.
 
-At the allowed kickoff, publish interface v0.1 with types, exact ABI tuple order, voucher domain/type, report payload, manifest validator, event/error schema and test fixtures. Section 9 of the main plan defines the proposed fields; neither agent should improvise a different shape.
+## First shared agreement
 
-Key conventions:
+Use source section 24 as a starting point and publish one reviewed shared package. Confirm:
+- Engine address/ID on every request, event, position and signed allowance.
+- Selected event mask, side pattern and pStar as economic trade inputs.
+- Exact preview response, effective target, total fee-inclusive cost and full scenario payouts.
+- Expected state version or equivalent protection against changed payouts, plus deadline/max payment.
+- Voucher type/domain, chain/verifier/engine/wallet/person/period binding, nonce rules and accounting scope.
+- Event state 0 open, 1 closed, 2 resolved; outcome 0 No/1 Yes valid only when resolved.
+- Purchased delta scale/order, uint128 range and rounding rules.
+- ENS record encoding, pinned resolver, proposal/finalizer methods, factory-created engine discovery.
+- Manifest and contract logs needed by B's database.
 
-- Event IDs `0..7`; mask bit `i` selects event `i`; at most three bits.
-- Selected IDs sorted ascending; lowest selected ID is the most significant pattern bit.
-- Probabilities are integer WAD and sum exactly to `10^18`. Derive sub-marginals from a single normalized top-level target; reject invalid input rather than independently clamping cells.
-- State and shares are WAD; settlement token is a dedicated 6-decimal mock, visibly identified as test collateral. Input rounds up, payout down.
-- Strict quote state-version equality plus max total cost and deadline; cost-only slippage does not protect scenario payouts.
-- JSON big integers are decimal strings. Contract errors and indexed logs have stable typed schemas.
-- EIP-712 capacity voucher is bound to pool, chain, gate, wallet, human, epoch, cap, expiry and nonce. Reusing capacity never resets consumed spend.
-- Use an adapter-independent transaction builder. B must not construct Aqua/SwapVM bytecode.
-- Freeze `SquadConfigV1`, canonical `EnsOutcomeV1` ABI encoding, event text key, pinned resolver policy and finalizer methods with B at G0. Use fixtures until B’s actual namespace is ready.
-- Seed seven events and reserve slot 7 for one constrained ENS squad-created event. Reject uncreated event slots and freeze criteria before trading.
+Provide ready transaction-building functions so B never writes router instructions. Include a public test-key signature fixture and no secrets.
 
-## Implementation sequence
+## Mathematical work
 
-| Step | Work | Evidence to hand off |
-| --- | --- | --- |
-| A0 | Shared workspace/interfaces, then separate branches | Installable package and mock fixtures |
-| A1 | About two hours for Aqua execution and ENS-finalizer read probes; short CRE probe and network decision | SPIKE.md, balances/traces, actual ENS payload read, partner blockers and network mode |
-| A2 | Pure numerical engine plus independent high-precision reference; budget-to-target builder; replay baseline | Canonical vectors, full payouts, rounding proof/tests, snapshot schema |
-| A3 | Pool/ledger, locked reserve, capacity gate, registry, direct adapter and views | Trade/cap/claim tests, nonzero-state parity, liability invariant |
-| A4 | Qualified Aqua cash path, optional proven SwapVM upgrade, typed SDK | Actual token transfers, atomic position issuance, no stateful quote side effects |
-| A5 | Required ENS proposal/challenge/finalizer; CRE receiver/workflow for objective events | Onchain proposal clock, criteria binding, changed-record/replay rejection and successful ENS-backed claim |
-| A6 | Repeatable deploy/seed, manifests, gas/bytecode benchmark and hardening | Final ABI/client, funded environment, receipts and handoff bundle |
+Port the source's own-block calculation: process subsets by size then mask, derive targets from the same distribution, account for updated lower blocks, subtract the old own block, and shift the purchased differences so their minimum is zero. Charge only each own-block update. Unpaid repricing is not additional purchased shares.
 
-Write `docs/protocol/DESIGN.md` with storage, call/authorization graph, own-block accounting, rounding, numeric domain, reserve bookkeeping, adapter transfer ordering, and admin trust. Do this as granular design within this workstream.
+Use source V1–V3 with full precision. The review reproduced:
+- V1 total premium 1.0704414117014134.
+- V2 premiums 0.5108256237659901 and 1.5786662537673464; repeat zero; worst loss 0.906240396020654.
+- V3 premium ln(3), about 1.0986122886681098.
 
-## Critical feasibility rules
+A position can pay on partial matches. Send actual payouts/net results to B; do not expose conventional all-or-nothing odds.
 
-The [official Aqua deployment list](https://raw.githubusercontent.com/1inch/aqua/main/deployments.md) does not list Ethereum Sepolia or Base Sepolia. A deterministic address is not proof of bytecode on those chains. Prefer a supported local Aqua fork for the initial probe; deploy the public core and required ENS settlement on Sepolia, with the manifest clearly identifying its adapter and separate environments.
+**Resolve Q1 before freezing pricing.** Source clamp-and-renormalize turns a fresh three-leg pStar of 0.98 into effective 0.875, with minimum target entry about 0.017857. Requesting the resulting current probability still charges about 0.326112. It therefore does not establish the stated probability floor or no-change rule.
 
-Test the proposed AquaApp premium/claim path with a locked maker vault and real registry balances. Ask the human to obtain a 1inch mentor ruling on qualification and the exact compatible network. A single-token premium/claim arrangement is a hypothesis to prove, not an upstream capability already established by this plan. Modified SwapVM redeployment is permitted by the prize page, but unique payout vectors do not automatically become fungible ERC-20 output.
+Derive/test a corrected feasible-target/normalization policy and present its user behavior for approval. It must preserve a valid no-change target, expose the actual effective probability, normalize exactly and handle unreachable targets. Prove or test non-decreasing cost over the supported search interval before B uses binary search.
 
-Do not invent a generic receipt token to conceal this problem. If no qualifying path works, continue the core direct-adapter work and present the concrete blocker and options to the humans before changing the confirmed Aqua target. A failed Aqua probe does not authorize a long Uniswap rewrite; a replacement hook needs its own short proof and explicit decision. Do not demote ENS to a display-name feature or move its settlement to another chain.
+Use stable WAD math, a separate high-precision reference, 10,000 valid random parity trades, noncontiguous masks, mixed sides, repeated/extreme targets and token-rounding cases. Input payment rounds up and payout down to the smallest 6-decimal token unit. Review constant-offset growth before adopting the absolute Q/b limit.
 
-The reserve must be actual protected collateral. Sum each open position’s maximum scenario payout, conservatively rounded, and require the locked vault to cover that liability plus the agreed buffer. Paper loss bounds, EOA allowance, and collateral shared with unrelated strategies are insufficient. Reconcile Aqua virtual balances with actual funds after payouts.
+## Money and identity protection
 
-CRE simulation and a deployed workflow have different forwarders/metadata. Prove broadcast, label the simulation trust model, and do not present a dry run as an event resolution. Pin event criteria and closing times before trades. A claim reads the purchased deltas, never a new quote.
+Track actual protected funds and reserve the maximum scenario payout of every open position. The sum is conservative but simple. Accept only when the protected balance after payment covers liabilities, agreed fees and buffer. Keep the paper estimate separately; the supplied clamp does not justify its probability-bound assumption.
 
-For ENS, B writes the canonical shared outcome payload to the frozen event text key. Your permissionless `proposeFromEns` reads that payload and starts the challenge clock from contract block time, not a caller-supplied timestamp. Pin the payload hash; a changed record needs a new full window. A challenge freezes finalization. After the window, read the same pinned resolver/payload and freeze the registry outcome permanently. Later ENS edits must not change payouts. Document resolver upgrade/admin trust and keep claims authoritative in the registry.
+Collateral must not sit in a freely spendable EOA or support unrelated Aqua strategies. Keep each squad's funds separate and reconcile actual/virtual Aqua balances after claims. Payment failure must revert the position and state update.
 
-## Required validation
+Only registered adapters can tradeFor, and they must prove wallet authorization. Source direct trade cannot bypass person caps, event closure or reserve checks. Claims use stored purchased shares and pay once.
 
-Golden pair fixture from the main plan, repeated nonzero-state trades, noncontiguous masks, mixed sides, target floor/domain limits, three-leg cold-storage gas, exact final token-unit settlement, all scenario payouts, identity/no-op, and TS/Solidity differential checks against an independent reference.
+Q3 decides cross-engine/global human allowances and treasury treatment. Repeated vouchers never reset consumed allowance. Validate domain, wallet, engine, expiry, nonce and bound identity.
 
-Test payment rollback, reserve exhaustion, reentrancy, authorization bypass, expired/wrong-domain vouchers, aggregate human cap, stale-version rejection, early/wrong/replayed reports, ENS encoding/criteria/clock/changed-record/challenge cases, unresolved/wrong-owner/double claims, and zero-payout reserve release. Preserve the purchased-own-block versus unpaid-repricing distinction.
+## Execution and network tests
 
-## Checkpoints and handoff
+Within the three-hour initial budget, answer source S1–S5 with code, traces, receipts, actual token balances and gas. Try custom SwapVM first, then a genuinely working v4 hook, then AquaApp. Do not invent a meaningless receipt token to make a route appear complete.
 
-G0 at roughly kickoff plus one hour: interface package. G1 at plus three hours: actual feasibility results. G2 at plus nine hours: numerical/contract modules. G3 around plus fourteen to sixteen hours: first shared real trade. Complete settlement by the deadline minus fourteen hours, freeze features by minus ten hours, reserve final hours for combination and submission. Current official deadline: **7 November 2026, 09:00 IST**, subject to the human’s Dashboard check.
+ENS needs a supported Sepolia/mainnet route. Prefer public Sepolia for ENS plus engine. If execution requires another chain, Q2 decides trusted relay versus separately labeled demonstration environments. No ordinary read from another chain is a proof. Record exact versions and code addresses.
 
-Budget about 26–30 focused hours plus shared integration, including required ENS finalization. Cut the speculative SwapVM upgrade, live comparison work and extra polish before reducing core ENS. Any required partner/scope change needs a concrete human decision.
+## Squad and settlement contracts
 
-Handoff: commit SHA, owned paths, setup/test command, frozen versions, generated ABIs/client, fixture JSON including ENS encoding/finalizer cases, final manifest, gas results, actual deployment/trade/ENS-finalization/resolution/claim receipts, upstream references/licenses, known limitations, and remaining human questions. Include no secret keys. The other engineer must import your final package and manifest without rewriting their UI.
+Deliver a factory with atomic one-time initialization and separate state/funds. Public and squad engines use the same tested implementation.
 
-Escalate human questions about eligibility, economic product semantics, sponsor qualification, account access and event truth. Resolve routine implementation choices autonomously inside your ownership. Record blockers and take the approved fallback instead of inventing missing external behavior.
+For ENS, snapshot the proposed payload and criteria using contract time, enforce the challenge window, restart when an outcome changes, and freeze the accepted registry result permanently. Preserve evidence if the name expires. B handles names and UI; you enforce the settlement rules.
+
+Before disputed-event trading, get Q4's eligible-voter snapshot, participation/majority, timing, ties and invalid-event policy. Before treasury trading, get Q5's approval, contribution, withdrawal and cooling-off policy. Enforce these onchain. Do not invent refunds or let membership change after a dispute to manufacture a majority.
+
+CRE objective resolution checks the actual configured forwarder/report identity. A dry simulation is not a resolved testnet event. State the mock-forwarder trust model and retain real broadcast receipts.
+
+## Delivery order and handoff
+
+A0 interfaces/fixtures → A1 execution tests → A2 math correction/vectors → A3 protected engine → A4 adapter/client → A5 settlement → A6 squad factory → A7 voting/treasury/lifecycle → A8 release.
+
+Use source milestones M0–M8. Pair with B at M4 for a real trade and M5b for real squad/ENS settlement. Do not wait for UI to test contracts. Write docs/protocol/DESIGN.md and update docs/STATUS.md at each gate.
+
+Handoff: commit, versions, ABI/client, fixtures, manifest, setup/test instructions, gas, upstream references, funded engine status, receipts and known failures. No keys. A clean recipient should integrate by importing your package/manifest.
+
+Remaining questions are listed in main-plan section 4. Resolve routine internal code choices yourself. Record genuine access or partner blockers with evidence; do not silently drop ENS or mislabel local execution as public deployment.
