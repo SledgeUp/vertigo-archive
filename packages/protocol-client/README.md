@@ -25,6 +25,8 @@ Import from `@vertigo/protocol-client/engine`; the root entry stays the HTTP cli
   `previewOrder`, `readPosition`.
 - Builders: `buildApproveTransaction`, `buildTradeTransaction`, `buildQuoteCall`,
   `buildClaimTransaction`, `encodeCapacityAuth`, `encodeTradeArgs`.
+- Squads: `buildCreateSquadTransaction` (creator approves funding to the factory first) and
+  `readSquads`; `vertigoFactoryAbi`.
 - `prepareTrade` reads authoritative state and returns the wallet transaction bound to the
   exact state version, expected position ID and fee-inclusive payment cap, plus the matching
   router quote call (send it from the trader).
@@ -46,6 +48,7 @@ TRADER_PRIVATE_KEY=... CAPACITY_SIGNER_PRIVATE_KEY=... RESOLVER_PRIVATE_KEY=... 
 
 The demo signs a voucher like the API issuer, approves, trades through the router, prints the
 position token and its onchain `tokenURI`, then (anvil only) warps past close, resolves and
-claims. Recorded on a Sepolia fork (block 12,071,016, official registry): a three-leg YYN
+claims. `--squad` first creates and funds a squad engine through the factory and trades there.
+Recorded on a Sepolia fork (block 12,071,016, official registry): a three-leg YYN
 position paid 16.075885 test tokens (fee 0.048084) and claimed 30.870917 after Yes/Yes/No.
 Fork runs are not public broadcasts.

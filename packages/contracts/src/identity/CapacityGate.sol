@@ -50,6 +50,7 @@ contract CapacityGate is EIP712 {
 
     event EngineRegistered(address indexed engine, bytes32 poolId, uint128 cap, bool promotional);
     event SignerRotated(address indexed signer);
+    event RegistrarSet(address indexed registrar, bool allowed);
     event PausedSet(bool paused);
     event Consumed(
         address indexed engine,
@@ -66,6 +67,8 @@ contract CapacityGate is EIP712 {
     bool public paused;
 
     mapping(address engine => Pool) public pools;
+    /// @notice Contracts (the engine factory) allowed to register engines they create.
+    mapping(address => bool) public registrars;
     mapping(bytes32 humanId => address) public walletOf;
     mapping(address wallet => bytes32) public humanOf;
     mapping(bytes32 humanId => mapping(uint256 nonce => bytes32 digest)) public nonceDigest;
@@ -91,10 +94,14 @@ contract CapacityGate is EIP712 {
 
     // ---------------------------------------------------------------- admin
 
-    function registerEngine(address engine, uint128 personalCap, bool promotional)
-        external
-        onlyOwner
-    {
+    function setRegistrar(address registrar, bool allowed) external onlyOwner {
+        if (registrar == address(0)) revert InvalidConfiguration();
+        registrars[registrar] = allowed;
+        emit RegistrarSet(registrar, allowed);
+    }
+
+    function registerEngine(address engine, uint128 personalCap, bool promotional) external {
+        if (msg.sender != owner && !registrars[msg.sender]) revert Unauthorized();
         if (engine == address(0) || personalCap == 0 || pools[engine].registered) {
             revert InvalidConfiguration();
         }

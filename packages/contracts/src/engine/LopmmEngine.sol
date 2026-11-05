@@ -41,10 +41,28 @@ contract LopmmEngine {
         uint64 closesAt;
         bool resolved;
         uint8 outcome;
+        address resolver;
+    }
+
+    struct EventSpec {
+        uint8 eventId;
+        bytes32 criteriaHash;
+        uint64 closesAt;
+        address resolver;
+    }
+
+    struct InitParams {
+        IAqua aqua;
+        address router;
+        IERC20 collateral;
+        VertigoPositions positions;
+        CapacityGate gate;
+        address owner;
+        Pricing.Config config;
     }
 
     error Unauthorized();
-    error AlreadyActivated();
+    error AlreadyInitialized();
     error InvalidConfiguration();
     error InvalidStrategy();
     error InvalidSwap();
@@ -58,7 +76,10 @@ contract LopmmEngine {
     error AlreadyClaimed(uint256 positionId);
     error Unresolved(uint8 eventId);
 
-    event EventDefined(uint8 indexed eventId, bytes32 criteriaHash, uint64 closesAt);
+    event Initialized(address indexed owner, address positions, bytes32 strategyHash);
+    event EventDefined(
+        uint8 indexed eventId, bytes32 criteriaHash, uint64 closesAt, address resolver
+    );
     event EventResolved(uint8 indexed eventId, uint8 outcome);
     event BlockUpdated(uint16 indexed subset, uint64 stateVersion);
     event TradeExecuted(
@@ -74,19 +95,18 @@ contract LopmmEngine {
     event Claimed(uint256 indexed positionId, address indexed owner, uint256 amountUsdc);
     event ExcessWithdrawn(address indexed to, uint256 amountUsdc);
 
-    IAqua public immutable aqua;
-    address public immutable router;
-    IERC20 public immutable collateral;
-    VertigoPositions public immutable positions;
-    CapacityGate public immutable gate;
-    address public immutable owner;
-    /// @notice Trusted test resolver until the CRE receiver and squad voting land.
-    address public immutable resolver;
-
-    uint8 public immutable eventCount;
-    uint128 public immutable liquidityWad;
-    uint16 public immutable feeBps;
-    uint64 public immutable floorWad;
+    // Set once by initialize(); every engine is an EIP-1167 clone of one implementation.
+    IAqua public aqua;
+    address public router;
+    IERC20 public collateral;
+    VertigoPositions public positions;
+    CapacityGate public gate;
+    address public owner;
+    uint8 public eventCount;
+    uint128 public liquidityWad;
+    uint16 public feeBps;
+    uint64 public floorWad;
+    bool private initialized;
 
     uint64 public stateVersion;
     bytes32 public strategyHash;
@@ -96,35 +116,47 @@ contract LopmmEngine {
     mapping(uint8 => EventInfo) private events;
     mapping(uint16 => uint128[8]) private books;
 
-    constructor(
-        IAqua aqua_,
-        address router_,
-        IERC20 collateral_,
-        VertigoPositions positions_,
-        CapacityGate gate_,
-        address owner_,
-        address resolver_,
-        Pricing.Config memory config_
-    ) {
+    /// @dev Locks the implementation; clones are initialized by the factory.
+    constructor() {
+        initialized = true;
+    }
+
+    /// @notice One-time setup: settings, initial events and the shipped Aqua strategy.
+    function initialize(InitParams calldata p, EventSpec[] calldata initialEvents) external {
+        if (initialized) revert AlreadyInitialized();
+        initialized = true;
         if (
-            address(aqua_).code.length == 0 || router_.code.length == 0
-                || address(collateral_).code.length == 0 || address(positions_).code.length == 0
-                || address(gate_).code.length == 0 || owner_ == address(0)
-                || resolver_ == address(0) || config_.eventCount == 0 || config_.eventCount > 8
+            address(p.aqua).code.length == 0 || p.router.code.length == 0
+                || address(p.collateral).code.length == 0 || address(p.positions).code.length == 0
+                || address(p.gate).code.length == 0 || p.owner == address(0)
+                || p.config.eventCount == 0 || p.config.eventCount > 8
         ) revert InvalidConfiguration();
         // Rejects out-of-domain liquidity, fee and floor using the pricing library's own checks.
-        Pricing.quote(config_, 1, _emptyBooks(1));
-        aqua = aqua_;
-        router = router_;
-        collateral = collateral_;
-        positions = positions_;
-        gate = gate_;
-        owner = owner_;
-        resolver = resolver_;
-        eventCount = config_.eventCount;
-        liquidityWad = config_.liquidityWad;
-        feeBps = config_.feeBps;
-        floorWad = config_.floorWad;
+        Pricing.quote(p.config, 1, _emptyBooks(1));
+        aqua = p.aqua;
+        router = p.router;
+        collateral = p.collateral;
+        positions = p.positions;
+        gate = p.gate;
+        owner = p.owner;
+        eventCount = p.config.eventCount;
+        liquidityWad = p.config.liquidityWad;
+        feeBps = p.config.feeBps;
+        floorWad = p.config.floorWad;
+        for (uint256 i; i < initialEvents.length; i++) {
+            EventSpec calldata e = initialEvents[i];
+            _define(e.eventId, e.criteriaHash, e.closesAt, e.resolver);
+        }
+        // Collateral is never approved to Aqua, so the strategy can only release positions
+        // minted to this engine during a swap.
+        p.positions.setApprovalForAll(address(p.aqua), true);
+        address[] memory tokens = new address[](2);
+        tokens[0] = address(p.collateral);
+        tokens[1] = address(p.positions);
+        uint256[] memory amounts = new uint256[](2);
+        amounts[1] = type(uint248).max;
+        strategyHash = p.aqua.ship(p.router, abi.encode(order()), tokens, amounts);
+        emit Initialized(p.owner, address(p.positions), strategyHash);
     }
 
     // ---------------------------------------------------------------- strategy
@@ -138,43 +170,37 @@ contract LopmmEngine {
         return MakerTraitsLib.build(args);
     }
 
-    /// @notice Ships the strategy. Collateral is never approved to Aqua, so Aqua can only pull
-    /// positions minted to this engine during a swap.
-    function activate() external {
-        if (msg.sender != owner) revert Unauthorized();
-        if (strategyHash != 0) revert AlreadyActivated();
-        positions.setApprovalForAll(address(aqua), true);
-        address[] memory tokens = new address[](2);
-        tokens[0] = address(collateral);
-        tokens[1] = address(positions);
-        uint256[] memory amounts = new uint256[](2);
-        amounts[1] = type(uint248).max;
-        strategyHash = aqua.ship(router, abi.encode(order()), tokens, amounts);
-    }
-
     // ---------------------------------------------------------------- events
 
-    function defineEvent(uint8 eventId, bytes32 criteriaHash, uint64 closesAt) external {
+    /// @notice Criteria, close time and resolver are frozen at definition, before any trade.
+    function defineEvent(uint8 eventId, bytes32 criteriaHash, uint64 closesAt, address resolver)
+        external
+    {
         if (msg.sender != owner) revert Unauthorized();
-        if (
-            eventId >= eventCount || criteriaHash == 0 || closesAt <= block.timestamp
-                || events[eventId].criteriaHash != 0
-        ) revert InvalidEvent(eventId);
-        events[eventId] = EventInfo(criteriaHash, closesAt, false, 0);
-        emit EventDefined(eventId, criteriaHash, closesAt);
+        _define(eventId, criteriaHash, closesAt, resolver);
     }
 
-    /// @notice Final and irreversible. Outcome 0 No, 1 Yes, 2 Void.
+    /// @notice Final and irreversible; only the event's resolver. Outcome 0 No, 1 Yes, 2 Void.
     function resolve(uint8 eventId, uint8 outcome) external {
-        if (msg.sender != resolver) revert Unauthorized();
         EventInfo storage info = events[eventId];
-        if (
-            info.criteriaHash == 0 || info.resolved || block.timestamp < info.closesAt
-                || outcome > VOID
-        ) revert InvalidEvent(eventId);
+        if (msg.sender != info.resolver || info.resolver == address(0)) revert Unauthorized();
+        if (info.resolved || block.timestamp < info.closesAt || outcome > VOID) {
+            revert InvalidEvent(eventId);
+        }
         info.resolved = true;
         info.outcome = outcome;
         emit EventResolved(eventId, outcome);
+    }
+
+    function _define(uint8 eventId, bytes32 criteriaHash, uint64 closesAt, address resolver)
+        private
+    {
+        if (
+            eventId >= eventCount || criteriaHash == 0 || closesAt <= block.timestamp
+                || resolver == address(0) || events[eventId].criteriaHash != 0
+        ) revert InvalidEvent(eventId);
+        events[eventId] = EventInfo(criteriaHash, closesAt, false, 0, resolver);
+        emit EventDefined(eventId, criteriaHash, closesAt, resolver);
     }
 
     function eventInfo(uint8 eventId) external view returns (EventInfo memory info, uint8 state) {

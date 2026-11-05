@@ -13,6 +13,7 @@ import {LopmmEngine} from "../../src/engine/LopmmEngine.sol";
 import {VertigoPositions} from "../../src/engine/VertigoPositions.sol";
 import {VertigoTestCollateral} from "../../src/spike/VertigoTestCollateral.sol";
 import {CapacityGate} from "../../src/identity/CapacityGate.sol";
+import {VertigoFactory} from "../../src/squads/VertigoFactory.sol";
 
 abstract contract EngineFixture is Test {
     IAqua internal aqua;
@@ -21,6 +22,7 @@ abstract contract EngineFixture is Test {
     VertigoPositions internal positions;
     LopmmEngine internal engine;
     CapacityGate internal gate;
+    VertigoFactory internal factory;
     uint256 internal constant SIGNER_KEY = 0x5157;
     ISwapVM.Order internal order;
     address internal operator = makeAddr("operator");
@@ -34,28 +36,27 @@ abstract contract EngineFixture is Test {
         aqua = aqua_;
         router = router_;
         usdc = new VertigoTestCollateral();
-        positions = new VertigoPositions("Vertigo Positions", "VPOS");
         gate = new CapacityGate(operator, vm.addr(SIGNER_KEY), 40e6);
-        engine = new LopmmEngine(
+        factory = new VertigoFactory(
+            address(new LopmmEngine()),
+            address(new VertigoPositions()),
             aqua,
             address(router),
             usdc,
-            positions,
             gate,
             operator,
-            resolver,
-            Pricing.Config(8, 10e18, 30, 2e16)
+            20e6
         );
-        positions.bind(address(engine));
-        usdc.mint(address(engine), FUNDING);
         closesAt = uint64(block.timestamp + 1 days);
+        usdc.mint(operator, FUNDING);
         vm.startPrank(operator);
-        gate.registerEngine(address(engine), 20e6, true);
-        for (uint8 id; id < 3; id++) {
-            engine.defineEvent(id, keccak256(abi.encode("event", id)), closesAt);
-        }
-        engine.activate();
+        gate.setRegistrar(address(factory), true);
+        usdc.approve(address(factory), FUNDING);
+        (address created, address token) =
+            factory.createPublicEngine(createParams("Vertigo Public", resolver, FUNDING));
         vm.stopPrank();
+        engine = LopmmEngine(created);
+        positions = VertigoPositions(token);
         order = engine.order();
         usdc.mint(alice, 100e6);
         usdc.mint(bob, 100e6);
@@ -63,6 +64,22 @@ abstract contract EngineFixture is Test {
         usdc.approve(address(router), type(uint256).max);
         vm.prank(bob);
         usdc.approve(address(router), type(uint256).max);
+    }
+
+    function createParams(string memory name, address eventResolver, uint256 funding)
+        internal
+        view
+        returns (VertigoFactory.CreateParams memory p)
+    {
+        p.name = name;
+        p.config = Pricing.Config(8, 10e18, 30, 2e16);
+        p.funding = funding;
+        p.events = new LopmmEngine.EventSpec[](3);
+        for (uint8 id; id < 3; id++) {
+            p.events[id] = LopmmEngine.EventSpec(
+                id, keccak256(abi.encode("event", id)), closesAt, eventResolver
+            );
+        }
     }
 
     function voucher(address wallet, uint256 nonce)
@@ -95,7 +112,15 @@ abstract contract EngineFixture is Test {
         uint256 maxIn,
         uint40 deadline
     ) internal view returns (bytes memory) {
-        return traitsWith(sign(voucher(alice, 1)), mask, side, version, requested, maxIn, deadline);
+        return traitsWith(
+            sign(voucher(alice, uint160(address(engine)))),
+            mask,
+            side,
+            version,
+            requested,
+            maxIn,
+            deadline
+        );
     }
 
     function traitsWith(
@@ -125,7 +150,7 @@ abstract contract EngineFixture is Test {
         uint64 version;
         (p, version, positionId) = engine.previewOrder(mask, side, requested);
         bytes memory data = traitsWith(
-            sign(voucher(who, 1)),
+            sign(voucher(who, uint160(address(engine)))),
             mask,
             side,
             version,
@@ -492,10 +517,14 @@ abstract contract EngineForkScenario is EngineFixture {
     bytes32 internal constant REGISTRY_CODEHASH =
         0x720bc02d220db318164dc3bade86eec1f3655bdc00fc1174de7d816a95c341f8;
 
-    function forkOrSkip(string memory env, uint256 blockNumber) internal {
+    /// @dev Forks the latest block unless `blockEnv` pins one (pinned history needs an archive
+    /// RPC). Code-hash checks prove the live official contracts are the ones exercised.
+    function forkOrSkip(string memory env, string memory blockEnv) internal {
         string memory rpc = vm.envOr(env, string(""));
         if (bytes(rpc).length == 0) vm.skip(true);
-        vm.createSelectFork(rpc, blockNumber);
+        uint256 pinned = vm.envOr(blockEnv, uint256(0));
+        if (pinned == 0) vm.createSelectFork(rpc);
+        else vm.createSelectFork(rpc, pinned);
         assertEq(REGISTRY.codehash, REGISTRY_CODEHASH);
     }
 
@@ -538,7 +567,7 @@ contract LopmmEngineMainnetForkTest is EngineForkScenario {
     address internal constant ROUTER = 0x111111338c5091E8440b67B168bAe16a668AC0De;
 
     function testLiveOfficialRouterTradesAndClaimsPositionTokens() public {
-        forkOrSkip("MAINNET_RPC_URL", 26_350_010);
+        forkOrSkip("MAINNET_RPC_URL", "MAINNET_FORK_BLOCK");
         assertEq(
             ROUTER.codehash, 0x1ffc57300722e5a2c523b5131e17c01950f447718449e1c9fd2ab382b3e340f9
         );
@@ -552,7 +581,7 @@ contract LopmmEngineMainnetForkTest is EngineForkScenario {
 /// @dev Sepolia deployment path: official registry plus our redeployed stock v1.0.2 router.
 contract LopmmEngineSepoliaForkTest is EngineForkScenario {
     function testOfficialRegistryWithRedeployedStockRouter() public {
-        forkOrSkip("SEPOLIA_RPC", 12_070_842);
+        forkOrSkip("SEPOLIA_RPC", "SEPOLIA_FORK_BLOCK");
         deploy(
             IAqua(REGISTRY),
             new AquaSwapVMRouter(

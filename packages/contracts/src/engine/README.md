@@ -49,8 +49,18 @@ forge test --match-contract 'LopmmEngine.*ForkTest' -vv
 
 ## Not yet implemented
 
-- Resolution is a trusted `resolver` address; CRE and squad voting are later work.
-- Squad factory, deployment manifest and Sepolia broadcast.
+- Each event has its own resolver fixed at definition (a named member, or the operator for
+  objective events); squad voting/finalizer and CRE are later work and can become that resolver.
+- Public Sepolia broadcast and committed deployment manifest.
 
-Measured with the committed compiler settings: engine runtime 21,132 bytes,
-positions 10,177 bytes, gate 7,399 bytes; a three-leg router swap costs about 3.36M gas.
+## Clones
+
+Every engine (public and squad) is an EIP-1167 clone of one `LopmmEngine` implementation,
+created and initialized atomically by `src/squads/VertigoFactory.sol`; each clone has its own
+storage, collateral, positions clone and Aqua strategy. `initialize` runs once; the
+implementations are locked in their constructors.
+
+Measured with the committed compiler settings (Cancun schedule): engine implementation runtime
+22,517 bytes, positions 10,567, gate 7,773, factory 5,992; a three-leg router swap costs about
+3.52M gas on a clone (3.36M before clones). Sepolia now runs the Amsterdam schedule, which prices
+new state far higher: on an anvil Sepolia fork the first three-leg trade used 6.66M gas.

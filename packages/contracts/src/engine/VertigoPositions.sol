@@ -28,7 +28,7 @@ contract VertigoPositions is ERC721 {
     }
 
     error Unauthorized();
-    error AlreadyBound();
+    error AlreadyInitialized();
     error UnknownPosition();
 
     event PositionRecorded(
@@ -41,13 +41,16 @@ contract VertigoPositions is ERC721 {
     );
     event PositionClaimed(uint256 indexed positionId, uint256 amountUsdc);
 
-    address private immutable deployer;
+    // Set once by initialize(); every positions contract is an EIP-1167 clone.
     address public engine;
-    uint256 public nextId = 1;
+    uint256 public nextId;
+    string private tokenName;
+    string private tokenSymbol;
     mapping(uint256 => Position) private records;
 
-    constructor(string memory name_, string memory symbol_) ERC721(name_, symbol_) {
-        deployer = msg.sender;
+    /// @dev Locks the implementation (non-zero nextId); clones are initialized by the factory.
+    constructor() ERC721("", "") {
+        nextId = 1;
     }
 
     modifier onlyEngine() {
@@ -55,10 +58,21 @@ contract VertigoPositions is ERC721 {
         _;
     }
 
-    function bind(address engine_) external {
-        if (msg.sender != deployer) revert Unauthorized();
-        if (engine != address(0) || engine_ == address(0)) revert AlreadyBound();
+    function initialize(address engine_, string calldata name_, string calldata symbol_) external {
+        if (nextId != 0) revert AlreadyInitialized();
+        if (engine_ == address(0)) revert Unauthorized();
         engine = engine_;
+        nextId = 1;
+        tokenName = name_;
+        tokenSymbol = symbol_;
+    }
+
+    function name() public view override returns (string memory) {
+        return tokenName;
+    }
+
+    function symbol() public view override returns (string memory) {
+        return tokenSymbol;
     }
 
     function mint(address to, Position memory record)
