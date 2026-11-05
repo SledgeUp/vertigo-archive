@@ -63,3 +63,17 @@ the frozen criteria hash) and `parlaysOf(engine)` featured selections. Invite li
 admin app (`packages/admin`), or B can call `join(invite, signature)` from the main app.
 Engines now also have owner-only `closeAndResolve(id, outcome)`; index `EventResolved` for both
 resolution paths.
+
+## Amount-based quotes for the live provider (Engineer A, 2026-11-06)
+
+`ProtocolProvider.quote(engineId, legs, budget)` maps to `quoteByAmount(client, engine, { legs,
+amountUsdc: parseUnits(budget, 6), humanId, deadline })` from `@vertigo/protocol-client/engine`.
+It returns a schema-0.1.0 `Quote` (live mode, stateVersion, effective target, premium/fee/total,
+every payout row) computed with the contract-identical model and verified against the engine's
+`previewOrder` at the same block. The API then issues the capacity voucher for the member's wallet
+and returns `buildAmountTrade(result, { voucher, signature })` = `{ approve, trade }` for the
+wallet to send in order. The router enforces the typed amount as the maximum payment and the
+engine enforces the quoted `stateVersion`, so the member never pays more than typed and a moved
+price reverts instead of filling worse. Pass `humanId` so the quote is capped by the remaining
+daily allowance instead of failing at the gate. Positions: `readPositionsOf(..., { fromBlock:
+deployedAtBlock })`; squad metadata: `readSquadMeta`.
