@@ -48,3 +48,8 @@ factory makes no ENS calls. Client: `buildCreateSquadTransaction` and `readSquad
 `@vertigo/protocol-client/engine`. The public engine is created the same way (owner-only,
 promotional). Engine resolution is now per event: `resolve` is accepted only from that event's
 resolver.
+
+Upgradeability (2026-11-06): engines and positions are beacon proxies (one upgrade moves all);
+`CapacityGate` and `VertigoFactory` are UUPS proxies. Addresses B stores (engine, positions,
+gate, factory) are proxy addresses and stay stable across upgrades; read ABIs from
+`@vertigo/protocol-client/engine`. Upgrade rights belong to the deployer for the hackathon.

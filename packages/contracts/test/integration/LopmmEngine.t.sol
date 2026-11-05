@@ -14,6 +14,8 @@ import {VertigoPositions} from "../../src/engine/VertigoPositions.sol";
 import {VertigoTestCollateral} from "../../src/spike/VertigoTestCollateral.sol";
 import {CapacityGate} from "../../src/identity/CapacityGate.sol";
 import {VertigoFactory} from "../../src/squads/VertigoFactory.sol";
+import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
+import {UpgradeableBeacon} from "@openzeppelin/contracts/proxy/beacon/UpgradeableBeacon.sol";
 
 abstract contract EngineFixture is Test {
     IAqua internal aqua;
@@ -23,6 +25,8 @@ abstract contract EngineFixture is Test {
     LopmmEngine internal engine;
     CapacityGate internal gate;
     VertigoFactory internal factory;
+    UpgradeableBeacon internal engineBeacon;
+    UpgradeableBeacon internal positionsBeacon;
     uint256 internal constant SIGNER_KEY = 0x5157;
     ISwapVM.Order internal order;
     address internal operator = makeAddr("operator");
@@ -36,16 +40,35 @@ abstract contract EngineFixture is Test {
         aqua = aqua_;
         router = router_;
         usdc = new VertigoTestCollateral();
-        gate = new CapacityGate(operator, vm.addr(SIGNER_KEY), 40e6);
-        factory = new VertigoFactory(
-            address(new LopmmEngine()),
-            address(new VertigoPositions()),
-            aqua,
-            address(router),
-            usdc,
-            gate,
-            operator,
-            20e6
+        gate = CapacityGate(
+            address(
+                new ERC1967Proxy(
+                    address(new CapacityGate()),
+                    abi.encodeCall(CapacityGate.initialize, (operator, vm.addr(SIGNER_KEY), 40e6))
+                )
+            )
+        );
+        engineBeacon = new UpgradeableBeacon(address(new LopmmEngine()), operator);
+        positionsBeacon = new UpgradeableBeacon(address(new VertigoPositions()), operator);
+        factory = VertigoFactory(
+            address(
+                new ERC1967Proxy(
+                    address(new VertigoFactory()),
+                    abi.encodeCall(
+                        VertigoFactory.initialize,
+                        (
+                            address(engineBeacon),
+                            address(positionsBeacon),
+                            aqua,
+                            address(router),
+                            usdc,
+                            gate,
+                            operator,
+                            20e6
+                        )
+                    )
+                )
+            )
         );
         closesAt = uint64(block.timestamp + 1 days);
         usdc.mint(operator, FUNDING);

@@ -41,14 +41,15 @@ contract VertigoPositions is ERC721 {
     );
     event PositionClaimed(uint256 indexed positionId, uint256 amountUsdc);
 
-    // Set once by initialize(); every positions contract is an EIP-1167 clone.
+    // Set once by initialize(). Every positions contract is a BeaconProxy of one upgradeable
+    // implementation: storage is append-only after the inherited ERC721 layout.
     address public engine;
     uint256 public nextId;
     string private tokenName;
     string private tokenSymbol;
     mapping(uint256 => Position) private records;
 
-    /// @dev Locks the implementation (non-zero nextId); clones are initialized by the factory.
+    /// @dev Locks the implementation (non-zero nextId); proxies are initialized by the factory.
     constructor() ERC721("", "") {
         nextId = 1;
     }
