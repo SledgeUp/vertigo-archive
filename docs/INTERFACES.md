@@ -53,3 +53,13 @@ Upgradeability (2026-11-06): engines and positions are beacon proxies (one upgra
 `CapacityGate` and `VertigoFactory` are UUPS proxies. Addresses B stores (engine, positions,
 gate, factory) are proxy addresses and stay stable across upgrades; read ABIs from
 `@vertigo/protocol-client/engine`. Upgrade rights belong to the deployer for the hackathon.
+
+## Registry and admin controls (Engineer A, 2026-11-06)
+
+`VertigoRegistry` (Sepolia `0x3E49b0d52283148C9B6Eb0E9189B52312c653007`, UUPS) is readable by the
+app: `members(engine)` / `isMember(engine, wallet)`, `eventText(engine, id)` (verified against
+the frozen criteria hash) and `parlaysOf(engine)` featured selections. Invite links are
+`/join?e=<engine>&n=<nonce>&x=<expiresAt>&m=<maxUses>&s=<signature>` and are served by the A-owned
+admin app (`packages/admin`), or B can call `join(invite, signature)` from the main app.
+Engines now also have owner-only `closeAndResolve(id, outcome)`; index `EventResolved` for both
+resolution paths.

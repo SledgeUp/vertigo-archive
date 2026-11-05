@@ -49,6 +49,9 @@ forge test --match-contract 'LopmmEngine.*ForkTest' -vv
 
 ## Not yet implemented
 
+- God mode: the engine owner's `closeAndResolve(id, outcome)` ends trading on an event now and
+  posts its final outcome in one transaction (used by the admin portal). Final results stay
+  immutable; positions, books and funds are untouched.
 - Each event has its own resolver fixed at definition (a named member, or the operator for
   objective events); squad voting/finalizer and CRE are later work and can become that resolver.
 - Public Sepolia broadcast and committed deployment manifest.

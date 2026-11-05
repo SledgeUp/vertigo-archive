@@ -11,6 +11,7 @@ const packages = [
   "protocol-client",
   "api",
   "web",
+  "admin",
   "ens",
   "cre",
   "bots",
@@ -40,6 +41,7 @@ for (const name of packages) {
   }
   const dependencies = Object.keys(manifest.dependencies ?? {});
   if (name === "web") assert.ok(!dependencies.includes("@vertigo/api"));
+  if (name === "admin") assert.ok(!dependencies.some((d) => d === "@vertigo/api" || d === "@vertigo/web"));
   if (name === "api") assert.ok(!dependencies.includes("@vertigo/web"));
   if (name === "lopmm-core") assert.equal(dependencies.length, 0);
 }
