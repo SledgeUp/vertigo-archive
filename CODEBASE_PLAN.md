@@ -142,3 +142,12 @@ Run targeted meaningful checks while implementing and workspace/Foundry checks
 before sharing changes. `pnpm check` validates the combined workspace and application behavior. The
 Foundry suite covers Aqua/SwapVM plumbing and smoke custody; LOPMM math and production settlement remain untested. Record upstream licenses, source commits and
 pre-existing research attribution; organizer eligibility remains a human check.
+
+## Pricing implementation update (branch codex/engine-a-lopmm-pricing)
+
+The TypeScript core and independent 70-digit reference now pass V1–V3 and 10,000
+seeded parity trades. Feasible targets reject impossible requests without clamping;
+consumer no-change orders bypass paid subset reconciliation. A nonmonotonic-cost
+counterexample means budget search uses a documented discrete grid, not bisection.
+See docs/protocol/PRICING.md. Solidity parity, bots/comparison and production
+execution/settlement remain separate gates; full M2/M3 are not declared complete.
