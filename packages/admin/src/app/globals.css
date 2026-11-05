@@ -1,0 +1,73 @@
+:root {
+  --bg: #0b0d12;
+  --panel: #131722;
+  --panel-2: #1a2030;
+  --line: #262e42;
+  --text: #e7ebf3;
+  --muted: #8b95ab;
+  --accent: #7c5cff;
+  --accent-2: #5b8cff;
+  --yes: #22c55e;
+  --no: #ef4444;
+  --void: #f59e0b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--accent-2); }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.shell { max-width: 1240px; margin: 0 auto; padding: 20px 16px 64px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; }
+.brand span { color: var(--accent); }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); color: var(--muted); }
+.badge.god { border-color: var(--accent); color: var(--accent); }
+.badge.yes { color: var(--yes); border-color: var(--yes); }
+.badge.no { color: var(--no); border-color: var(--no); }
+.badge.void { color: var(--void); border-color: var(--void); }
+.tabs { display: flex; gap: 6px; margin: 18px 0; flex-wrap: wrap; }
+.tab { background: var(--panel); border: 1px solid var(--line); color: var(--muted); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.tab.active { color: var(--text); border-color: var(--accent); background: var(--panel-2); }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.card h3 { margin: 0 0 4px; font-size: 15px; }
+.card .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; word-break: break-all; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.stat { background: var(--panel-2); border-radius: 8px; padding: 8px; }
+.stat b { display: block; font-size: 15px; }
+.stat span { color: var(--muted); font-size: 11px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; flex: 1; min-width: 140px; }
+.field label { color: var(--muted); font-size: 12px; }
+input, select, textarea {
+  background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; font: inherit; width: 100%;
+}
+textarea { min-height: 64px; resize: vertical; }
+button.btn {
+  background: var(--accent); color: white; border: 0; border-radius: 8px; padding: 9px 14px;
+  font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+button.btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+button.btn.yes { background: var(--yes); }
+button.btn.no { background: var(--no); }
+button.btn.void { background: var(--void); color: #1a1200; }
+button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.muted { color: var(--muted); }
+.error { color: var(--no); font-size: 12px; margin-top: 6px; }
+.ok { color: var(--yes); font-size: 12px; margin-top: 6px; }
+.activity { position: fixed; right: 16px; bottom: 16px; width: 340px; max-height: 45vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.toast { background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+.toast.confirmed { border-left-color: var(--yes); }
+.toast.failed { border-left-color: var(--no); }
+.banner { background: #2a1d0b; border: 1px solid #5c3d0a; color: #fbbf24; border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 13px; }
+.link-box { background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; padding: 10px; word-break: break-all; margin-top: 8px; }
+.center { max-width: 520px; margin: 60px auto; }
