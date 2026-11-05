@@ -14,7 +14,8 @@ interface IEnsPermissionResolver {
 
 /// Real Sepolia resolver in an isolated fork. Impersonation is test-only; never broadcasts.
 contract EnsPermissionForkTest is Test {
-    IEnsPermissionResolver resolver = IEnsPermissionResolver(0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6);
+    IEnsPermissionResolver resolver =
+        IEnsPermissionResolver(0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6);
     address owner = 0x034501cA001DcD286D9705AdaFbA21416c7734A0;
     address delegate = address(0xBEEF);
     bytes name = hex"066d756d626169137665727469676f2d6d756d6261692d323032360365746800";
@@ -42,7 +43,9 @@ contract EnsPermissionForkTest is Test {
         assertEq(resolver.roles(0, delegate) & role, 0);
         vm.prank(delegate);
         resolver.setText(name, key, "delegate proof");
-        bytes memory result = resolver.resolve(name, abi.encodeWithSignature("text(bytes32,string)", bytes32(0), key));
+        bytes memory result = resolver.resolve(
+            name, abi.encodeWithSignature("text(bytes32,string)", bytes32(0), key)
+        );
         assertEq(abi.decode(result, (string)), "delegate proof");
         vm.prank(delegate);
         vm.expectRevert();
@@ -53,7 +56,9 @@ contract EnsPermissionForkTest is Test {
         vm.prank(delegate);
         vm.expectRevert();
         resolver.setText(name, key, "after revoke");
-        result = resolver.resolve(name, abi.encodeWithSignature("text(bytes32,string)", bytes32(0), key));
+        result = resolver.resolve(
+            name, abi.encodeWithSignature("text(bytes32,string)", bytes32(0), key)
+        );
         assertEq(abi.decode(result, (string)), "delegate proof");
     }
 

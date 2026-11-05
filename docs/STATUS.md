@@ -108,3 +108,9 @@ Pulled upstream through 966b7ef and preserved both engineers' histories. The onl
 ## ENS delegation implementation — 6 November 2026
 
 Complete Squad UI and authenticated API now prepare key-scoped grants/revocations, inspect actual onchain rights, simulate delegated writes, publish from the chosen delegate wallet, verify receipt calldata/sender/target, persist public transaction evidence and negative permission checks, and retry evidence recording. Broader/root and delegate-admin rights are surfaced, so scoped revocation cannot falsely claim full removal. Namespace, chain, actor, key and scope acknowledgement checks are enforced. 41 app/helper tests, workspace types, production build and two real-resolver fork tests pass. Actual public grant/write/revoke is awaiting the owner/delegate wallet signatures; no fork receipt is presented as public evidence. See docs/ENS.md for the exact user flow.
+
+## Reconciliation with public deployment — 6 November 2026
+
+Merged upstream main through 9598d87, including the Sepolia deployment manifest, proxy upgrades and generated client ABIs, with the ENS permission UI/API and confirmed engine-record evidence. Full pnpm check passed on the pinned toolchain: 247 tests passed (41 app/helpers, 179 Solidity, 17 TS pricing, ten client), with four optional network/fork checks skipped. Frozen installation, compatibility pins, workspace types, Solidity formatting/compilation, ABI checks and production frontend build passed.
+
+The ENS org.vertigo.engine record is confirmed on mumbai.vertigo-mumbai-2026.eth; receipt and read-back are in docs/ens/record-engine-sepolia.json. Dedicated capacity signer public address: 0x38BCD55282726c1f85579484C546a37e12dd9e8a. Its private key exists only in the ignored local .env. The deployer must confirm gate signer rotation before voucher acceptance is claimed. The app still uses fixtures; live trade integration remains subsequent work. No existing credentials or names were recreated.
