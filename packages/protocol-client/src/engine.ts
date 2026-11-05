@@ -395,3 +395,6 @@ export function createEngineReadClient(rpc: string): PublicClient {
 
 // Amount-based quoting, positions and registry readers.
 export * from './amount.js';
+// Subjective squad voting and engine activity feeds.
+export * from './voting.js';
+export * from './activity.js';
