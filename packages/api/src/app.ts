@@ -22,6 +22,7 @@ import {
 import { Store } from "./store";
 import { FixtureProvider, DEMO_WALLET } from "./fixture-provider";
 import { Auth } from "./auth";
+import { LiveService, type LiveManifest } from "./live";
 import { WorldService, type WorldConfig } from "./world";
 export interface AppOptions {
   store?: Store;
@@ -31,6 +32,7 @@ export interface AppOptions {
   rpcUrl?: string;
   resolver?: Address;
   parent?: string;
+  liveManifest?: LiveManifest;
   broadcast?: (value: unknown) => void;
 }
 export function createApp(options: AppOptions = {}) {
@@ -43,6 +45,19 @@ export function createApp(options: AppOptions = {}) {
   const provider = mode === "fixture" ? new FixtureProvider(store) : null,
     auth = new Auth(store, origin),
     world = options.world ? new WorldService(store, options.world) : null;
+  const live =
+    mode === "live" && world && options.rpcUrl && options.liveManifest
+      ? new LiveService(options.liveManifest, options.rpcUrl, store, world)
+      : null;
+  function liveService() {
+    if (!live)
+      throw new VertigoError(
+        "PROTOCOL_NOT_CONFIGURED",
+        "Live engine configuration is unavailable.",
+        503,
+      );
+    return live;
+  }
   const app = new Hono();
   app.use("*", secureHeaders());
   app.use("*", cors({ origin, credentials: true }));
@@ -127,7 +142,7 @@ export function createApp(options: AppOptions = {}) {
     c.json({
       ok: true,
       mode,
-      protocolReady: false,
+      protocolReady: !!live,
       database: "ready",
       schemaVersion: SCHEMA_VERSION,
     }),
@@ -138,7 +153,7 @@ export function createApp(options: AppOptions = {}) {
       mode,
       schemaVersion: SCHEMA_VERSION,
       publicChainId: 11155111,
-      engines: provider?.engines() ?? [],
+      engines: live?.engines() ?? provider?.engines() ?? [],
       world: {
         configured: !!(
           w?.appId &&
@@ -154,8 +169,46 @@ export function createApp(options: AppOptions = {}) {
         configured: !!(options.rpcUrl && options.resolver),
         parentName: options.parent ?? null,
       },
-      protocolReady: false,
+      protocolReady: !!live,
     } satisfies Config);
+  });
+  app.get("/api/live/market", async (c) =>
+    c.json(
+      await liveService().market(
+        c.req.query("engine") ?? "mumbai",
+        c.req.query("wallet") as Address | undefined,
+      ),
+    ),
+  );
+  app.post("/api/live/selection", async (c) => {
+    const b = await c.req.json();
+    return c.json(await liveService().selection(b.engineId, b.legs));
+  });
+  app.post("/api/live/quote", async (c) =>
+    c.json(await liveService().quote(session(c), await c.req.json())),
+  );
+  app.post("/api/live/confirm", async (c) => {
+    const s = session(c),
+      b = await c.req.json();
+    return c.json(await liveService().confirm(s, b.quoteId, b.hash));
+  });
+  app.get("/api/live/positions", async (c) => {
+    const s = session(c),
+      cursor = Number(c.req.query("cursor") ?? 1);
+    if (!Number.isSafeInteger(cursor) || cursor < 1)
+      throw new VertigoError("INVALID_CURSOR", "Invalid position cursor.");
+    return c.json(
+      await liveService().positions(
+        c.req.query("engine") ?? "mumbai",
+        s.wallet,
+        cursor,
+      ),
+    );
+  });
+  app.post("/api/live/mint", async (c) => {
+    const s = session(c);
+    await liveService().ready(c.req.query("engine") ?? "mumbai");
+    return c.json(await liveService().mint(s.wallet));
   });
   app.get("/api/markets", (c) =>
     c.json(

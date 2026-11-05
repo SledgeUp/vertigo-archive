@@ -43,3 +43,7 @@ ordering and reproducible parity validation. These caller-supplied state preview
 are not authenticated quotes. Keep the application fixture provider until the
 stateful engine, collateral protection and custom SwapVM execution are reviewed
 and integrated. No deployed engine ABI or live quote endpoint is supplied yet.
+
+## Live user flow update — 6 November 2026
+
+B now imports @vertigo/protocol-client/engine and its SDK-compatible createEngineReadClient RPC factory. Backend quotes select only manifest-listed Mumbai/public engines and verify signer/pool/gate/router/collateral/positions/ENS bindings. A fresh World proof is required for pool-specific vouchers. The user completed Mumbai UI purchase 0x40abcf2c6700f11733fec17f6228437135d30f09a4b45bda2d0663c60decec00, position #1 owned by 0x034501cA001DcD286D9705AdaFbA21416c7734A0. Claim UI is wired and disabled until onchain resolution. Please preserve the existing API signer and ENS records. Remaining integration work includes resolver-driven settlement evidence and a durable chain indexer; current ownership scans are paginated direct RPC reads.

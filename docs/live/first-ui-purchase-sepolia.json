@@ -1,0 +1,32 @@
+{
+  "hash": "0x40abcf2c6700f11733fec17f6228437135d30f09a4b45bda2d0663c60decec00",
+  "status": "success",
+  "block": "12072072",
+  "from": "0x034501ca001dcd286d9705adafba21416c7734a0",
+  "to": "0xf24f3ddf08e8b7ae13cc58f1210065eca95179b0",
+  "mintedPositionId": "1",
+  "mintRecipient": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "position": {
+    "positionId": "1",
+    "owner": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+    "eventIds": [
+      0
+    ],
+    "mask": 1,
+    "side": 1,
+    "claimed": false,
+    "stateVersion": "0",
+    "createdAt": "1793913240",
+    "premiumUsdc": "200201",
+    "feeUsdc": "601",
+    "maxPayoutUsdc": "400001",
+    "claimedUsdc": "0",
+    "requestedWad": "501000000000000000",
+    "payoutsWad": [
+      "0",
+      "400000533334613300"
+    ]
+  },
+  "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "note": "Public UI purchase: NFT minted via engine and held by the user wallet at verification. No claim has occurred."
+}

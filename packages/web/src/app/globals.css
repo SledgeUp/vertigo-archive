@@ -1247,3 +1247,39 @@ footer > span:last-child {
   overflow-wrap: anywhere;
   margin: 8px 0;
 }
+.live-trading {
+  padding: 28px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.live-trading p {
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.live-trading label {
+  display: block;
+  margin: 16px 0;
+}
+.live-trading input,
+.live-trading select {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.live-trading button {
+  margin: 5px;
+}
+.live-trading article {
+  padding: 18px;
+  margin: 18px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.live-trading table {
+  width: 100%;
+}

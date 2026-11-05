@@ -1,6 +1,6 @@
 import { signRequest } from "@worldcoin/idkit-core/signing";
 import { hashSignal } from "@worldcoin/idkit-core";
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { privateKeyToAccount } from "viem/accounts";
 import { keccak256, stringToHex, isAddress, type Hex } from "viem";
 import {
@@ -212,23 +212,48 @@ export class WorldService {
         warning:
           "Identity verified. Live capacity signing requires Engineer A’s deployed gate and engine.",
       };
-    if (!isAddress(c.gate) || !isAddress(c.engine))
+    return this.issueCapacity(session, c.engine);
+  }
+  async issueCapacity(session: Session, engine: Address) {
+    const c = this.config;
+    const binding = this.store.get<{
+      humanId: Address;
+      environment?: string;
+      rpId?: string;
+      action?: string;
+      verifiedAt?: number;
+    }>("wallet", session.wallet.toLowerCase());
+    if (
+      !binding ||
+      binding.environment !== c.environment ||
+      binding.rpId !== c.rpId ||
+      binding.action !== c.action ||
+      !binding.verifiedAt ||
+      this.now() - binding.verifiedAt > 3600
+    )
+      throw new VertigoError(
+        "FRESH_WORLD_PROOF_REQUIRED",
+        "Verify with World ID again to authorize live trading.",
+        403,
+      );
+    if (!c.capacityKey || !c.gate || !isAddress(c.gate) || !isAddress(engine))
       throw new VertigoError(
         "INVALID_CONFIG",
-        "Configured gate/engine address is invalid.",
+        "Capacity signer and gate are required.",
         503,
       );
+    const humanId = binding.humanId;
     const epoch = String(Math.floor(this.now() / 86400)),
       nonce = String(
         BigInt(
           "0x" +
             createHmac("sha256", c.humanSalt)
-              .update(session.id + ":" + p.nonce)
+              .update(session.id + ":" + randomBytes(32).toString("hex"))
               .digest("hex"),
         ),
       );
     const voucher: CapacityVoucher = {
-      poolId: keccak256(stringToHex(c.engine.toLowerCase())),
+      poolId: keccak256(stringToHex(engine.toLowerCase())),
       humanId,
       wallet: session.wallet,
       tier: 1,

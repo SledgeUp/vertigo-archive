@@ -3,6 +3,7 @@ import { WebSocketServer } from "ws";
 import { createApp } from "./app";
 import { Store } from "./store";
 import type { Address } from "@vertigo/interfaces";
+import manifest from "../../../deployments/11155111.json";
 const env = process.env,
   port = Number(env.API_PORT ?? 4000);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
@@ -17,6 +18,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
 const { app, store } = createApp({
   store: new Store(env.DATABASE_PATH ?? ".data/vertigo.sqlite"),
   mode: env.VERTIGO_MODE ?? "fixture",
+  liveManifest: manifest,
   origin,
   rpcUrl: env.RPC_URL,
   resolver: env.ENS_RESOLVER_ADDRESS as Address | undefined,

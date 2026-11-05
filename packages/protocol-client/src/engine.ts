@@ -1,5 +1,7 @@
+import { sepolia } from "viem/chains";
 import { Address as SdkAddress, HexString, Order, SwapVMContract, TakerTraits } from '@1inch/swap-vm-sdk';
 import {
+  createPublicClient, http,
   encodeAbiParameters,
   encodeFunctionData,
   encodePacked,
@@ -384,4 +386,9 @@ export async function readSquads(client: PublicClient, factory: Address) {
       client.readContract({ address: factory, abi: vertigoFactoryAbi, functionName: 'squadAt', args: [BigInt(index)] }),
     ),
   );
+}
+
+/** API read client uses the SDK-compatible viem version pinned in this package. */
+export function createEngineReadClient(rpc: string): PublicClient {
+  return createPublicClient({chain: sepolia,transport: http(rpc,{timeout:15000})});
 }

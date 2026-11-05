@@ -1,0 +1,22 @@
+{
+  "mode": "live",
+  "proofEnvironment": "staging",
+  "wallet": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+  "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "quoteId": "6fe0edaa-49f6-4370-9ef9-c8e77a1f4497",
+  "total": "0.200802",
+  "rows": [
+    {
+      "scenario": "N",
+      "payout": "0",
+      "net": "-0.200802"
+    },
+    {
+      "scenario": "Y",
+      "payout": "0.4",
+      "net": "0.199198"
+    }
+  ],
+  "routerStaticCheck": "passed",
+  "publicTransactionSent": false
+}

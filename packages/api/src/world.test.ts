@@ -126,3 +126,38 @@ it("does not invent an environment for earlier verified bindings", () => {
     verifiedAt: null,
   });
 });
+it("requires a fresh environment-bound World proof for capacity and binds each engine pool", async () => {
+  const { world, store } = setup(),
+    s = session();
+  const signed = new WorldService(store, {
+    ...config,
+    capacityKey: key,
+    gate: "0x0000000000000000000000000000000000000003",
+  });
+  store.set("wallet", s.wallet, { humanId: "0x" + "01".repeat(32) });
+  await expect(
+    signed.issueCapacity(s, "0x0000000000000000000000000000000000000004"),
+  ).rejects.toThrow(/World ID again/);
+  store.delete("wallet", s.wallet.toLowerCase());
+  await world.verify(s, proof(world, s));
+  const first = await signed.issueCapacity(
+    s,
+    "0x0000000000000000000000000000000000000004",
+  );
+  const second = await signed.issueCapacity(
+    s,
+    "0x0000000000000000000000000000000000000005",
+  );
+  expect(first.voucher.wallet).toBe(s.wallet);
+  expect(first.voucher.poolId).not.toBe(second.voucher.poolId);
+  expect(first.voucher.nonce).not.toBe(second.voucher.nonce);
+  const expired = new WorldService(
+    store,
+    signed.config,
+    fetch,
+    () => Math.floor(Date.now() / 1000) + 3601,
+  );
+  await expect(
+    expired.issueCapacity(s, "0x0000000000000000000000000000000000000004"),
+  ).rejects.toThrow(/World ID again/);
+});
