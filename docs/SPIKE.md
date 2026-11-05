@@ -80,7 +80,7 @@ smoke resolver, permissionless test mint or fixed payout terms into the producti
 ## Public Sepolia deployment (6 November 2026)
 
 Deployer and upgrade owner `0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E`; source commit
-`9d46444`; all addresses and the 17 receipts are in
+`759c0f4`; all addresses and the 17 receipts are in
 [deployments/11155111.json](../deployments/11155111.json).
 
 - Stock SwapVM v1.0.2 router `0xf24f3ddF08e8B7aE13cC58f1210065eCa95179b0`, `AQUA()` = official
@@ -100,3 +100,8 @@ First live trade: `0xbb7f5fe0d9340ee825088967410dadffe1efdb501fec1154d4de7a4c81e
 the engine minted position token #1 (YY on events 0 and 1) and reserved 15.73357. Its
 onchain `tokenURI` lists payouts NN/NY/YN 5.334598 and YY 15.733569. Events close at
 1794079212; resolution and claim are not yet recorded.
+
+All 14 deployed contracts (router, collateral, gate/factory implementations and UUPS proxies,
+engine/positions implementations, both beacons and the four beacon proxies) are source-verified
+on Sepolia Etherscan, e.g.
+[public engine](https://sepolia.etherscan.io/address/0x46bB1420e621A58a24Cc43E7af770a62b0725bd6).

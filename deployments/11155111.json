@@ -20,7 +20,7 @@
   "strategyHash": "0x5250bc6d7c30141bff2fa23d08afdfa42f5bfa342ffadd4b5059dbec92026eee",
   "upgradeOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
   "network": "sepolia",
-  "sourceCommit": "9d46444",
+  "sourceCommit": "759c0f4",
   "compiler": {
     "solc": "0.8.30",
     "evmVersion": "cancun",
@@ -195,5 +195,7 @@
     "side": "YY on events 0,1",
     "paidUsdc": "8.061579"
   },
-  "resolutionNote": "Events resolve by the per-event resolver (deployer) after eventsCloseAt; CRE and squad voting are not deployed."
+  "resolutionNote": "Events resolve by the per-event resolver (deployer) after eventsCloseAt; CRE and squad voting are not deployed.",
+  "etherscanVerified": true,
+  "explorer": "https://sepolia.etherscan.io/address/"
 }
