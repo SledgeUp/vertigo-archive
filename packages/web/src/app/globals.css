@@ -1217,3 +1217,33 @@ footer > span:last-child {
   font-size: 12px;
   opacity: 0.7;
 }
+.ens-permissions {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.ens-permissions h2 {
+  font-size: 22px;
+}
+.ens-permissions p {
+  margin: 12px 0;
+  line-height: 1.6;
+}
+.permission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+.permission-ack {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.permission-ack input {
+  width: auto;
+}
+.ens-permissions li {
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}

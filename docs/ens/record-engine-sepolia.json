@@ -1,0 +1,12 @@
+{
+  "chainId": 11155111,
+  "transactionHash": "0x6ca7ab5cdc9774b15756e9a46a1c299ef54181357e9898975a98abc3bba217b0",
+  "status": "success",
+  "blockNumber": "12071741",
+  "from": "0x034501ca001dcd286d9705adafba21416c7734a0",
+  "resolver": "0xfb1dbd6d6a93cb1724909d4c8a2370ffbfa91ed6",
+  "name": "mumbai.vertigo-mumbai-2026.eth",
+  "key": "org.vertigo.engine",
+  "value": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "universalResolverReadBack": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338"
+}

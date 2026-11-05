@@ -29,3 +29,18 @@ Repeat the public preflight with pnpm --filter @vertigo/ens preflight <owner> <p
 ## Confirmed first record
 
 Transaction 0x5d15cb0ed0eb082648fd14fc6a8721bfa18c266ced079fd3a79b3a6a022496ac succeeded on Sepolia in block 12071003, from the verified owner to the configured resolver. Decoded setText targets mumbai.vertigo-mumbai-2026.eth, key org.vertigo.chain, value 11155111. Universal Resolver read-back returns 11155111. This was a broadcast transaction following the UI simulation, not merely an eth_call. Public evidence: docs/ens/record-chain-sepolia.json. Member/event records, delegated grant/revoke, independently owned subname tokens and settlement remain pending.
+
+## Permission delegation implementation — 6 November 2026
+
+The Squad screen now contains a complete owner/delegate workflow. It defaults to mumbai.vertigo-mumbai-2026.eth, delegate 0x860eA021187e82547C84D71EA8a02Fd21B0e03d2, and org.vertigo.evidence. The grant uses grantSetterRoles with encoded setText; revoke uses keccak256(key), ROLE_SET_TEXT (16) and the delegate. Neither operation grants admin/root permissions. The owner is determined by actual onchain admin authority, not merely a configured wallet string.
+
+The scope checkbox explicitly covers this key across ALL names served by the resolver. Onchain status shows key-level and root-level write access, current wallet administration rights and delegate administration rights. Revoking a scoped grant does not revoke root roles or existing admin rights; the app warns if either survives. It does not silently remove broader powers. Separate resolver instances are necessary for squad isolation.
+
+Public wallet steps (three transactions, each signed by the user):
+1. Connect/authenticate the owner on Sepolia. Check onchain access, simulate delegate write (expected rejection), acknowledge scope, then Grant selected key.
+2. Connect/authenticate the delegate. Check access, simulate (expected allowed), then Publish as delegate. The app checks receipt success and reads the value back through ENS. Test a different ungranted key with simulation if desired; no rejected public transaction needs to be sent.
+3. Reconnect/authenticate the owner, acknowledge scope, and Revoke selected key. Simulate delegate write again (expected rejection) and confirm Can write: no. Existing metadata remains saved.
+
+Transaction evidence is server-verified against chain, sender, destination, exact calldata and successful receipt before SQLite persistence; permission snapshots are recorded with it. Simulations are separately saved, with no fake transaction hash. Check onchain access reloads saved transaction evidence; Verify receipt again retries recording without resending a transaction. GET /api/ens/permission-evidence and /api/ens/permission-checks require wallet authentication. The backend never signs permission or record transactions.
+
+Validation: 41 application/helper tests pass, workspace type checks and production frontend build pass. Two Foundry tests pass against the actual deployed resolver on a local Sepolia fork at block 12071003: grant, allowed write/read-back, rejected wrong-key and unauthorized grant, revoke, rejected subsequent write, retained record, and surviving broader root permission. Test impersonation changes only isolated fork state; no public permission changes were broadcast. Live read-only preflight confirms the owner can manage this key and the selected delegate currently has no write grant. Public grant/write/revoke receipts remain pending user signatures.

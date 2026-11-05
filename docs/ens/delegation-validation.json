@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-06",
+  "chainId": 11155111,
+  "resolver": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+  "forkBlock": 12071003,
+  "forkTestsPassed": [
+    "testGrantWriteRevokeAndRejectedWrites",
+    "testScopedRevocationDoesNotRemoveBroaderRootAccess"
+  ],
+  "applicationTestsPassed": 41,
+  "productionFrontendBuild": "passed",
+  "publicTransactionsSentByAgent": false,
+  "publicGrantWriteRevokeReceipts": "pending user signatures",
+  "delegate": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2"
+}

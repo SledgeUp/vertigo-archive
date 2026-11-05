@@ -24,6 +24,7 @@ import {
   type Address,
 } from "@vertigo/interfaces";
 import { discoverWallets, type BrowserWallet } from "../lib/wallets";
+import { EnsPermissions } from "../features/ens-permissions";
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
 const coords = [
@@ -819,6 +820,11 @@ export default function Home() {
                     View confirmed record transaction ↗
                   </a>
                 )}
+                <EnsPermissions
+                  wallet={wallet}
+                  provider={connectedWallet?.provider}
+                  parent={config?.ens.parentName ?? null}
+                />
                 <p className="fine">
                   Reads use ENS resolution and check the configured squad
                   resolver. Writes require the connected wallet's onchain

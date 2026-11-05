@@ -80,3 +80,11 @@ export function buildRecordWrite(
     }),
   };
 }
+
+export {
+  buildPermissionChange,
+  permissionInput,
+  readPermission,
+  checkWrite,
+  verifyPermissionReceipt,
+} from "./permissions";

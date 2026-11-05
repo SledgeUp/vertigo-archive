@@ -11,7 +11,14 @@ import {
   VertigoError,
   type Leg,
 } from "@vertigo/interfaces";
-import { readRecords, buildRecordWrite } from "@vertigo/ens";
+import {
+  readRecords,
+  buildRecordWrite,
+  buildPermissionChange,
+  readPermission,
+  checkWrite,
+  verifyPermissionReceipt,
+} from "@vertigo/ens";
 import { Store } from "./store";
 import { FixtureProvider, DEMO_WALLET } from "./fixture-provider";
 import { Auth } from "./auth";
@@ -363,6 +370,166 @@ export function createApp(options: AppOptions = {}) {
       );
     const b = await c.req.json();
     return c.json(buildRecordWrite(options.resolver, b.name, b.key, b.value));
+  });
+  function ensSettings() {
+    if (!options.rpcUrl || !options.resolver || !options.parent)
+      throw new VertigoError(
+        "ENS_NOT_CONFIGURED",
+        "Configure the ENS RPC, parent and resolver.",
+        503,
+      );
+    return {
+      rpc: options.rpcUrl,
+      resolver: options.resolver,
+      parent: options.parent,
+    };
+  }
+  app.get("/api/ens/permissions", async (c) => {
+    const actor = session(c).wallet,
+      e = ensSettings();
+    return c.json(
+      await readPermission(
+        e.rpc,
+        e.resolver,
+        c.req.query("name") ?? "",
+        e.parent,
+        c.req.query("delegate") as Address,
+        c.req.query("key") ?? "",
+        actor,
+      ),
+    );
+  });
+  app.post("/api/ens/permissions/:operation", async (c) => {
+    const actor = session(c).wallet,
+      e = ensSettings(),
+      b = await c.req.json();
+    const state = await readPermission(
+      e.rpc,
+      e.resolver,
+      b.name,
+      e.parent,
+      b.delegate,
+      b.key,
+      actor,
+    );
+    const operation = c.req.param("operation");
+    if (operation === "simulate") {
+      const result = await checkWrite(
+        e.rpc,
+        e.resolver,
+        b.name,
+        e.parent,
+        b.delegate,
+        b.key,
+        b.value,
+      );
+      store.set("ens-permission-check", crypto.randomUUID(), {
+        ...result,
+        name: state.name,
+        key: b.key,
+        delegate: b.delegate,
+        resolver: e.resolver,
+        checkedAt: Date.now(),
+        permission: state,
+      });
+      return c.json(result);
+    }
+    if (operation === "prepare-write") {
+      if (actor.toLowerCase() !== b.delegate.toLowerCase())
+        throw new VertigoError(
+          "FORBIDDEN",
+          "Connect the delegate wallet for this write.",
+          403,
+        );
+      return c.json(buildRecordWrite(e.resolver, b.name, b.key, b.value));
+    }
+    if (operation === "prepare") {
+      if (b.scopeAccepted !== true)
+        throw new VertigoError(
+          "SCOPE_REQUIRED",
+          "Acknowledge that this key permission covers all names on this resolver.",
+        );
+      if (actor.toLowerCase() === b.delegate.toLowerCase())
+        throw new VertigoError(
+          "INVALID_DELEGATE",
+          "Choose a different delegate wallet.",
+        );
+      if (!state.canManage)
+        throw new VertigoError(
+          "FORBIDDEN",
+          "This wallet cannot manage the selected key.",
+          403,
+        );
+      return c.json(
+        buildPermissionChange(
+          e.resolver,
+          b.name,
+          e.parent,
+          b.delegate,
+          b.key,
+          b.action,
+        ),
+      );
+    }
+    if (operation === "receipt") {
+      const expected =
+        b.action === "write"
+          ? buildRecordWrite(e.resolver, b.name, b.key, b.value)
+          : buildPermissionChange(
+              e.resolver,
+              b.name,
+              e.parent,
+              b.delegate,
+              b.key,
+              b.action,
+            );
+      if (
+        b.action === "write" &&
+        actor.toLowerCase() !== b.delegate.toLowerCase()
+      )
+        throw new VertigoError(
+          "FORBIDDEN",
+          "Connect the delegate wallet for the delegated write.",
+          403,
+        );
+      const receipt = await verifyPermissionReceipt(
+        e.rpc,
+        e.resolver,
+        expected,
+        actor,
+        b.hash,
+      );
+      const evidence = {
+        ...receipt,
+        action: b.action,
+        name: state.name,
+        key: b.key,
+        delegate: b.delegate,
+        permissionAfter: state,
+        ...(b.action === "write" ? { value: b.value } : {}),
+      };
+      store.set("ens-permission-evidence", receipt.hash, evidence);
+      return c.json(evidence);
+    }
+    throw new VertigoError("NOT_FOUND", "Unknown permission operation.", 404);
+  });
+  app.get("/api/ens/permission-checks", (c) => {
+    session(c);
+    const e = ensSettings();
+    return c.json(
+      store
+        .list<{ resolver: string }>("ens-permission-check")
+        .filter((r) => r.resolver.toLowerCase() === e.resolver.toLowerCase()),
+    );
+  });
+  app.get("/api/ens/permission-evidence", (c) => {
+    session(c);
+    const e = ensSettings();
+    return c.json(
+      store
+        .list<{ resolver: string }>("ens-permission-evidence")
+        .filter((r) => r.resolver.toLowerCase() === e.resolver.toLowerCase()),
+    );
   });
   app.post("/api/events", (c) => {
     session(c);
