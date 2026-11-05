@@ -1,0 +1,29 @@
+{
+  "1": {
+    "target": "0.7",
+    "premiumRaw": "510826",
+    "payoutsRaw": ["0", "847297"],
+    "source": "Supplied section 23 Python, fresh uniform book only; not a live pricing engine"
+  },
+  "2": {
+    "target": "0.5",
+    "premiumRaw": "1098613",
+    "payoutsRaw": ["693147", "693147", "693147", "1791759"],
+    "source": "Supplied section 23 Python, fresh uniform book only; not a live pricing engine"
+  },
+  "3": {
+    "target": "0.5",
+    "premiumRaw": "3281847",
+    "payoutsRaw": [
+      "2748872",
+      "2748872",
+      "2748872",
+      "2748872",
+      "2748872",
+      "2748872",
+      "2748872",
+      "4694782"
+    ],
+    "source": "Supplied section 23 Python, fresh uniform book only; not a live pricing engine"
+  }
+}
