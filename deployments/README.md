@@ -1,8 +1,11 @@
 # Deployment records
 
-No deployments are included. Do not use zero addresses as working deployments.
+`11155111.json` is the Sepolia deployment of 6 November 2026, written by
+`packages/contracts/script/DeployEngine.s.sol` from the broadcast and extended with every
+receipt. Engine, positions, gate and factory addresses are proxies and stay stable across
+upgrades. Do not use zero addresses as working deployments.
 
-A will publish `11155111.json` after verified Sepolia broadcasts. Include chain ID,
+Manifests include chain ID,
 source commit, compiler/settings, upstream revisions, deployment blocks, collateral
 address/decimals, public and squad engines, vaults, event registries, factory,
 allowance gate, custom router, official Aqua registry, ENS names/pinned resolvers/

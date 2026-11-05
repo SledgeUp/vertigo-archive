@@ -95,7 +95,8 @@ contract LopmmEngine {
     event Claimed(uint256 indexed positionId, address indexed owner, uint256 amountUsdc);
     event ExcessWithdrawn(address indexed to, uint256 amountUsdc);
 
-    // Set once by initialize(); every engine is an EIP-1167 clone of one implementation.
+    // Set once by initialize(). Every engine is a BeaconProxy of one upgradeable implementation:
+    // storage is append-only, never reorder or remove variables below.
     IAqua public aqua;
     address public router;
     IERC20 public collateral;
@@ -116,7 +117,7 @@ contract LopmmEngine {
     mapping(uint8 => EventInfo) private events;
     mapping(uint16 => uint128[8]) private books;
 
-    /// @dev Locks the implementation; clones are initialized by the factory.
+    /// @dev Locks the implementation; proxies are initialized by the factory.
     constructor() {
         initialized = true;
     }

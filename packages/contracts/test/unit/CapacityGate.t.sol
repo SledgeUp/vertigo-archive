@@ -3,6 +3,7 @@ pragma solidity 0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {CapacityGate} from "../../src/identity/CapacityGate.sol";
+import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 
 contract CapacityGateTest is Test {
     CapacityGate internal gate;
@@ -18,7 +19,14 @@ contract CapacityGateTest is Test {
 
     function setUp() public {
         vm.warp(1_762_300_000);
-        gate = new CapacityGate(owner, vm.addr(SIGNER_KEY), 40e6);
+        gate = CapacityGate(
+            address(
+                new ERC1967Proxy(
+                    address(new CapacityGate()),
+                    abi.encodeCall(CapacityGate.initialize, (owner, vm.addr(SIGNER_KEY), 40e6))
+                )
+            )
+        );
         vm.startPrank(owner);
         gate.registerEngine(squadA, 20e6, true);
         gate.registerEngine(squadB, 20e6, true);

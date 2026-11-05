@@ -1,0 +1,199 @@
+{
+  "aquaRegistry": "0x1111113CCf1426A8E30e2bfF5E005d929bF6a90a",
+  "capacitySigner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+  "chainId": 11155111,
+  "collateral": "0x2452bD8af693A629475aEdA81C22d4DeE69F893d",
+  "deployedAtBlock": 12071512,
+  "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+  "engineBeacon": "0xD6102a705f8Bdc36B3785bC66e68F6D3aBa2D298",
+  "engineImplementation": "0xe63519F773657d32245F66bE731B9932b47A1df8",
+  "eventsCloseAt": 1794079212,
+  "factory": "0xc3595CEaEBa470A637B836bb7d27bA0E3852AF8F",
+  "gate": "0xE6BECBC57c16412cE9458507A9b2C1a104391446",
+  "operator": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+  "positions": "0x677d07a8947ADB79F149e3bbc963f565f48Fc838",
+  "positionsBeacon": "0x7349600e25892C5B7717A2816326CFEEcdc36a4A",
+  "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+  "router": "0xf24f3ddF08e8B7aE13cC58f1210065eCa95179b0",
+  "squadEngine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "squadPositions": "0x824DB28622219c5eC8537fDd71993833590408d3",
+  "strategyHash": "0x5250bc6d7c30141bff2fa23d08afdfa42f5bfa342ffadd4b5059dbec92026eee",
+  "upgradeOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+  "network": "sepolia",
+  "sourceCommit": "9d46444",
+  "compiler": {
+    "solc": "0.8.30",
+    "evmVersion": "cancun",
+    "optimizerRuns": 700,
+    "viaIR": true
+  },
+  "upstream": {
+    "swapVm": "v1.0.2 (32c687c2b73101fc26549e48fa1ff8a4d73afbac)",
+    "aqua": "b51f3b6e3c02fa5208e1429f0f14706b025d9dd6"
+  },
+  "collateralDecimals": 6,
+  "collateralNote": "VertigoTestCollateral: valueless test token with permissionless mint",
+  "squadName": "mumbai.vertigo-mumbai-2026.eth",
+  "squadEnsNode": "0x7668f96f9e1d27c74fed6c3158390a045ef7d122f510ab2ab4949c54f676593f",
+  "engineImplementationTx": {
+    "hash": "0x322b3545799d6fadbb25c7e95e5fb0d9f04a7594d8cf883f33f10549d3272f44",
+    "block": 12071510,
+    "gasUsed": 35135858
+  },
+  "transactions": [
+    {
+      "contract": "AquaSwapVMRouter",
+      "function": null,
+      "address": "0xf24f3ddf08e8b7ae13cc58f1210065eca95179b0",
+      "hash": "0x86ad0c76cc24b4621f588d5c27cf751ba8a79b52a311e74915920ec48df19678",
+      "block": 12071515,
+      "gasUsed": 32106979,
+      "status": 1
+    },
+    {
+      "contract": "VertigoTestCollateral",
+      "function": null,
+      "address": "0x2452bd8af693a629475aeda81c22d4dee69f893d",
+      "hash": "0xcac9e4fe5401e54b71125cea65469d88cbec4f7c8d6f97f90108d123fac52b52",
+      "block": 12071516,
+      "gasUsed": 3475490,
+      "status": 1
+    },
+    {
+      "contract": "CapacityGate",
+      "function": null,
+      "address": "0xa18e154ffb53e98fbe33640942788f567dfb9258",
+      "hash": "0x941275f6d1b48460c1501102d328368b8b08403289f1083aa86306e52f4b4dba",
+      "block": 12071517,
+      "gasUsed": 15292846,
+      "status": 1
+    },
+    {
+      "contract": "ERC1967Proxy",
+      "function": null,
+      "address": "0xe6becbc57c16412ce9458507a9b2c1a104391446",
+      "hash": "0x66a977665220ae0158cdb53adbfe4ff366c6f3c004e4035f84c4664c1a1f0f0a",
+      "block": 12071518,
+      "gasUsed": 1001422,
+      "status": 1
+    },
+    {
+      "contract": "UpgradeableBeacon",
+      "function": null,
+      "address": "0xd6102a705f8bdc36b3785bc66e68f6d3aba2d298",
+      "hash": "0x2d7469586389a642b75909e3213fa5abe01fabfc225a79123d58414e23a9fb23",
+      "block": 12071519,
+      "gasUsed": 1677270,
+      "status": 1
+    },
+    {
+      "contract": "VertigoPositions",
+      "function": null,
+      "address": "0x2e038746c1f36d93e248b6e480070da651f2049b",
+      "hash": "0xf73f499de0ec1044443ae0b876c1e859ac594421aa85f0512b5ff0a8972e8ab1",
+      "block": 12071520,
+      "gasUsed": 16670461,
+      "status": 1
+    },
+    {
+      "contract": "UpgradeableBeacon",
+      "function": null,
+      "address": "0x7349600e25892c5b7717a2816326cfeecdc36a4a",
+      "hash": "0x8e14923890442a08edeb232170653645f3146b8cd02e352a9dcadcd29805b20b",
+      "block": 12071521,
+      "gasUsed": 1677270,
+      "status": 1
+    },
+    {
+      "contract": "VertigoFactory",
+      "function": null,
+      "address": "0x99d183fe0e8259c53641e37ce58e9314dfcd02b2",
+      "hash": "0x3b5fcc7aa981a24b0f43f2b0c76914e912f62f0ebd544e37fe137475e8420d37",
+      "block": 12071522,
+      "gasUsed": 15095907,
+      "status": 1
+    },
+    {
+      "contract": "ERC1967Proxy",
+      "function": null,
+      "address": "0xc3595ceaeba470a637b836bb7d27ba0e3852af8f",
+      "hash": "0x809651ecd5bf992f5144a2a52bfb2a007a1b7c5d2114b4c139da8b221cf6f508",
+      "block": 12071523,
+      "gasUsed": 1561191,
+      "status": 1
+    },
+    {
+      "contract": "ERC1967Proxy",
+      "function": null,
+      "address": "0xe6becbc57c16412ce9458507a9b2c1a104391446",
+      "hash": "0x0a1287d8692ebe150a0bc9e18c18e63c951886fab8a21b96628c5a73f3e6ce6c",
+      "block": 12071524,
+      "gasUsed": 135740,
+      "status": 1
+    },
+    {
+      "contract": "VertigoTestCollateral",
+      "function": "mint(address,uint256)",
+      "address": "0x2452bd8af693a629475aeda81c22d4dee69f893d",
+      "hash": "0x123ee0fa5d3cf46da6c0de5b69432a77abd52e9326fa17b1d3b5a37ed48e47e1",
+      "block": 12071525,
+      "gasUsed": 238488,
+      "status": 1
+    },
+    {
+      "contract": "VertigoTestCollateral",
+      "function": "approve(address,uint256)",
+      "address": "0x2452bd8af693a629475aeda81c22d4dee69f893d",
+      "hash": "0x6ee5439802e1c0a9dbdba280a3794ab50dbc6aa5e41202ca0ec15ac30a7ddf94",
+      "block": 12071526,
+      "gasUsed": 128213,
+      "status": 1
+    },
+    {
+      "contract": "ERC1967Proxy",
+      "function": null,
+      "address": "0xc3595ceaeba470a637b836bb7d27ba0e3852af8f",
+      "hash": "0x2109a4a275e90db16d797da83d828f5749b8a2a79a327dec7e6b3c6e22784336",
+      "block": 12071527,
+      "gasUsed": 5493051,
+      "status": 1
+    },
+    {
+      "contract": "VertigoTestCollateral",
+      "function": "mint(address,uint256)",
+      "address": "0x2452bd8af693a629475aeda81c22d4dee69f893d",
+      "hash": "0xaa51d6ec88f343e61b9b50892a92b732be36a1e55c6d17ddedec026263fe658e",
+      "block": 12071528,
+      "gasUsed": 140556,
+      "status": 1
+    },
+    {
+      "contract": "VertigoTestCollateral",
+      "function": "approve(address,uint256)",
+      "address": "0x2452bd8af693a629475aeda81c22d4dee69f893d",
+      "hash": "0x6fcf5d54a6656dd49b1bea15e8623aace11a464eb93bb80aa5148d7af34373c4",
+      "block": 12071529,
+      "gasUsed": 128201,
+      "status": 1
+    },
+    {
+      "contract": "ERC1967Proxy",
+      "function": null,
+      "address": "0xc3595ceaeba470a637b836bb7d27ba0e3852af8f",
+      "hash": "0x50232a6432fb57085f9fd4c13b3042786bc6259b0866fbc1bb0e93df425a9d37",
+      "block": 12071530,
+      "gasUsed": 5403521,
+      "status": 1
+    }
+  ],
+  "firstTrade": {
+    "hash": "0xbb7f5fe0d9340ee825088967410dadffe1efdb501fec1154d4de7a4c81ebd26a",
+    "block": 12071538,
+    "gasUsed": 3331562,
+    "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+    "positionId": 1,
+    "side": "YY on events 0,1",
+    "paidUsdc": "8.061579"
+  },
+  "resolutionNote": "Events resolve by the per-event resolver (deployer) after eventsCloseAt; CRE and squad voting are not deployed."
+}

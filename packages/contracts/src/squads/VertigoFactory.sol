@@ -3,7 +3,11 @@ pragma solidity 0.8.30;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
+import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
+import {BeaconProxy} from "@openzeppelin/contracts/proxy/beacon/BeaconProxy.sol";
+import {IBeacon} from "@openzeppelin/contracts/proxy/beacon/IBeacon.sol";
+import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol";
 import {IAqua} from "aqua/src/interfaces/IAqua.sol";
 
 import {LopmmPricing as Pricing} from "../lopmm/LopmmPricing.sol";
@@ -11,13 +15,15 @@ import {LopmmEngine} from "../engine/LopmmEngine.sol";
 import {VertigoPositions} from "../engine/VertigoPositions.sol";
 import {CapacityGate} from "../identity/CapacityGate.sol";
 
-/// @notice Creates public and squad engines as EIP-1167 clones of one engine implementation.
-/// @dev One transaction clones a positions token and an engine, initializes both (events and the
-/// shipped Aqua strategy), registers the engine at the shared gate and funds it from the creator.
-/// Any failure reverts the whole creation. Each engine owns its books, collateral and positions;
-/// nothing in this factory can move an engine's funds afterwards.
+/// @notice Creates public and squad engines as beacon proxies of one upgradeable implementation.
+/// @dev One transaction deploys a positions proxy and an engine proxy (CREATE2), initializes both
+/// (events and the shipped Aqua strategy), registers the engine at the shared gate and funds it
+/// from the creator. Any failure reverts the whole creation. Each engine owns its books,
+/// collateral and positions; this factory cannot move an engine's funds. Upgrading the engine or
+/// positions beacon (owner) upgrades every engine at once. The factory itself sits behind a UUPS
+/// proxy. Storage is append-only: never reorder or remove the variables below.
 /// Vertigo integration added 2026-11-06; upstream license retained for SwapVM-dependent code.
-contract VertigoFactory {
+contract VertigoFactory is Initializable, UUPSUpgradeable {
     using SafeERC20 for IERC20;
 
     struct CreateParams {
@@ -42,6 +48,8 @@ contract VertigoFactory {
     error Unauthorized();
     error InvalidParams();
 
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+
     event SquadCreated(
         uint256 indexed index,
         address indexed engine,
@@ -53,43 +61,69 @@ contract VertigoFactory {
         string name
     );
 
-    address public immutable engineImplementation;
-    address public immutable positionsImplementation;
-    IAqua public immutable aqua;
-    address public immutable router;
-    IERC20 public immutable collateral;
-    CapacityGate public immutable gate;
-    address public immutable owner;
+    /// @notice UpgradeableBeacons that every engine / positions proxy delegates through.
+    address public engineBeacon;
+    address public positionsBeacon;
+    IAqua public aqua;
+    address public router;
+    IERC20 public collateral;
+    CapacityGate public gate;
+    address public owner;
     /// @notice Fee-inclusive personal allowance per engine per UTC day registered at the gate.
-    uint128 public immutable personalCap;
+    uint128 public personalCap;
 
     Squad[] private squads;
     /// @notice 1-based index into squads; zero means not created by this factory.
     mapping(address engine => uint256) public indexOf;
     mapping(address creator => uint256) public creatorNonce;
 
-    constructor(
-        address engineImplementation_,
-        address positionsImplementation_,
+    constructor() {
+        _disableInitializers();
+    }
+
+    function initialize(
+        address engineBeacon_,
+        address positionsBeacon_,
         IAqua aqua_,
         address router_,
         IERC20 collateral_,
         CapacityGate gate_,
         address owner_,
         uint128 personalCap_
-    ) {
+    ) external initializer {
         if (
-            engineImplementation_.code.length == 0 || positionsImplementation_.code.length == 0
+            engineBeacon_.code.length == 0 || positionsBeacon_.code.length == 0
                 || owner_ == address(0) || personalCap_ == 0
         ) revert InvalidParams();
-        engineImplementation = engineImplementation_;
-        positionsImplementation = positionsImplementation_;
+        engineBeacon = engineBeacon_;
+        positionsBeacon = positionsBeacon_;
         aqua = aqua_;
         router = router_;
         collateral = collateral_;
         gate = gate_;
         owner = owner_;
         personalCap = personalCap_;
+        emit OwnershipTransferred(address(0), owner_);
+    }
+
+    function transferOwnership(address newOwner) external {
+        if (msg.sender != owner) revert Unauthorized();
+        if (newOwner == address(0)) revert InvalidParams();
+        emit OwnershipTransferred(owner, newOwner);
+        owner = newOwner;
+    }
+
+    function _authorizeUpgrade(address) internal view override {
+        if (msg.sender != owner) revert Unauthorized();
+    }
+
+    /// @notice Current logic behind every engine proxy.
+    function engineImplementation() external view returns (address) {
+        return IBeacon(engineBeacon).implementation();
+    }
+
+    function positionsImplementation() external view returns (address) {
+        return IBeacon(positionsBeacon).implementation();
     }
 
     /// @notice Application-funded public engine; consumes the global promotional allowance.
@@ -121,15 +155,15 @@ contract VertigoFactory {
         return indexOf[engine] != 0;
     }
 
-    /// @notice Addresses the creator's next engine and positions clones will have.
+    /// @notice Addresses the creator's next engine and positions proxies will have.
     function predictNext(address creator)
         external
         view
         returns (address engine, address positions)
     {
         (bytes32 engineSalt, bytes32 positionsSalt) = _salts(creator, creatorNonce[creator]);
-        engine = Clones.predictDeterministicAddress(engineImplementation, engineSalt);
-        positions = Clones.predictDeterministicAddress(positionsImplementation, positionsSalt);
+        engine = Create2.computeAddress(engineSalt, _proxyCodeHash(engineBeacon));
+        positions = Create2.computeAddress(positionsSalt, _proxyCodeHash(positionsBeacon));
     }
 
     function _create(CreateParams calldata p, bool promotional)
@@ -140,8 +174,8 @@ contract VertigoFactory {
             revert InvalidParams();
         }
         (bytes32 engineSalt, bytes32 positionsSalt) = _salts(msg.sender, creatorNonce[msg.sender]++);
-        positions = Clones.cloneDeterministic(positionsImplementation, positionsSalt);
-        engine = Clones.cloneDeterministic(engineImplementation, engineSalt);
+        positions = address(new BeaconProxy{salt: positionsSalt}(positionsBeacon, ""));
+        engine = address(new BeaconProxy{salt: engineSalt}(engineBeacon, ""));
         VertigoPositions(positions).initialize(engine, p.name, "VPOS");
         LopmmEngine(engine)
             .initialize(
@@ -180,6 +214,10 @@ contract VertigoFactory {
             p.funding,
             p.name
         );
+    }
+
+    function _proxyCodeHash(address beacon) private pure returns (bytes32) {
+        return keccak256(abi.encodePacked(type(BeaconProxy).creationCode, abi.encode(beacon, "")));
     }
 
     function _salts(address creator, uint256 nonce) private pure returns (bytes32, bytes32) {
