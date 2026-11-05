@@ -72,3 +72,20 @@ test('approve builder targets collateral for the router', () => {
   assert.equal(tx.to, fixture.collateral);
   assert.equal(tx.data.slice(0, 10), '0x095ea7b3');
 });
+
+test('create-squad builder validates name, events and funding', async () => {
+  const { buildCreateSquadTransaction } = await import('../dist/engine.js');
+  const squad = {
+    ...fixture.squad,
+    liquidityWad: BigInt(fixture.squad.liquidityWad),
+    floorWad: BigInt(fixture.squad.floorWad),
+    funding: BigInt(fixture.squad.funding),
+    events: fixture.squad.events.map((e) => ({ ...e, closesAt: BigInt(e.closesAt) })),
+  };
+  assert.equal(buildCreateSquadTransaction(fixture.factory, squad).data, fixture.createSquadCalldata);
+  assert.throws(() => buildCreateSquadTransaction(fixture.factory, { ...squad, funding: 0n }), /Funding/);
+  assert.throws(() => buildCreateSquadTransaction(fixture.factory, { ...squad, name: '' }), /Name/);
+  assert.throws(() => buildCreateSquadTransaction(fixture.factory, { ...squad, eventCount: 4 }), /event ID 5/);
+  const duplicate = [...squad.events, squad.events[0]];
+  assert.throws(() => buildCreateSquadTransaction(fixture.factory, { ...squad, events: duplicate }), /event ID/);
+});

@@ -9,6 +9,8 @@ import {AquaSwapVMRouter} from "swap-vm/src/routers/AquaSwapVMRouter.sol";
 import {TakerTraitsLib} from "swap-vm/src/libs/TakerTraits.sol";
 import {LopmmEngine} from "../../src/engine/LopmmEngine.sol";
 import {CapacityGate} from "../../src/identity/CapacityGate.sol";
+import {VertigoFactory} from "../../src/squads/VertigoFactory.sol";
+import {LopmmPricing as Pricing} from "../../src/lopmm/LopmmPricing.sol";
 import {EngineFixture} from "./LopmmEngine.t.sol";
 
 /// @dev Byte parity between @vertigo/protocol-client/engine and the Solidity encoders that the
@@ -88,5 +90,31 @@ contract EngineClientParityTest is EngineFixture {
             "quote"
         );
         assertEq(abi.encodeCall(LopmmEngine.claim, (positionId)), json.readBytes(".claimCalldata"));
+    }
+
+    function testCreateSquadCalldataMatchesSolidity() public view {
+        VertigoFactory.CreateParams memory p;
+        p.name = json.readString(".squad.name");
+        p.ensNode = json.readBytes32(".squad.ensNode");
+        p.config = Pricing.Config(
+            uint8(json.readUint(".squad.eventCount")),
+            uint128(json.readUint(".squad.liquidityWad")),
+            uint16(json.readUint(".squad.feeBps")),
+            uint64(json.readUint(".squad.floorWad"))
+        );
+        p.funding = json.readUint(".squad.funding");
+        p.events = new LopmmEngine.EventSpec[](2);
+        for (uint256 i; i < 2; i++) {
+            string memory key = string.concat(".squad.events[", vm.toString(i), "]");
+            p.events[i] = LopmmEngine.EventSpec(
+                uint8(json.readUint(string.concat(key, ".eventId"))),
+                json.readBytes32(string.concat(key, ".criteriaHash")),
+                uint64(json.readUint(string.concat(key, ".closesAt"))),
+                json.readAddress(string.concat(key, ".resolver"))
+            );
+        }
+        assertEq(
+            abi.encodeCall(VertigoFactory.createSquad, (p)), json.readBytes(".createSquadCalldata")
+        );
     }
 }

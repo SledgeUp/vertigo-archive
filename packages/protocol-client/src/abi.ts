@@ -3,70 +3,7 @@
 export const lopmmEngineAbi = [
   {
     "type": "constructor",
-    "inputs": [
-      {
-        "name": "aqua_",
-        "type": "address",
-        "internalType": "contract IAqua"
-      },
-      {
-        "name": "router_",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "collateral_",
-        "type": "address",
-        "internalType": "contract IERC20"
-      },
-      {
-        "name": "positions_",
-        "type": "address",
-        "internalType": "contract VertigoPositions"
-      },
-      {
-        "name": "gate_",
-        "type": "address",
-        "internalType": "contract CapacityGate"
-      },
-      {
-        "name": "owner_",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "resolver_",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "config_",
-        "type": "tuple",
-        "internalType": "struct LopmmPricing.Config",
-        "components": [
-          {
-            "name": "eventCount",
-            "type": "uint8",
-            "internalType": "uint8"
-          },
-          {
-            "name": "liquidityWad",
-            "type": "uint128",
-            "internalType": "uint128"
-          },
-          {
-            "name": "feeBps",
-            "type": "uint16",
-            "internalType": "uint16"
-          },
-          {
-            "name": "floorWad",
-            "type": "uint64",
-            "internalType": "uint64"
-          }
-        ]
-      }
-    ],
+    "inputs": [],
     "stateMutability": "nonpayable"
   },
   {
@@ -81,13 +18,6 @@ export const lopmmEngineAbi = [
       }
     ],
     "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "activate",
-    "inputs": [],
-    "outputs": [],
-    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -233,6 +163,11 @@ export const lopmmEngineAbi = [
         "name": "closesAt",
         "type": "uint64",
         "internalType": "uint64"
+      },
+      {
+        "name": "resolver",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "outputs": [],
@@ -286,6 +221,11 @@ export const lopmmEngineAbi = [
             "name": "outcome",
             "type": "uint8",
             "internalType": "uint8"
+          },
+          {
+            "name": "resolver",
+            "type": "address",
+            "internalType": "address"
           }
         ]
       },
@@ -475,6 +415,105 @@ export const lopmmEngineAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "initialize",
+    "inputs": [
+      {
+        "name": "p",
+        "type": "tuple",
+        "internalType": "struct LopmmEngine.InitParams",
+        "components": [
+          {
+            "name": "aqua",
+            "type": "address",
+            "internalType": "contract IAqua"
+          },
+          {
+            "name": "router",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "collateral",
+            "type": "address",
+            "internalType": "contract IERC20"
+          },
+          {
+            "name": "positions",
+            "type": "address",
+            "internalType": "contract VertigoPositions"
+          },
+          {
+            "name": "gate",
+            "type": "address",
+            "internalType": "contract CapacityGate"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "config",
+            "type": "tuple",
+            "internalType": "struct LopmmPricing.Config",
+            "components": [
+              {
+                "name": "eventCount",
+                "type": "uint8",
+                "internalType": "uint8"
+              },
+              {
+                "name": "liquidityWad",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "feeBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "floorWad",
+                "type": "uint64",
+                "internalType": "uint64"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "initialEvents",
+        "type": "tuple[]",
+        "internalType": "struct LopmmEngine.EventSpec[]",
+        "components": [
+          {
+            "name": "eventId",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "criteriaHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "closesAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "resolver",
+            "type": "address",
+            "internalType": "address"
+          }
+        ]
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -718,19 +757,6 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "function",
-    "name": "resolver",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "router",
     "inputs": [],
     "outputs": [
@@ -870,6 +896,12 @@ export const lopmmEngineAbi = [
         "type": "uint64",
         "indexed": false,
         "internalType": "uint64"
+      },
+      {
+        "name": "resolver",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
       }
     ],
     "anonymous": false
@@ -908,6 +940,31 @@ export const lopmmEngineAbi = [
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "Initialized",
+    "inputs": [
+      {
+        "name": "owner",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "positions",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      },
+      {
+        "name": "strategyHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
       }
     ],
     "anonymous": false
@@ -969,11 +1026,6 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "error",
-    "name": "AlreadyActivated",
-    "inputs": []
-  },
-  {
-    "type": "error",
     "name": "AlreadyClaimed",
     "inputs": [
       {
@@ -982,6 +1034,11 @@ export const lopmmEngineAbi = [
         "internalType": "uint256"
       }
     ]
+  },
+  {
+    "type": "error",
+    "name": "AlreadyInitialized",
+    "inputs": []
   },
   {
     "type": "error",
@@ -1219,18 +1276,7 @@ export const lopmmEngineAbi = [
 export const vertigoPositionsAbi = [
   {
     "type": "constructor",
-    "inputs": [
-      {
-        "name": "name_",
-        "type": "string",
-        "internalType": "string"
-      },
-      {
-        "name": "symbol_",
-        "type": "string",
-        "internalType": "string"
-      }
-    ],
+    "inputs": [],
     "stateMutability": "nonpayable"
   },
   {
@@ -1272,19 +1318,6 @@ export const vertigoPositionsAbi = [
   },
   {
     "type": "function",
-    "name": "bind",
-    "inputs": [
-      {
-        "name": "engine_",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
     "name": "engine",
     "inputs": [],
     "outputs": [
@@ -1314,6 +1347,29 @@ export const vertigoPositionsAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "initialize",
+    "inputs": [
+      {
+        "name": "engine_",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "name_",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "symbol_",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -1860,7 +1916,7 @@ export const vertigoPositionsAbi = [
   },
   {
     "type": "error",
-    "name": "AlreadyBound",
+    "name": "AlreadyInitialized",
     "inputs": []
   },
   {
@@ -2460,6 +2516,25 @@ export const capacityGateAbi = [
   },
   {
     "type": "function",
+    "name": "registrars",
+    "inputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "rotateSigner",
     "inputs": [
       {
@@ -2477,6 +2552,24 @@ export const capacityGateAbi = [
     "inputs": [
       {
         "name": "paused_",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setRegistrar",
+    "inputs": [
+      {
+        "name": "registrar",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "allowed",
         "type": "bool",
         "internalType": "bool"
       }
@@ -2602,6 +2695,25 @@ export const capacityGateAbi = [
     "inputs": [
       {
         "name": "paused",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RegistrarSet",
+    "inputs": [
+      {
+        "name": "registrar",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "allowed",
         "type": "bool",
         "indexed": false,
         "internalType": "bool"
@@ -2807,5 +2919,595 @@ export const capacityGateAbi = [
         "internalType": "uint64"
       }
     ]
+  }
+] as const;
+
+export const vertigoFactoryAbi = [
+  {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "engineImplementation_",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "positionsImplementation_",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "aqua_",
+        "type": "address",
+        "internalType": "contract IAqua"
+      },
+      {
+        "name": "router_",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "collateral_",
+        "type": "address",
+        "internalType": "contract IERC20"
+      },
+      {
+        "name": "gate_",
+        "type": "address",
+        "internalType": "contract CapacityGate"
+      },
+      {
+        "name": "owner_",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "personalCap_",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "aqua",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IAqua"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "collateral",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IERC20"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "createPublicEngine",
+    "inputs": [
+      {
+        "name": "p",
+        "type": "tuple",
+        "internalType": "struct VertigoFactory.CreateParams",
+        "components": [
+          {
+            "name": "name",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "ensNode",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "config",
+            "type": "tuple",
+            "internalType": "struct LopmmPricing.Config",
+            "components": [
+              {
+                "name": "eventCount",
+                "type": "uint8",
+                "internalType": "uint8"
+              },
+              {
+                "name": "liquidityWad",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "feeBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "floorWad",
+                "type": "uint64",
+                "internalType": "uint64"
+              }
+            ]
+          },
+          {
+            "name": "events",
+            "type": "tuple[]",
+            "internalType": "struct LopmmEngine.EventSpec[]",
+            "components": [
+              {
+                "name": "eventId",
+                "type": "uint8",
+                "internalType": "uint8"
+              },
+              {
+                "name": "criteriaHash",
+                "type": "bytes32",
+                "internalType": "bytes32"
+              },
+              {
+                "name": "closesAt",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "resolver",
+                "type": "address",
+                "internalType": "address"
+              }
+            ]
+          },
+          {
+            "name": "funding",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "engine",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "positions",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "createSquad",
+    "inputs": [
+      {
+        "name": "p",
+        "type": "tuple",
+        "internalType": "struct VertigoFactory.CreateParams",
+        "components": [
+          {
+            "name": "name",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "ensNode",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "config",
+            "type": "tuple",
+            "internalType": "struct LopmmPricing.Config",
+            "components": [
+              {
+                "name": "eventCount",
+                "type": "uint8",
+                "internalType": "uint8"
+              },
+              {
+                "name": "liquidityWad",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "feeBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "floorWad",
+                "type": "uint64",
+                "internalType": "uint64"
+              }
+            ]
+          },
+          {
+            "name": "events",
+            "type": "tuple[]",
+            "internalType": "struct LopmmEngine.EventSpec[]",
+            "components": [
+              {
+                "name": "eventId",
+                "type": "uint8",
+                "internalType": "uint8"
+              },
+              {
+                "name": "criteriaHash",
+                "type": "bytes32",
+                "internalType": "bytes32"
+              },
+              {
+                "name": "closesAt",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "resolver",
+                "type": "address",
+                "internalType": "address"
+              }
+            ]
+          },
+          {
+            "name": "funding",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "engine",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "positions",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "creatorNonce",
+    "inputs": [
+      {
+        "name": "creator",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "engineImplementation",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "gate",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract CapacityGate"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "indexOf",
+    "inputs": [
+      {
+        "name": "engine",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "isEngine",
+    "inputs": [
+      {
+        "name": "engine",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "owner",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "personalCap",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "positionsImplementation",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "predictNext",
+    "inputs": [
+      {
+        "name": "creator",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "engine",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "positions",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "router",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "squadAt",
+    "inputs": [
+      {
+        "name": "index",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct VertigoFactory.Squad",
+        "components": [
+          {
+            "name": "engine",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "positions",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "admin",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "ensNode",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "createdAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "promotional",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "internalType": "string"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "squadCount",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "event",
+    "name": "SquadCreated",
+    "inputs": [
+      {
+        "name": "index",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "engine",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "admin",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "positions",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      },
+      {
+        "name": "ensNode",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "promotional",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      },
+      {
+        "name": "funding",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "error",
+    "name": "FailedDeployment",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InsufficientBalance",
+    "inputs": [
+      {
+        "name": "balance",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "needed",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InvalidParams",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "SafeERC20FailedOperation",
+    "inputs": [
+      {
+        "name": "token",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "Unauthorized",
+    "inputs": []
   }
 ] as const;

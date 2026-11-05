@@ -10,9 +10,9 @@ import {
   type PublicClient,
 } from 'viem';
 import type { CapacityVoucher, Leg } from '@vertigo/interfaces';
-import { capacityGateAbi, lopmmEngineAbi, vertigoPositionsAbi } from './abi.js';
+import { capacityGateAbi, lopmmEngineAbi, vertigoFactoryAbi, vertigoPositionsAbi } from './abi.js';
 
-export { capacityGateAbi, lopmmEngineAbi, vertigoPositionsAbi };
+export { capacityGateAbi, lopmmEngineAbi, vertigoFactoryAbi, vertigoPositionsAbi };
 
 export const MAX_EVENTS = 8;
 export const MAX_LEGS = 3;
@@ -307,4 +307,81 @@ export async function prepareTrade(
     transaction: buildTradeTransaction(request),
     quote: buildQuoteCall(request),
   };
+}
+
+// ------------------------------------------------------------------ squads
+
+export interface SquadEventSpec {
+  eventId: number;
+  /** keccak256 of the frozen question/criteria text. */
+  criteriaHash: Hex;
+  /** Unix seconds; trading closes and resolution may start. */
+  closesAt: bigint;
+  /** The only address allowed to resolve this event. */
+  resolver: Address;
+}
+
+export interface CreateSquadParams {
+  name: string;
+  /** ENS namehash B links to this engine; zero hash if not yet named. */
+  ensNode: Hex;
+  eventCount: number;
+  liquidityWad: bigint;
+  feeBps: number;
+  floorWad: bigint;
+  events: readonly SquadEventSpec[];
+  /** Raw collateral moved from the creator into the new engine. */
+  funding: bigint;
+}
+
+/**
+ * Wallet transaction creating a privately funded squad engine. The creator becomes its admin and
+ * must first approve `funding` of collateral to the factory (see buildApproveTransaction).
+ */
+export function buildCreateSquadTransaction(factory: Address, params: CreateSquadParams): TransactionRequest {
+  if (params.funding <= 0n) throw new Error('Funding must be positive');
+  if (params.name.length === 0 || new TextEncoder().encode(params.name).length > 64) {
+    throw new Error('Name must be 1-64 bytes');
+  }
+  if (!Number.isInteger(params.eventCount) || params.eventCount < 1 || params.eventCount > MAX_EVENTS) {
+    throw new Error('Event count must be 1-8');
+  }
+  const ids = new Set<number>();
+  for (const event of params.events) {
+    if (!Number.isInteger(event.eventId) || event.eventId < 0 || event.eventId >= params.eventCount || ids.has(event.eventId)) {
+      throw new Error(`Invalid event ID ${event.eventId}`);
+    }
+    ids.add(event.eventId);
+  }
+  return {
+    to: factory,
+    data: encodeFunctionData({
+      abi: vertigoFactoryAbi,
+      functionName: 'createSquad',
+      args: [
+        {
+          name: params.name,
+          ensNode: params.ensNode,
+          config: {
+            eventCount: params.eventCount,
+            liquidityWad: params.liquidityWad,
+            feeBps: params.feeBps,
+            floorWad: params.floorWad,
+          },
+          events: params.events.map((event) => ({ ...event })),
+          funding: params.funding,
+        },
+      ],
+    }),
+    value: 0n,
+  };
+}
+
+export async function readSquads(client: PublicClient, factory: Address) {
+  const count = await client.readContract({ address: factory, abi: vertigoFactoryAbi, functionName: 'squadCount' });
+  return Promise.all(
+    Array.from({ length: Number(count) }, (_, index) =>
+      client.readContract({ address: factory, abi: vertigoFactoryAbi, functionName: 'squadAt', args: [BigInt(index)] }),
+    ),
+  );
 }

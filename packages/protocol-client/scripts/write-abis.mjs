@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const contracts = ['LopmmEngine', 'VertigoPositions', 'CapacityGate'];
+const contracts = ['LopmmEngine', 'VertigoPositions', 'CapacityGate', 'VertigoFactory'];
 const out = (name) => fileURLToPath(new URL(`../../contracts/out/${name}.sol/${name}.json`, import.meta.url));
 const target = fileURLToPath(new URL('../src/abi.ts', import.meta.url));
 
