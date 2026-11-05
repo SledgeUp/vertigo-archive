@@ -7,4 +7,4 @@
 - World SDK and docs supplied request signing, credential widget and signal hashing. ENS docs supplied text/setText interfaces and DNS-name convention.
 - The constellation, styles and UI were implemented locally; no remote imagery, tracking scripts or hosted fonts are used.
 
-No Solidity, Aqua, Uniswap or CRE code was reused or implemented in this application slice. Engineer A should append exact upstream revisions and licenses when that work begins.
+The original application slice used no Solidity/Aqua code. The reconciled protocol spike now includes pinned upstream submodules and SDKs. See dependency-pins.json and THIRD_PARTY_NOTICES.md for exact revisions and licenses. Uniswap and CRE execution remain unimplemented.

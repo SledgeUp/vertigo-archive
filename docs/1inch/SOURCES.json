@@ -1,0 +1,643 @@
+{
+  "checkedOn": "2026-11-05",
+  "index": "https://business.1inch.com/portal/llms.txt",
+  "scope": "All 67 Aqua documentation markdown pages linked by the official index, including Aqua SDK; no claim of all 1inch products or API schema coverage.",
+  "upstream": [
+    {
+      "repository": "https://github.com/1inch/swap-vm",
+      "ref": "v1.0.2",
+      "commit": "32c687c2b73101fc26549e48fa1ff8a4d73afbac",
+      "role": "target implementation; cloned and inspected"
+    },
+    {
+      "repository": "https://github.com/1inch/aqua",
+      "ref": "0.1.0",
+      "commit": "b51f3b6e3c02fa5208e1429f0f14706b025d9dd6",
+      "role": "Aqua dependency pinned by SwapVM v1.0.2 package.json and yarn.lock"
+    },
+    {
+      "repository": "https://github.com/1inch/aqua",
+      "ref": "default branch at research time",
+      "commit": "86abe30fa39f757a98fd0f917524035626ebf6f8",
+      "role": "drift check only; not selected dependency"
+    }
+  ],
+  "sdkMetadata": {
+    "@1inch/aqua-sdk": {
+      "version": "0.3.0",
+      "integrity": "sha512-Nlh3yvL120sTQp9TW0AVzlwwtIGoyYXU63B6EAxajckJTTmwAiSvhgyy82EkS5Osj3Ylqf/xxfdaAFcXrii5nQ==",
+      "viemDependency": "^2.48.4"
+    },
+    "@1inch/swap-vm-sdk": {
+      "version": "0.4.0",
+      "integrity": "sha512-ArgFvqw8/4dRadAOS46zTeGzHM8/Hu4uzSxHGj45Q94DUthhOGRDrsGE5+0d0CzuPAymiIxK5DYndL+wn+cAAQ==",
+      "viemPeerDependency": "^2.21.0"
+    },
+    "verification": "npm registry metadata read with pnpm view; no SDK runtime compatibility tests yet"
+  },
+  "documents": [
+    {
+      "title": "Aqua SDK",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/sdks/aqua-sdk.md",
+      "status": "retrieved",
+      "bytes": 3321,
+      "sha256": "8c83c8d3699903453485dedf95385ce5e9c1c94dea31ad74047525db1b13fd94",
+      "cachePath": ".cache/1inch-docs/2026-11-05/sdks/aqua-sdk.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Aqua Overview",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/overview/overview.md",
+      "status": "retrieved",
+      "bytes": 14441,
+      "sha256": "518cc9d659b59fff61975816523890f65633d538429df297e3dc16ef73b99286",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/overview/overview.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Glossary",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/overview/glossary.md",
+      "status": "retrieved",
+      "bytes": 4472,
+      "sha256": "ceb2c1ee9e2248d9b79a42ce3b4ae12d0ddd81ea0700d95582745253662c7988",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/overview/glossary.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Capability status",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/overview/capability-status.md",
+      "status": "retrieved",
+      "bytes": 2455,
+      "sha256": "5bb00bcb3f7a6482a92ce9f9ea8bcdc7188dae4c43221abcaabde913fd62768d",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/overview/capability-status.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Changelog",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/overview/changelog.md",
+      "status": "retrieved",
+      "bytes": 21048,
+      "sha256": "ad631a43ff69bcb86e6b7b1020ad3a1950c1206ce4d5a6022214ba943af1666a",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/overview/changelog.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Aqua Getting started",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/getting-started/getting-started.md",
+      "status": "retrieved",
+      "bytes": 9863,
+      "sha256": "1247995e268a37363dce13b2e534293746b6858bac4cbf85616d8f3d10c364b4",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/getting-started/getting-started.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Build an AquaApp",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/getting-started/build-an-aquaapp.md",
+      "status": "retrieved",
+      "bytes": 28059,
+      "sha256": "097836606f21dc696ff499a554cf55f6b3fefb703315d9f00b00191ee76c8a5c",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/getting-started/build-an-aquaapp.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Worked Examples",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/getting-started/worked-examples.md",
+      "status": "retrieved",
+      "bytes": 15628,
+      "sha256": "7c1d5274faf4541c7789db3e3a38154ecd6b7aa4156b49d983ae70827b998298",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/getting-started/worked-examples.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Strategy Template",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/getting-started/strategy-template.md",
+      "status": "retrieved",
+      "bytes": 19902,
+      "sha256": "e4d9d4b398f7f0ee7a425e6aa0f96fba616f81e1d64292140f2a12b2aaaa81bd",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/getting-started/strategy-template.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Automate & Agentic Liquidity",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/getting-started/automate-and-agentic-liquidity.md",
+      "status": "retrieved",
+      "bytes": 2365,
+      "sha256": "0761f92fba97cf44e509b708ecb17fd1c259e145e201e494d743f39fe20b2c87",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/getting-started/automate-and-agentic-liquidity.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Liquidity Provider and Taker Guide",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/getting-started/liquidity-provider-and-taker-guide.md",
+      "status": "retrieved",
+      "bytes": 9644,
+      "sha256": "0da5cff812f32020c6524960d09a09eccb719288298d0c01243203b2fab4473d",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/getting-started/liquidity-provider-and-taker-guide.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Core Concepts",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/liquidity-layer/core-concepts.md",
+      "status": "retrieved",
+      "bytes": 11695,
+      "sha256": "ff7f63ecd4f63123dc581515d7d0f269614462cb4f0b774243a6460223a85e11",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/liquidity-layer/core-concepts.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Strategy",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/liquidity-layer/strategy.md",
+      "status": "retrieved",
+      "bytes": 11764,
+      "sha256": "a7713fc7f2cd1298ccef622e8045ed3641a94e553fbcfd301b8ba0562f398996",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/liquidity-layer/strategy.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Virtual balances",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/liquidity-layer/virtual-balances.md",
+      "status": "retrieved",
+      "bytes": 6062,
+      "sha256": "9e30d3339051cf1890174a45e71ab4beb1f8e45c7971ff96a8b70646ab98895e",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/liquidity-layer/virtual-balances.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Strategy lifecycle",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/liquidity-layer/strategy-lifecycle.md",
+      "status": "retrieved",
+      "bytes": 7927,
+      "sha256": "b297ccf8c5bcb9098bf3f3c3c32998a42e731b0d1fd312a46151cdcb97c1ee05",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/liquidity-layer/strategy-lifecycle.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Access, resolvers & Pathfinder",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/liquidity-layer/access-resolvers-and-pathfinder.md",
+      "status": "retrieved",
+      "bytes": 27334,
+      "sha256": "f5b5440eb3de5e6eda0c590ea80c050d6806bef4ce965ca104097c30e6be584a",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/liquidity-layer/access-resolvers-and-pathfinder.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Supported chains",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/liquidity-layer/supported-chains.md",
+      "status": "retrieved",
+      "bytes": 5914,
+      "sha256": "62e86bd72627c7a9e4010b21f96cbb890bb656924fbff4342abe309a4eb1b54a",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/liquidity-layer/supported-chains.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Risks & disclosures",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/liquidity-layer/risks-and-disclosures.md",
+      "status": "retrieved",
+      "bytes": 4510,
+      "sha256": "2d6ff422904f4f9d4f17e67c759260b4c9427535ad033d5205281e2648aad493",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/liquidity-layer/risks-and-disclosures.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "SwapVM engine",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/swapvm-engine.md",
+      "status": "retrieved",
+      "bytes": 7645,
+      "sha256": "772c7ab4ad4b422635ef7dfa5bc1566a4d9fd1fe9b3b54060c47e919dc25ab5f",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/swapvm-engine.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Program, order and strategy",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/program-order-and-strategy.md",
+      "status": "retrieved",
+      "bytes": 4126,
+      "sha256": "a5eac6dc84cb24808d7ad8bf69ee4ab70ca92831a1b1575a4c9f1b17e39c15fc",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/program-order-and-strategy.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Program model",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/program-model.md",
+      "status": "retrieved",
+      "bytes": 6699,
+      "sha256": "7cebe179ab35ba54d5e3790f3c2cb9f36224aef504da315d78c4c8c8352acf63",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/program-model.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "SwapVM vs Uniswap v4 Hooks vs Algebra",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/swapvm-vs-uniswap-v4-hooks-vs-algebra.md",
+      "status": "retrieved",
+      "bytes": 3590,
+      "sha256": "0a735be90e2f626cc96729f0b858f957dbf12984bef5ae489b4ad9df9bd7cc64",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/swapvm-vs-uniswap-v4-hooks-vs-algebra.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Instruction set overview",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/instruction-set-overview.md",
+      "status": "retrieved",
+      "bytes": 18108,
+      "sha256": "f8ff00ba9d09bd69d0e7a272af0e767e5c1da036dce041336cb967a8ddaaccf8",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/instruction-set-overview.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Opcode gallery",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/opcode-gallery.md",
+      "status": "retrieved",
+      "bytes": 20051,
+      "sha256": "253e9de781f204710a9a32cc2fadbba9fec55c463d7dd22474fced9a0f76d036",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/opcode-gallery.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Write Your Own Opcode",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/write-your-own-opcode.md",
+      "status": "retrieved",
+      "bytes": 18938,
+      "sha256": "f1e9b6d9a064b3444ed3e1f8e30ea77c5444ad68e49cbfa2d63b68a931d51e93",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/write-your-own-opcode.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Aqua-router opcodes Overview",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/overview.md",
+      "status": "retrieved",
+      "bytes": 282,
+      "sha256": "dfbef68bb4f44c3e89c36dbe92d35d2ec6556369a6624ff486ac74dce1221fe9",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/overview.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Balances",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/balances.md",
+      "status": "retrieved",
+      "bytes": 5076,
+      "sha256": "b4b8d782b1152f218d67bfae50bdd580aab798a3ac713182466b26d169bfa750",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/balances.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Controls",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/controls.md",
+      "status": "retrieved",
+      "bytes": 6893,
+      "sha256": "8fd04ff293f544eb47d85df3b9a885598c5c47d3d176af1ab6a154065f7a6a8b",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/controls.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Fee",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/fee.md",
+      "status": "retrieved",
+      "bytes": 6134,
+      "sha256": "0768bf117da00b97cd7bdc6da7b84aee6d7e3f90924e3422e27ada3426b6de74",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/fee.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "FeeExperimental",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/fee-experimental.md",
+      "status": "retrieved",
+      "bytes": 5430,
+      "sha256": "d12f7baafaeca6ce735ab8ff9dbae408aba5af23a8d9cab39675e03f26ba3463",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/fee-experimental.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "XYCSwap",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/xyc-swap.md",
+      "status": "retrieved",
+      "bytes": 2185,
+      "sha256": "3dba667ce30fa0bd932b617d0e39b4fd42251a8f17155cb3ce257edc77570fe8",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/xyc-swap.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "XYCConcentrate",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/xyc-concentrate.md",
+      "status": "retrieved",
+      "bytes": 3747,
+      "sha256": "1af66cf4f56a7e6944e835258f047dd0edca639641a3151199f137c78ad94f69",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/xyc-concentrate.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "PeggedSwap",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/pegged-swap.md",
+      "status": "retrieved",
+      "bytes": 4398,
+      "sha256": "d8d5ebc48eacdffac65c7c928cc71a19f8485f37b2e036f23a06d787e6cd469e",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/pegged-swap.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Decay",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/decay.md",
+      "status": "retrieved",
+      "bytes": 2861,
+      "sha256": "d9990c43699a51a66da8e4141a681bfcb1b8eb1a494037d83b00efc98aa59aa8",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/decay.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Extruction",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/aqua-router-opcodes/extruction.md",
+      "status": "retrieved",
+      "bytes": 20530,
+      "sha256": "ebb766d17bfead36d21221beb7a6a98261a20759d112eb2cba8aa81d8cd31d93",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/aqua-router-opcodes/extruction.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Modifiers (Limit Order / Fusion router) Overview",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/modifiers-limit-order-fusion-router/overview.md",
+      "status": "retrieved",
+      "bytes": 218,
+      "sha256": "cc29ad07f38ae34aa05a567e0ebe9b88102451600b1deb383de6af656791b55f",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/modifiers-limit-order-fusion-router/overview.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Modifiers",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/modifiers-limit-order-fusion-router/modifiers.md",
+      "status": "retrieved",
+      "bytes": 10312,
+      "sha256": "337cfd56ec1f25edb4fddfc8caab2535d0f0115b0d6f5fb9bb932b2c1e585ae8",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/modifiers-limit-order-fusion-router/modifiers.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "MinRate",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/modifiers-limit-order-fusion-router/min-rate.md",
+      "status": "retrieved",
+      "bytes": 3472,
+      "sha256": "a4f43dc985cbc075b56ba0c12471bd774ef0d5848238a3651a614227050fe8ea",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/modifiers-limit-order-fusion-router/min-rate.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "OraclePriceAdjuster",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/modifiers-limit-order-fusion-router/oracle-price-adjuster.md",
+      "status": "retrieved",
+      "bytes": 3354,
+      "sha256": "6bed0cdda22a48ac021a536a9b3e0f8501dd730eb43f88406a59fe9e15353aff",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/modifiers-limit-order-fusion-router/oracle-price-adjuster.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "BaseFeeAdjuster",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/modifiers-limit-order-fusion-router/base-fee-adjuster.md",
+      "status": "retrieved",
+      "bytes": 2780,
+      "sha256": "2194f561b94fe1a34231be13e5b67c28485cd2ff44954db9aa32c96befae7d69",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/modifiers-limit-order-fusion-router/base-fee-adjuster.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Invalidators",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/limit-order-fusion-opcodes/invalidators.md",
+      "status": "retrieved",
+      "bytes": 5180,
+      "sha256": "9f5e1c60b501c297330a08de145351a1b111891e4dcb974ad634d852f45a3f4a",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/limit-order-fusion-opcodes/invalidators.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "LimitSwap",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/limit-order-fusion-opcodes/limit-swap.md",
+      "status": "retrieved",
+      "bytes": 3832,
+      "sha256": "7b35da97662788c753df9f101db1cfcd5ef72d865350027cb600209967a5fa6f",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/limit-order-fusion-opcodes/limit-swap.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "TWAPSwap",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/limit-order-fusion-opcodes/twap-swap.md",
+      "status": "retrieved",
+      "bytes": 4975,
+      "sha256": "1949a895a983790bc579a90646dd1fa40947d706bc26c670ae6727089cc73965",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/limit-order-fusion-opcodes/twap-swap.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "DutchAuction",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/limit-order-fusion-opcodes/dutch-auction.md",
+      "status": "retrieved",
+      "bytes": 3676,
+      "sha256": "6636280813478f11731b0909c573e87c44c4b6ad3be60dd41814fe5d8124d45a",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/limit-order-fusion-opcodes/dutch-auction.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Patterns & decision tree",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/patterns-and-decision-tree.md",
+      "status": "retrieved",
+      "bytes": 5948,
+      "sha256": "bfcaf92481e2fc844e53882bae4115cec7adbc287addc16858e03b26d23b2370",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/patterns-and-decision-tree.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Constant product",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/constant-product.md",
+      "status": "retrieved",
+      "bytes": 3849,
+      "sha256": "9ec53cb608a8f292dc5f6d96f5dcc7181c98b40efb70d557b94daf8f452fab45",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/constant-product.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Concentrated liquidity AMM",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/concentrated-liquidity-amm.md",
+      "status": "retrieved",
+      "bytes": 3789,
+      "sha256": "b17a57569733986dbaad59e8770b02cbc3ae85e425147cc4e6e33779e42fb111",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/concentrated-liquidity-amm.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Pegged swap",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/pegged-swap.md",
+      "status": "retrieved",
+      "bytes": 14328,
+      "sha256": "9cf3c5d2824f076ae292e841fe05d0bf4c6f709a61a8682203d72334bdb5c7d0",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/pegged-swap.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Decay AMM",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/decay-amm.md",
+      "status": "retrieved",
+      "bytes": 3718,
+      "sha256": "aebcb88d3f8a1f86b7352e081611ce084fc3f874b624ee5fd7303180500bcbdb",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/decay-amm.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Limit order",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/limit-order.md",
+      "status": "retrieved",
+      "bytes": 4279,
+      "sha256": "f590d572ce5ad2931909b807da3b5d30d396f45e6a5fa8e7afa5b1d0dc7f7c1b",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/limit-order.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "RFQ (Request for Quote)",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/rfq-request-for-quote.md",
+      "status": "retrieved",
+      "bytes": 2826,
+      "sha256": "2407d55dbede6ad5e9b20a7c868e1eddc20337a63356ee025a4966d2ff158c13",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/rfq-request-for-quote.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Dutch Auction",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/dutch-auction.md",
+      "status": "retrieved",
+      "bytes": 4091,
+      "sha256": "1e0b4ea236a03d1c491a13bbd68c50f728445ae9e321027dd5c39679fef43ad1",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/dutch-auction.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "TWAP / DCA",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/twap-dca.md",
+      "status": "retrieved",
+      "bytes": 4338,
+      "sha256": "b3eeaa744c35003060e68806e6a59f6842c80dab9034002cf108efa082efa72e",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/twap-dca.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Conditional access",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/conditional-access.md",
+      "status": "retrieved",
+      "bytes": 5740,
+      "sha256": "7d6aa0c840c01d417c52517e00dff525cd0cfea59b65003f5cc47f8b919b2d49",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/conditional-access.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Best route selector",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/swapvm/patterns/best-route-selector.md",
+      "status": "retrieved",
+      "bytes": 4098,
+      "sha256": "7b9aebb44245231b43b58dbc0e578ba11b23f2273c57b30d6b2a2962e669d3bf",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/swapvm/patterns/best-route-selector.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Smart Contract",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/reference/smart-contract.md",
+      "status": "retrieved",
+      "bytes": 9850,
+      "sha256": "b96cee9250cf5b87609a113c9872bb3b4678a9c34389d269827119f3eee9f5ef",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/reference/smart-contract.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Events & Interfaces",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/reference/events-and-interfaces.md",
+      "status": "retrieved",
+      "bytes": 27937,
+      "sha256": "ad73bf1e2956dd2503c8509274e45665fcf89b510a62dbbf38773f4608fe57da",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/reference/events-and-interfaces.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Encoding Reference",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/reference/encoding-reference.md",
+      "status": "retrieved",
+      "bytes": 28450,
+      "sha256": "2c3f53696c5487462bdfee872c31bcf64aa921b0955891371809baaeeca5f833",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/reference/encoding-reference.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Contract Addresses",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/reference/contract-addresses.md",
+      "status": "retrieved",
+      "bytes": 15385,
+      "sha256": "d87cfe81e71bd6ce95750e530e897222a5ed1555052b5c759f1ea13a532eeaf1",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/reference/contract-addresses.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Verified Contract Addresses",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/reference/verified-contract-addresses.md",
+      "status": "retrieved",
+      "bytes": 13130,
+      "sha256": "2ac38759f52c1c8df1551e2e6118c8d73f90e7214e09d0d3f46e40eb455d0605",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/reference/verified-contract-addresses.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Data & Analytics",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/reference/data-and-analytics.md",
+      "status": "retrieved",
+      "bytes": 17025,
+      "sha256": "f7cf9595b78f014d4d7013fd3fa213dbc40dc1cc7d8941069ff55474f94ebc18",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/reference/data-and-analytics.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "SDK Overview",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/reference/sdk-overview.md",
+      "status": "retrieved",
+      "bytes": 27047,
+      "sha256": "f6d010183a230f3424c65cfe96934f7aa7ec8a2eef04276b6108958a0267bb23",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/reference/sdk-overview.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Debug",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/reference/debug.md",
+      "status": "retrieved",
+      "bytes": 2047,
+      "sha256": "96ed86eae9ec4db3f6800c898473f1f7406721c5d7bb0928332da36007b9d2fb",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/reference/debug.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "API Introduction",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/api/introduction.md",
+      "status": "retrieved",
+      "bytes": 3155,
+      "sha256": "db91f6ad6fbebd437db500a508893826fec8d39bdfaad176fd773fe73c29c436",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/api/introduction.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "API Quickstart",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/api/quick-start.md",
+      "status": "retrieved",
+      "bytes": 1983,
+      "sha256": "d829ab1b2d2b73bb7e33bc8e753f63680e098082ea01356d416de0d83a55f33c",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/api/quick-start.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "Aqua FAQ",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/help/aqua-faq.md",
+      "status": "retrieved",
+      "bytes": 20460,
+      "sha256": "da6e2d2d4ff8b6ed9d04c738f65f212af979b5a3bbfb1693f3e4178a874ffaec",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/help/aqua-faq.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    },
+    {
+      "title": "SwapVM FAQ",
+      "url": "https://business.1inch.com/portal/assets/docs-v2/aqua/help/swapvm-faq.md",
+      "status": "retrieved",
+      "bytes": 16438,
+      "sha256": "4f8077cc01901da2f6e9cffedac44f40fd54bba2d41d667fc8873beab24cdaec",
+      "cachePath": ".cache/1inch-docs/2026-11-05/aqua/help/swapvm-faq.md",
+      "review": "retrieved; see INTEGRATION.md for source-checked conclusions"
+    }
+  ]
+}

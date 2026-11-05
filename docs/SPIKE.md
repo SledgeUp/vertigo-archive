@@ -1,27 +1,78 @@
 # Execution evidence
 
-Status: not run. No deployment or partner qualification is claimed.
+Updated 5 November 2026. No public broadcasts or LOPMM execution claimed.
 
-Selected delivery route: custom SwapVM with LOPMM execution on Sepolia. First prove
-Aqua premium-in/payout-out plumbing with a minimal custom AquaApp. This smoke test
-is not SwapVM integration and does not establish the SwapVM scoring preference.
+## Source and documentation reference
 
-Record compiler, chain, exact upstream commits, RPC code checks, registry/router
-binding, strategy bytes/hash, transfer amounts, real/virtual balances, receipts,
-block numbers, gas, failure traces and mentor answers. Never record keys.
+[docs/1inch](1inch/README.md) contains the 67-page source catalog, pinned-source
+findings, opcode table and read-only Sepolia code/AQUA() evidence. The official
+current registry has code; the current standard production router address is absent
+on Sepolia. The older router binds to the older registry. Custom deployment must
+bind to the current official registry; do not deploy our own public registry.
 
-| Gate | Required evidence | Status |
-| --- | --- | --- |
-| Aqua smoke | Protected maker vault, test collateral, push premium, pull payout, balance assertions | Pending |
-| SwapVM S1/S2 | Static preview plus custom instruction; atomic payment and position creation | Pending |
-| Position representation S3 | Meaningful ownership/payout rights; no decorative receipt token | Pending |
-| Sepolia S4 | Official registry verification, matching custom router, 3-leg gas | Pending |
-| Mentor confirmation | Delayed claims and ledger versus outcome-token path qualify | Pending |
+## Compatibility fixes implemented
 
-Candidate official registry from the supplied brief:
-`0x1111113ccf1426a8e30e2bff5e005d929bf6a90a`. Reverify code before use.
-The supplied brief states the current standard router is absent on Sepolia;
-our modified v1.0.2 router must bind to the selected registry.
+- Pinned source submodules and explicit Foundry remappings. Default upstream branches
+  and HEAD-only dispatcher examples are excluded from implementation.
+- solidity-utils uses its exact 6.9.7 source revision rather than its npm Hardhat
+  toolchain, eliminating unrelated peer-version conflicts.
+- SDKs 0.3.0/0.4.0 and viem 2.48.4 are exactly installed/locked. The SDK's published
+  ESM bundle imported byte-utils/constants without an extension; our committed pnpm
+  patch adds `.js`. Tests pass with Node 22.13.1. No SDK pricing/encoding logic changed.
+- Compiler 0.8.30/Cancun/viaIR, optimizer 700 with pinned upstream Yul settings.
+- SDK-generated fixture and Solidity builders agree on encoded Order, strategy hash,
+  packed TakerTraits, quote selector 0x44aa5f14 and swap selector 0xf4d2d412.
 
-Uniswap v4 is research/fallback context only. Do not scaffold a second adapter
-without a concrete blocker and a recorded team decision.
+## Local execution (real pinned upstream code)
+
+`forge test --root packages/contracts -vv`: 16 passing tests; one opt-in fork test
+skips without RPC. Tests cover:
+
+- Six-decimal collateral, maker ship/approval and real/virtual balance reconciliation.
+- Premium 1 test token; reserved maximum payout 2. Starting vault 100; after purchase
+  vault/virtual balance 101; after a winning claim 99. Registry/app retain zero tokens.
+- Wrong owner, unresolved/repeated claim, bad funding and failed token transfer.
+- Claim state/reserve restored after a reverted payout; two isolated vaults/positions.
+- Actual v1.0.2 XYC swap, quote parity and rolled-back input when output transfer fails.
+- Threshold/expiry enforcement and positive-output rejection through the real router.
+
+`pnpm --filter @vertigo/protocol-client test`: three passing tests for the fixture,
+ready standard-swap transaction builder and invalid-input rejection.
+
+These use local instances of upstream Aqua for deterministic unit tests. They are
+not evidence of public deployment or the final LOPMM instruction.
+
+## Official Sepolia registry fork
+
+```sh
+SEPOLIA_RPC=https://ethereum-sepolia-rpc.publicnode.com forge test --root packages/contracts --match-contract AquaSepoliaForkTest -vv
+```
+
+Passed at fixed Sepolia block 12,070,394. Verified registry
+0x1111113ccf1426a8e30e2bff5e005d929bf6a90a code hash
+0x720bc02d220db318164dc3bade86eec1f3655bdc00fc1174de7d816a95c341f8.
+Locally deployed collateral/app/vault interact with that forked registry; push
+premium and pull payout produce the expected final real/virtual 99-token balance.
+No public transaction hash exists because no broadcast was sent.
+
+## Runtime sizes
+
+With the committed compiler settings: AquaSmokeApp 4,797 bytes; AquaSmokeVault
+2,057; VertigoTestCollateral 1,963; stock AquaSwapVMRouter 20,541. The router passes
+an explicit <=24,576-byte test. Custom LOPMM instruction size/three-leg gas remain
+unmeasured. Test-function gas includes harness activity, not a three-leg benchmark.
+
+## Remaining execution gates
+
+| Gate | Status |
+| --- | --- |
+| Aqua fund movement | Local and official-registry fork passed; public broadcast pending |
+| Stock SwapVM/SDK compatibility | Passed local real-token and cross-language fixtures |
+| S1/S2 custom LOPMM state/position execution | Pending; quote and swap must agree; payment/position must be atomic |
+| S3 meaningful position representation | Pending; zero token output is rejected by stock v1.0.2 |
+| S4 public custom router and three-leg gas | Pending |
+| Mentor qualification of delayed claims/representation | Pending; no automatic external messages sent |
+
+See [COMPATIBILITY_PLAN.md](../COMPATIBILITY_PLAN.md), [dependency-pins.json](../dependency-pins.json)
+and [third-party notices](../THIRD_PARTY_NOTICES.md). Do not promote the controlled
+smoke resolver, permissionless test mint or fixed payout terms into the production engine.

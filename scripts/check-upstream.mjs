@@ -1,0 +1,10 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const cwd = fileURLToPath(new URL('../', import.meta.url));
+const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+git('fetch', 'origin');
+console.log(git('status', '--short', '--branch'));
+const commits = git('log', '--oneline', 'HEAD..origin/main');
+console.log(commits ? `New upstream commits:\n${commits}` : 'No new commits on origin/main.');
+if (commits) console.log(git('diff', '--stat', 'HEAD...origin/main'));
+console.log('Fetch/check only: local edits are preserved; no automatic merge or reset.');

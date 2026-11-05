@@ -1,6 +1,6 @@
 # Vertigo codebase plan
 
-Updated 5 November 2026. This shared repository contains Engineer A's protocol scaffold and Engineer B's application slice. This is an
+Updated 5 November 2026. This shared repository contains Engineer A's protocol spike and Engineer B's application slice. This is an
 implementation roadmap, not a claim of completed markets or partner qualification.
 
 ## Current decisions and precedence
@@ -15,7 +15,7 @@ Use Ethereum Sepolia for public/squad engines, ENS and finalization. Mainnet rea
 are objective observations only; no trusted cross-chain outcome relay. Use the
 current official Aqua registry after live verification, and a custom router based
 on SwapVM v1.0.2 bound to that same registry. Pin exact upstream revisions. Target
-solc 0.8.30, Cancun, optimizer and viaIR. Candidate JS SDK pins from the supplied
+solc 0.8.30, Cancun, optimizer 700, viaIR and the pinned upstream Yul sequence. Candidate JS SDK pins from the supplied
 brief are @1inch/aqua-sdk 0.3.0 and @1inch/swap-vm-sdk 0.4.0; verify compatibility
 before installing them. Never copy upstream licensed source into our own code.
 
@@ -124,7 +124,7 @@ Web: Next.js App Router + wallet client; API: Node/TypeScript with a SQLite docu
 Postgres may replace SQLite for hosting. Keep controllers/routes, auth/services and database jobs separate.
 Solidity: Foundry. Add viem, test tools and runtime SDKs only in the packages that
 need them, pinned exactly. A owns root/lockfile additions after coordinating B.
-The reconciled workspace includes the Next.js/Hono application and World/ENS boundary code. Real contracts and partner execution remain unimplemented.
+The reconciled workspace includes the Next.js/Hono application and World/ENS boundary code. Pinned Aqua/SwapVM smoke contracts and compatibility tests are implemented; the production LOPMM engine and app integration remain pending.
 
 Deploy web and API separately; backend signing keys never enter browser bundles.
 Persist indexer block/hash cursor and replay logs idempotently from manifest blocks.
@@ -140,5 +140,5 @@ as live integrations. Local forks/mock forwarders must be visibly labeled.
 
 Run targeted meaningful checks while implementing and workspace/Foundry checks
 before sharing changes. `pnpm check` validates the combined workspace and application behavior. The
-Foundry project has no contracts or tests yet, so its checks add no contract coverage. Record upstream licenses, source commits and
+Foundry suite covers Aqua/SwapVM plumbing and smoke custody; LOPMM math and production settlement remain untested. Record upstream licenses, source commits and
 pre-existing research attribution; organizer eligibility remains a human check.

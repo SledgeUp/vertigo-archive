@@ -85,4 +85,4 @@ SDK imports inside lopmm-core. Network access, signed transactions and browser
 state live outside pricing. Interface changes are versioned and reviewed together.
 
 Folders marked by README files are reserved boundaries, not completed modules.
-Next.js routes now live in packages/web/src/app and the Hono runtime in packages/api/src/server.ts. The existing auth.ts/store.ts modules coexist with the reserved service folders. Protocol/math/CRE/bot index entries remain scaffolds; contracts are not implemented. Run pnpm dev for the local fixture application.
+Next.js routes now live in packages/web/src/app and the Hono runtime in packages/api/src/server.ts. The existing auth.ts/store.ts modules coexist with the reserved service folders. Math/CRE/bot entries remain scaffolds; protocol-client contains both the HTTP client and Aqua helper; contracts now contain the Aqua/SwapVM smoke spike; the production LOPMM engine is pending. Run pnpm dev for the local fixture application.

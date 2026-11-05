@@ -1,0 +1,144 @@
+{
+  "repository": "https://github.com/1inch/swap-vm",
+  "commit": "32c687c2b73101fc26549e48fa1ff8a4d73afbac",
+  "source": "src/opcodes/AquaOpcodes.sol",
+  "note": "The first static array word is replaced by dynamic-array length; indices below account for that. Existing reserved entries are no-ops. Custom opcode index is NOT assigned by this research artifact.",
+  "opcodes": [
+    {
+      "index": 0,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 1,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 2,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 3,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 4,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 5,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 6,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 7,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 8,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 9,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 10,
+      "instruction": "Controls._jump"
+    },
+    {
+      "index": 11,
+      "instruction": "Controls._jumpIfTokenIn"
+    },
+    {
+      "index": 12,
+      "instruction": "Controls._jumpIfTokenOut"
+    },
+    {
+      "index": 13,
+      "instruction": "Controls._deadline"
+    },
+    {
+      "index": 14,
+      "instruction": "Controls._onlyTakerTokenBalanceNonZero"
+    },
+    {
+      "index": 15,
+      "instruction": "Controls._onlyTakerTokenBalanceGte"
+    },
+    {
+      "index": 16,
+      "instruction": "Controls._onlyTakerTokenSupplyShareGte"
+    },
+    {
+      "index": 17,
+      "instruction": "XYCSwap._xycSwapXD"
+    },
+    {
+      "index": 18,
+      "instruction": "XYCConcentrate._xycConcentrateGrowLiquidity2D"
+    },
+    {
+      "index": 19,
+      "instruction": "Decay._decayXD"
+    },
+    {
+      "index": 20,
+      "instruction": "Controls._salt"
+    },
+    {
+      "index": 21,
+      "instruction": "Fee._flatFeeAmountInXD"
+    },
+    {
+      "index": 22,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 23,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 24,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 25,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 26,
+      "instruction": "_notInstruction"
+    },
+    {
+      "index": 27,
+      "instruction": "Fee._protocolFeeAmountInXD"
+    },
+    {
+      "index": 28,
+      "instruction": "Fee._aquaProtocolFeeAmountInXD"
+    },
+    {
+      "index": 29,
+      "instruction": "Fee._dynamicProtocolFeeAmountInXD"
+    },
+    {
+      "index": 30,
+      "instruction": "Fee._aquaDynamicProtocolFeeAmountInXD"
+    },
+    {
+      "index": 31,
+      "instruction": "PeggedSwap._peggedSwapGrowPriceRange2D"
+    },
+    {
+      "index": 32,
+      "instruction": "Extruction._extruction"
+    },
+    {
+      "index": 33,
+      "instruction": "Controls._onlyTxOriginTokenBalanceNonZero"
+    }
+  ]
+}

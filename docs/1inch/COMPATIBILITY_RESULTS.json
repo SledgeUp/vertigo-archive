@@ -1,0 +1,42 @@
+{
+  "checkedOn": "2026-11-05",
+  "runtime": "Node 22.13.1",
+  "pnpm": "10.33.2",
+  "foundry": "1.9.0",
+  "compiler": "0.8.30",
+  "local": {
+    "contractTestsPassed": 16,
+    "clientTestsPassed": 3,
+    "forkTestsSkippedWithoutRPC": 1
+  },
+  "fork": {
+    "chainId": 11155111,
+    "block": 12070394,
+    "registry": "0x1111113ccf1426a8e30e2bff5e005d929bf6a90a",
+    "test": "AquaSepoliaForkTest.testOfficialRegistryPremiumAndClaim",
+    "result": "passed",
+    "publicBroadcast": false
+  },
+  "runtimeSizes": {
+    "AquaSmokeApp": 4797,
+    "AquaSmokeVault": 2057,
+    "VertigoTestCollateral": 1963,
+    "AquaSwapVMRouter": 20541
+  },
+  "sdkFixture": "packages/contracts/test/fixtures/sdk-v1.0.2.json",
+  "sdkPatch": "patches/@1inch__swap-vm-sdk@0.4.0.patch",
+  "notValidated": [
+    "custom LOPMM instruction",
+    "production position representation",
+    "public deployment",
+    "Q1 correction",
+    "World/ENS/CRE integration"
+  ],
+  "cleanCheckout": {
+    "recursiveSubmodules": true,
+    "frozenInstall": "passed",
+    "workspaceCheck": "passed",
+    "node": "22.13.1",
+    "sdkPatchTracked": true
+  }
+}

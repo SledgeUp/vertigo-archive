@@ -1,6 +1,6 @@
 # Engineer A handoff
 
-The reconciled workspace combines A's protocol/math/CRE/bot scaffolds with B's runnable application, shared proposed types, fixture flow and integration boundaries. Both histories are preserved. Protocol implementation remains A's next step.
+The reconciled workspace combines A's protocol/math/CRE/bot scaffolds with B's runnable application, shared proposed types, fixture flow and integration boundaries. Both histories are preserved. A's Aqua/SwapVM smoke implementation is also preserved; the production LOPMM engine is the next step.
 
 ## Start here
 
@@ -32,3 +32,5 @@ packages/web: responsive app, wallet auth, IDKit widget, ENS setup and full fixt
 No real World credentials, ENS namespace, deployed contracts, token transfers, CRE resolution or live pricing has been demonstrated. Do not submit the fixture preview as sponsor integration evidence.
 
 Shared integration branch: main. Web routes are in packages/web/src/app. Review the draft interfaces together before implementing the real contract boundary. Root environment names CAPACITY_GATE_ADDRESS and CAPACITY_SIGNER_PRIVATE_KEY replace the scaffold-only ALLOWANCE_GATE_ADDRESS and VOUCHER_SIGNER_PRIVATE_KEY names.
+
+Protocol SDK helper: import buildAquaSwapTransaction from @vertigo/protocol-client/aqua. The root client entry remains the application HTTP client. Protocol viem 2.48.4 and its SDK patch are preserved separately from app viem 2.57.16. pnpm check runs both engineers’ checks, including actual Foundry smoke tests.

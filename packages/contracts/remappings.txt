@@ -1,0 +1,6 @@
+aqua/=lib/aqua/
+@1inch/aqua/=lib/aqua/
+swap-vm/=lib/swap-vm/
+forge-std/=lib/forge-std/src/
+@1inch/solidity-utils/=lib/solidity-utils/
+@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/

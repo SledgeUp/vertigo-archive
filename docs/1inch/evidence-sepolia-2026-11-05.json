@@ -1,0 +1,40 @@
+{
+  "checkedOn": "2026-11-05",
+  "chainId": 11155111,
+  "blockNumber": 12070394,
+  "blockTag": "0xb82dfa",
+  "rpc": "https://ethereum-sepolia-rpc.publicnode.com",
+  "contracts": [
+    {
+      "role": "currentRegistry",
+      "address": "0x1111113ccf1426a8e30e2bff5e005d929bf6a90a",
+      "codeBytes": 5619,
+      "codeHash": "0x720bc02d220db318164dc3bade86eec1f3655bdc00fc1174de7d816a95c341f8"
+    },
+    {
+      "role": "currentRouter",
+      "address": "0x111111338c5091e8440b67b168bae16a668ac0de",
+      "codeBytes": 0,
+      "codeHash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    },
+    {
+      "role": "olderRegistry",
+      "address": "0xe8026bf31e58b738647319362581ab11be92139b",
+      "codeBytes": 5619,
+      "codeHash": "0x720bc02d220db318164dc3bade86eec1f3655bdc00fc1174de7d816a95c341f8"
+    },
+    {
+      "role": "olderRouter",
+      "address": "0x016b417bc933370f5eacc40b1d58b015ac72b070",
+      "codeBytes": 20379,
+      "codeHash": "0x059ec0866f970b3ff07a1db600338e0b66e9db09e726abc432e851e4b5939b68",
+      "aquaReturn": "0x000000000000000000000000e8026bf31e58b738647319362581ab11be92139b"
+    },
+    {
+      "role": "credential",
+      "address": "0x26FFc7D378E8e49Be2c483295A3e3E511F96a468",
+      "codeBytes": 8303,
+      "codeHash": "0x63c9e77ef6ba4f2be054748eeec2250e183079fe28f6241806dd68826a8d8cb9"
+    }
+  ]
+}

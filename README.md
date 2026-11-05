@@ -28,7 +28,7 @@ Fixtures use fresh uniform-book examples generated from the supplied section 23 
 
 Requirements: Node 24 or later and pnpm 11.18.0. Node's built-in SQLite is used; it is currently an experimental Node API.
 
-1. Run `pnpm install --frozen-lockfile`.
+1. Run `git submodule update --init --recursive`, then `pnpm install --frozen-lockfile`.
 2. Optionally copy `.env.example` to `.env` and configure integrations. No credentials are needed for the fixture preview.
 3. Run `pnpm dev`.
 4. Open http://127.0.0.1:3000 (API: http://127.0.0.1:4000).
@@ -72,6 +72,8 @@ World verifies the credential; the backend is a trusted allowance signer. ENS se
 
 Original project-specific planning predates implementation and is preserved in the repository. Both humans must accurately disclose preparation, reused components and AI assistance under event rules. See docs/AI_USAGE.md and docs/REUSED_COMPONENTS.md.
 
-## Reconciled protocol scaffold
+## Reconciled protocol workspace
 
-Engineer A's Foundry project, pure math/CRE/bots package boundaries, structure checker, protocol design and CI are preserved. See CODEBASE_PLAN.md and REPO_STRUCTURE.md. The combined toolchain is Node 24+ / pnpm 11.18.0 because the implemented local API uses Node SQLite. Web routes follow src/app. Run pnpm check for structure, types, 22 behavioral tests, package/web builds and Foundry checks. Empty Foundry sources are not contract test coverage.
+Engineer A's Foundry project, pure math/CRE/bots package boundaries, structure checker, protocol design and CI are preserved. See CODEBASE_PLAN.md and REPO_STRUCTURE.md. The combined toolchain is Node 24+ / pnpm 11.18.0 because the implemented local API uses Node SQLite. Web routes follow src/app. Run pnpm check for structure, compatibility pins, types, application/client tests, package/web builds and Foundry tests.
+
+A's newer commits add real pinned Aqua/SwapVM smoke contracts and compatibility tests, plus a Sepolia-only deployment script that has not been broadcast. These are separate from the app's fixture provider and do not implement LOPMM pricing. See COMPATIBILITY_PLAN.md, docs/SPIKE.md and docs/1inch/README.md. Protocol SDKs use a dedicated @vertigo/protocol-client/aqua entry; the application HTTP client remains the main entry.
