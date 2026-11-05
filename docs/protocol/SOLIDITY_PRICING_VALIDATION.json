@@ -1,0 +1,41 @@
+{
+  "seed": 20261106,
+  "total": 10000,
+  "batchSize": 100,
+  "batches": 100,
+  "distributionCount": 6667,
+  "orderCount": 3333,
+  "noOpCount": 1126,
+  "eventCounts": [1, 2, 3, 4, 5, 6, 7, 8],
+  "legCounts": [1, 2, 3],
+  "fields": "exact ABI hash of all preview fields, including next selected blocks and rounded money",
+  "result": "passed",
+  "mismatches": 0,
+  "manifestSha256": "c1b6181707c70646414007e4d8210f64bf581a69a557ffe453e1fd0789dc7f39",
+  "quoterRuntimeBytes": 10207,
+  "pureCallGas": {
+    "oneLeg": 159639,
+    "twoLegs": 557395,
+    "threeLegs": 2448706
+  },
+  "gasScope": "Stateless pricing call and ABI overhead only; no engine storage, token movement or SwapVM execution",
+  "toolchain": {
+    "node": "24.18.0",
+    "pnpm": "11.18.0",
+    "foundry": "1.9.0",
+    "solidity": "0.8.30"
+  },
+  "workspaceTests": {
+    "passed": 171,
+    "optionalForkSkipped": 1,
+    "foundryPassed": 129,
+    "appPassed": 22,
+    "pricingPassed": 17,
+    "clientPassed": 3
+  },
+  "publicBroadcast": false,
+  "limitations": [
+    "Exact agreement with TypeScript is not an independent accuracy proof; see the separate Decimal validation.",
+    "No protected engine, production resolution, authenticated quote state or custom SwapVM instruction is implemented."
+  ]
+}

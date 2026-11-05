@@ -30,7 +30,9 @@ Engineer A's adapter-independent TypeScript WAD model is implemented in
 packages/lopmm-core. V1–V3, feasible targets, true no-change previews, all scenario
 payouts, Void and bounded grid budget search are tested. A 70-digit independent
 Decimal reference agrees across 10,000 seeded trades, including rounded payments
-and payouts. This is not Solidity parity or a deployed LOPMM engine.
+and payouts. The Solidity port adds 10,000 exact TS/Solidity comparisons; see
+[Solidity pricing](docs/protocol/SOLIDITY_PRICING.md). A deployed LOPMM engine
+is still pending.
 
 The app still uses its visibly labeled reference-fixture provider. Do not silently
 replace its quotes without reviewing the provider/contract boundary. Cost is not

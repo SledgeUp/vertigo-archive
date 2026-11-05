@@ -114,7 +114,8 @@ The independent Python Decimal oracle uses 70-digit precision and derives deltas
 from log(target/current-quote) ratios, rather than repeating TS own-block subtraction.
 10,000 seeded full trades across 1–8 events and up to three legs agree within 1e-9
 in quotes/cost/shares, with identical rounded premiums, fees and scenario payouts.
-This validates TS against a reference; the required TS/Solidity parity is still pending.
+This validates TS against a reference. The subsequent Solidity port passes 10,000
+exact comparisons; see [Solidity pricing](SOLIDITY_PRICING.md).
 No historical dataset replay, solvency theorem, strategic-trader safety, onchain
-pricing or complete M2 milestone is claimed. Independent-book bots/comparison and
+engine or complete M2 milestone is claimed. Independent-book bots/comparison and
 actual contract integration are subsequent work.

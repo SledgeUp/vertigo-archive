@@ -17,6 +17,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "test": "pnpm build && node --test test/*.test.mjs",
-    "fixtures:write": "node test/sdk-fixture.mjs --write"
+    "fixtures:write": "node test/sdk-fixture.mjs --write",
+    "fixtures:lopmm": "pnpm --filter @vertigo/lopmm-core build && node test/generate-lopmm-parity.mjs"
   }
 }
