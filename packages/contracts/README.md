@@ -16,6 +16,10 @@ Run pnpm commands above from the repository root. Source pins are recorded in
 
 ## Implemented
 
+- `src/lopmm/`: pure pricing libraries and stateless quoter, with 10,000 exact
+  TypeScript/Solidity parity cases. See `docs/protocol/SOLIDITY_PRICING.md` at
+  the repository root. No engine state or custody is implemented here.
+
 - `src/spike/VertigoTestCollateral.sol`: permissionlessly minted six-decimal test asset.
 - `src/spike/AquaSmokeVault.sol`: one maker/strategy, registry approval, no withdrawal path.
 - `src/spike/AquaSmokeApp.sol`: fixed test premium, conservative reserve, controlled

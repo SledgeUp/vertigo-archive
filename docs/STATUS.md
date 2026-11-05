@@ -20,7 +20,7 @@ Updated 5 November 2026. Reconciles application commits ee491c2/0cdadd1 with Eng
 
 These contracts are independent of the app's fixture provider. They do not implement live LOPMM prices, prediction positions or production event resolution.
 
-## Pricing core on codex/engine-a-lopmm-pricing
+## Pricing core
 
 - Pure TypeScript WAD math and canonical sparse blocks for 1–8 events and up to
   three selected legs. Read-only previews include engine identity/version, exact
@@ -32,14 +32,14 @@ These contracts are independent of the app's fixture provider. They do not imple
   claim a continuous optimum. Void averages stored payouts before final rounding.
 - 17 pricing tests pass, including 10,000 seeded trades against an independent
   70-digit Decimal reference with identical rounded payments, fees and payouts.
-  See protocol/PRICING.md and protocol/PRICING_VALIDATION.json. This is not
-  TS/Solidity parity or a production contract implementation.
+  See protocol/PRICING.md and protocol/PRICING_VALIDATION.json. The subsequent Solidity validation is recorded below; this is not a
+  production engine implementation.
 
 ## Remaining gates
 
 - Jointly review the real provider/contract boundary: amounts, masks/order, quote state and payout protection, gate/domain, vouchers, manifests and event finalization.
-- Port the tested TypeScript target/rounding policy to Solidity and pass 10,000
-  TS/Solidity parity cases. General cost monotonicity is disproven; preserve the
+- Integrate the validated Solidity pricing with authoritative engine state and
+  collateral protection. General cost monotonicity is disproven; preserve the
   explicit grid-search contract until a different policy is validated.
 - Meaningful position representation/custom LOPMM SwapVM execution. Stock v1.0.2 rejects zero output; the passing token-pair test is plumbing only.
 - Production engine, collateral reserves, shared allowance gate, isolated squad factory and live wallet trade/claim integration.
@@ -64,10 +64,26 @@ Upstream submodule tests are excluded from the application Vitest runner; the pr
 
 ## Branch workflow
 
-A works on codex/engine-a-lopmm-pricing. Fetch and rebase onto origin/main before
+A works on codex/engine-a-solidity-pricing, based on origin/main (20f1f06). Fetch and rebase onto origin/main before
 pushing any work branch; do not push directly to main. The current rebase includes
 B's application changes through 7c26bbf and preserves its HTTP client/SDK entry
 separation and Node 24.18.0 / pnpm 11.18.0 toolchain. After reconciliation, frozen installation and the full pnpm check pass on
 Node 24.18.0 / pnpm 11.18.0: 58 tests pass (22 app, 17 pricing, 16 contracts,
 three SDK/client), with one opt-in fork test skipped. The production Next.js
 build also passes. The local app remains in explicit fixture mode.
+
+## Solidity pricing milestone
+
+Pure selected-book pricing and a stateless quoter are implemented. All 10,000
+seeded TS/Solidity preview comparisons pass exactly, including next books,
+rounded payments and scenario payouts. Thirteen additional unit/fuzz tests cover
+bounds, invalid inputs, Void, no-ops, dust and numerical domains. Quoter runtime:
+10,207 bytes. Pure call gas: 159,639 / 557,395 / 2,448,706 for one/two/three legs;
+this excludes engine state writes and settlement. See protocol/SOLIDITY_PRICING.md
+and protocol/SOLIDITY_PRICING_VALIDATION.json.
+
+The full pnpm check passes on the pinned toolchain: 171 tests passed (129
+Foundry, 22 app, 17 TS pricing, three SDK/client); one optional fork skipped.
+Production Next build, compatibility checks, types and formatting pass. No public
+transaction was sent. The app remains in fixture mode; stateful engine and
+custom SwapVM execution remain the next integration gates.

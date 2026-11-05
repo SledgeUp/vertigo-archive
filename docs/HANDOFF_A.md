@@ -34,3 +34,12 @@ No real World credentials, ENS namespace, deployed contracts, token transfers, C
 Shared integration branch: main. Web routes are in packages/web/src/app. Review the draft interfaces together before implementing the real contract boundary. Root environment names CAPACITY_GATE_ADDRESS and CAPACITY_SIGNER_PRIVATE_KEY replace the scaffold-only ALLOWANCE_GATE_ADDRESS and VOUCHER_SIGNER_PRIVATE_KEY names.
 
 Protocol SDK helper: import buildAquaSwapTransaction from @vertigo/protocol-client/aqua. The root client entry remains the application HTTP client. Protocol viem 2.48.4 and its SDK patch are preserved separately from app viem 2.57.16. pnpm check runs both engineers’ checks, including actual Foundry smoke tests.
+
+## Solidity pricing handoff
+
+The pure quoter and selected-book libraries are implemented under
+packages/contracts/src/lopmm. See protocol/SOLIDITY_PRICING.md for numeric bounds,
+ordering and reproducible parity validation. These caller-supplied state previews
+are not authenticated quotes. Keep the application fixture provider until the
+stateful engine, collateral protection and custom SwapVM execution are reviewed
+and integrated. No deployed engine ABI or live quote endpoint is supplied yet.
