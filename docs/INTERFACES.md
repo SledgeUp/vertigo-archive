@@ -1,0 +1,38 @@
+# Shared application contract version 0.1.0
+
+Status: implemented application-side proposal for Engineer A's review, not a frozen deployed ABI.
+
+Source: packages/interfaces/src/index.ts. Every amount on the HTTP boundary is an exact decimal string in whole 6-decimal test-token units. Probability is a decimal string. WAD/raw contract fields are explicitly named. Never use JS Number for transaction amounts.
+
+## Provider boundary
+
+ProtocolProvider exposes mode, engines(), markets(engineId), quote(engineId, sortedLegs, budget), trade(owner, quoteId), positions(owner), and claim(owner, positionId). The current provider is a backend-only fixture implementation. Real trade/claim must instead produce wallet transactions via A's SDK; never turn an HTTP endpoint into an unauthenticated server spender.
+
+Quote includes engine address/chain, stateVersion, sorted event IDs/Yes-No sides, mask, side pattern, effective target, payment/fee/total, expiry and every payout/net row. Lowest selected ID is the most significant side bit. Any state change invalidates an outstanding fixture quote.
+
+States: 0 open, 1 closed, 2 resolved. Outcomes: 0 No, 1 Yes, 2 Void; null until final. The current fixture averages its already token-rounded payout rows for Void. A's real contracts must average full-precision purchased-share payouts before rounding once; the fixture is not a rounding oracle for live settlement.
+
+## World capacity proposal
+
+EIP-712 domain: VertigoCapacity, version 1, chainId 11155111, verifyingContract=CapacityGate address.
+
+CapacityVoucher field order:
+poolId bytes32; humanId bytes32; wallet address; tier uint8; epoch uint64; maxSpend uint256; expiresAt uint64; nonce uint256.
+
+Current service poolId = keccak256(UTF-8 lowercase engine address). A must adopt this convention or change both issuer and contract fixture together. epoch=floor(Unix seconds/86400); maxSpend=20,000,000 raw units; tier 1 means verified Proof of Human in this implementation. This differs from the source's three-tier numbering and must not be interpreted as Selfie Check.
+
+The server HMACs normalized numeric nullifier + fixed RP/action with stable private salt. It persists one wallet per human and one human per wallet. Proof request nonce is bound to the authenticated wallet/session and consumed after successful upstream verification. Same-wallet verification does not imply allowance reset.
+
+A must implement persistent onchain per-human/per-engine spend and the separate global promotional counter. No deployment or actual onchain voucher acceptance has been verified. Key rotation/domain changes require an explicit migration, not hidden defaults.
+
+## ENS boundary
+
+Direct configured resolver text reads use namehash; setText uses DNS-encoded name bytes. Current keys are in packages/ens/src/index.ts. The UI prepares a transaction, simulates through the wallet, sends only after the user's wallet confirms, and checks the receipt.
+
+Registration, delegated grants, official deployment provenance, proposal encoding and A's proposeFromEns/finalization ABI are not frozen. Do not treat a free-text outcome write in the setup UI as a finalized event. A and B must agree canonical outcome bytes and criteria/engine binding before enabling event finalization.
+
+## Logs and manifests
+
+API exposes WS /ws public snapshot-required notifications and HTTP snapshots. It currently has no chain indexer. A must supply typed TradeExecuted/BlockUpdated/Claimed/EventResolved logs and deployment start blocks. B will add durable log IDs, checkpointing and reorg recovery.
+
+Manifest contract is not yet emitted: A supplies actual Sepolia addresses, code hashes, gate/engine bindings, adapter transaction builder, event definitions and selected upstream versions. Never insert example fixture addresses in a live manifest.

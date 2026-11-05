@@ -1,0 +1,376 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
+import { getCookie, setCookie } from "hono/cookie";
+import { secureHeaders } from "hono/secure-headers";
+import { getAddress, isAddress, type Hex } from "viem";
+import {
+  type Config,
+  type Address,
+  SCHEMA_VERSION,
+  VertigoError,
+  type Leg,
+} from "@vertigo/interfaces";
+import { readRecords, buildRecordWrite } from "@vertigo/ens";
+import { Store } from "./store";
+import { FixtureProvider, DEMO_WALLET } from "./fixture-provider";
+import { Auth } from "./auth";
+import { WorldService, type WorldConfig } from "./world";
+export interface AppOptions {
+  store?: Store;
+  mode?: string;
+  origin?: string;
+  world?: WorldConfig;
+  rpcUrl?: string;
+  resolver?: Address;
+  parent?: string;
+  broadcast?: (value: unknown) => void;
+}
+export function createApp(options: AppOptions = {}) {
+  const store = options.store ?? new Store(),
+    inputMode = options.mode ?? "fixture",
+    origin = options.origin ?? "http://127.0.0.1:3000";
+  const mode = inputMode === "live" ? "live" : "fixture";
+  if (!["fixture", "live"].includes(inputMode))
+    throw new Error("VERTIGO_MODE must be fixture or live.");
+  const provider = mode === "fixture" ? new FixtureProvider(store) : null,
+    auth = new Auth(store, origin),
+    world = options.world ? new WorldService(store, options.world) : null;
+  const app = new Hono();
+  app.use("*", secureHeaders());
+  app.use("*", cors({ origin, credentials: true }));
+  app.use(
+    "*",
+    bodyLimit({
+      maxSize: 131072,
+      onError: (c) =>
+        c.json(
+          {
+            error: { code: "BODY_TOO_LARGE", message: "Request is too large." },
+          },
+          413,
+        ),
+    }),
+  );
+  app.use("/api/*", async (c, next) => {
+    const requestOrigin = c.req.header("origin");
+    if (
+      !["GET", "HEAD", "OPTIONS"].includes(c.req.method) &&
+      requestOrigin &&
+      requestOrigin !== origin
+    )
+      throw new VertigoError(
+        "FORBIDDEN_ORIGIN",
+        "Request origin is not allowed.",
+        403,
+      );
+    c.header("Cache-Control", "no-store");
+    await next();
+  });
+  app.onError((e, c) => {
+    if (e instanceof VertigoError)
+      return c.json(
+        { error: { code: e.code, message: e.message } },
+        e.status as 400,
+      );
+    if (e instanceof SyntaxError)
+      return c.json(
+        { error: { code: "INVALID_REQUEST", message: "Malformed request." } },
+        400,
+      );
+    console.error("Request failed:", e.name);
+    return c.json(
+      {
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "The request could not be completed.",
+        },
+      },
+      500,
+    );
+  });
+  const fixture = () => {
+    if (!provider)
+      throw new VertigoError(
+        "PROTOCOL_NOT_CONFIGURED",
+        "Live protocol provider is not connected. Engineer A must supply the deployed client.",
+        503,
+      );
+    return provider;
+  };
+  const requireDemo = () => {
+    if (!provider)
+      throw new VertigoError(
+        "FIXTURES_DISABLED",
+        "Demo actions are disabled in live mode.",
+        403,
+      );
+    return provider;
+  };
+  const changed = () =>
+    options.broadcast?.({
+      schemaVersion: SCHEMA_VERSION,
+      type: "snapshot-required",
+      mode,
+      at: Date.now(),
+    });
+  const session = (c: Parameters<typeof getCookie>[0]) =>
+    auth.session(getCookie(c, "vertigo_session"));
+  app.get("/health", (c) =>
+    c.json({
+      ok: true,
+      mode,
+      protocolReady: false,
+      database: "ready",
+      schemaVersion: SCHEMA_VERSION,
+    }),
+  );
+  app.get("/api/config", (c) => {
+    const w = options.world;
+    return c.json({
+      mode,
+      schemaVersion: SCHEMA_VERSION,
+      publicChainId: 11155111,
+      engines: provider?.engines() ?? [],
+      world: {
+        configured: !!(
+          w?.appId &&
+          w.rpId &&
+          w.signingKey &&
+          w.humanSalt.length >= 32
+        ),
+        appId: w?.appId ?? null,
+        environment: w?.environment ?? "staging",
+        action: w?.action ?? "vertigo-capacity-v1",
+      },
+      ens: {
+        configured: !!(options.rpcUrl && options.resolver),
+        parentName: options.parent ?? null,
+      },
+      protocolReady: false,
+    } satisfies Config);
+  });
+  app.get("/api/markets", (c) =>
+    c.json(
+      fixture().markets(
+        c.req.query("engine") && c.req.query("engine") !== "mumbai"
+          ? c.req.query("engine")!
+          : fixture().activeEngineId(),
+      ),
+    ),
+  );
+  app.get("/api/squads/:id", (c) => {
+    if (c.req.param("id") !== "mumbai")
+      throw new VertigoError("SQUAD_NOT_FOUND", "Squad not found.", 404);
+    requireDemo();
+    return c.json({
+      id: "mumbai",
+      name: "Mumbai builders",
+      ensName: null,
+      engineId: fixture().activeEngineId(),
+      members: [
+        { name: "You", role: "App & identity" },
+        { name: "Engineer A", role: "Protocol & math" },
+      ],
+      funding: "1000",
+      fundingMode: "fixture",
+    });
+  });
+  app.post("/api/quote", async (c) => {
+    const b = await c.req.json();
+    return c.json(
+      fixture().quote(
+        b.engineId === "mumbai" ? fixture().activeEngineId() : b.engineId,
+        b.legs,
+        b.budget,
+      ),
+    );
+  });
+  app.get("/api/quote", (c) => {
+    const legs = (c.req.query("legs") ?? "").split(",").map(Number),
+      side = Number(c.req.query("side"));
+    if (!Number.isInteger(side) || side < 0 || side >= 1 << legs.length)
+      throw new VertigoError("INVALID_LEGS", "Invalid side pattern.");
+    return c.json(
+      fixture().quote(
+        c.req.query("engine") && c.req.query("engine") !== "mumbai"
+          ? c.req.query("engine")!
+          : fixture().activeEngineId(),
+        legs.map((eventId, i) => ({
+          eventId,
+          yes: !!((side >> (legs.length - 1 - i)) & 1),
+        })),
+        c.req.query("stake") ?? "2",
+      ),
+    );
+  });
+  app.get("/api/positions/:address", (c) => {
+    const address = c.req.param("address");
+    if (!isAddress(address))
+      throw new VertigoError("INVALID_WALLET", "Invalid wallet address.");
+    return c.json(fixture().positions(getAddress(address)));
+  });
+  app.post("/api/auth/challenge", async (c) => {
+    const b = await c.req.json();
+    return c.json(auth.challenge(b.wallet));
+  });
+  app.post("/api/auth/verify", async (c) => {
+    const b = await c.req.json();
+    const { token, session } = await auth.verify(b.id, b.signature);
+    setCookie(c, "vertigo_session", token, {
+      httpOnly: true,
+      sameSite: "Strict",
+      secure: origin.startsWith("https:"),
+      maxAge: 3600,
+      path: "/api",
+    });
+    return c.json({ wallet: session.wallet, expiresAt: session.expiresAt });
+  });
+  app.post("/api/auth/logout", (c) => {
+    const token = getCookie(c, "vertigo_session");
+    if (token) {
+      try {
+        store.delete("session", auth.session(token).id);
+      } catch {}
+    }
+    setCookie(c, "vertigo_session", "", { maxAge: 0, path: "/api" });
+    return c.json({ ok: true });
+  });
+  app.post("/api/idkit/rp-signature", (c) => {
+    if (!world)
+      throw new VertigoError(
+        "WORLD_NOT_CONFIGURED",
+        "World credentials are not configured.",
+        503,
+      );
+    return c.json(world.request(session(c)));
+  });
+  app.post("/api/idkit/verify", async (c) => {
+    if (!world)
+      throw new VertigoError(
+        "WORLD_NOT_CONFIGURED",
+        "World credentials are not configured.",
+        503,
+      );
+    const s = session(c),
+      b = await c.req.json();
+    return c.json(await world.verify(s, b));
+  });
+  app.get("/api/demo/status", (c) => {
+    requireDemo();
+    return c.json({
+      enabled: !!store.get("demo-identity", DEMO_WALLET),
+      mode: "fixture",
+    });
+  });
+  app.post("/api/demo/identity", (c) => {
+    requireDemo();
+    store.set("demo-identity", DEMO_WALLET, { verified: true });
+    return c.json({
+      wallet: DEMO_WALLET,
+      verified: true,
+      mode: "fixture",
+      notice: "Sample identity only; no World proof was requested.",
+    });
+  });
+  const demoOwner = () => {
+    if (!store.get("demo-identity", DEMO_WALLET))
+      throw new VertigoError(
+        "VERIFICATION_REQUIRED",
+        "Enable the sample demo identity first.",
+        403,
+      );
+    return DEMO_WALLET;
+  };
+  app.post("/api/demo/trade", async (c) => {
+    const p = requireDemo(),
+      owner = demoOwner(),
+      b = await c.req.json();
+    const result = p.trade(owner, b.quoteId);
+    changed();
+    return c.json(result, 201);
+  });
+  app.post("/api/demo/resolve", (c) => {
+    const p = requireDemo();
+    demoOwner();
+    const engineId = p.activeEngineId();
+    const markets = p.markets(engineId);
+    const outcomes = Object.fromEntries(
+      markets
+        .filter((m) => m.state !== 2)
+        .map((m) => [m.id, m.id === 2 ? 2 : 1]),
+    ) as Record<number, 0 | 1 | 2>;
+    if (!Object.keys(outcomes).length)
+      throw new VertigoError(
+        "ALREADY_RESOLVED",
+        "Demo round already resolved.",
+      );
+    p.resolve(engineId, outcomes);
+    changed();
+    return c.json({
+      mode: "fixture",
+      outcomes,
+      notice: "Controlled fixture outcome; not CRE or a human vote.",
+    });
+  });
+  app.post("/api/demo/new-round", (c) => {
+    const p = requireDemo();
+    demoOwner();
+    const round = p.newRound();
+    changed();
+    return c.json(round, 201);
+  });
+  app.post("/api/demo/claim", async (c) => {
+    const p = requireDemo(),
+      owner = demoOwner(),
+      b = await c.req.json();
+    const result = p.claim(owner, b.positionId);
+    changed();
+    return c.json(result);
+  });
+  app.get("/api/ens/records", async (c) => {
+    if (!options.rpcUrl || !options.resolver)
+      throw new VertigoError(
+        "ENS_NOT_CONFIGURED",
+        "Configure a Sepolia RPC and ENS resolver address.",
+        503,
+      );
+    return c.json(
+      await readRecords(
+        options.rpcUrl,
+        options.resolver,
+        c.req.query("name") ?? "",
+      ),
+    );
+  });
+  app.post("/api/ens/prepare-write", async (c) => {
+    session(c);
+    if (!options.resolver)
+      throw new VertigoError(
+        "ENS_NOT_CONFIGURED",
+        "Configure the ENS resolver address.",
+        503,
+      );
+    const b = await c.req.json();
+    return c.json(buildRecordWrite(options.resolver, b.name, b.key, b.value));
+  });
+  app.post("/api/events", (c) => {
+    session(c);
+    throw new VertigoError(
+      "PROTOCOL_NOT_CONFIGURED",
+      "Event creation needs the deployed registry client.",
+      503,
+    );
+  });
+  app.post("/api/demo/replay", (c) => {
+    throw new VertigoError(
+      "NOT_IMPLEMENTED",
+      "Replay is not implemented yet.",
+      501,
+    );
+  });
+  app.notFound((c) =>
+    c.json({ error: { code: "NOT_FOUND", message: "Route not found." } }, 404),
+  );
+  return { app, store, provider };
+}

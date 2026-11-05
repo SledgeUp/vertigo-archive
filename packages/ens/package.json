@@ -1,0 +1,17 @@
+{
+  "name": "@vertigo/ens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "inspect": "tsx --env-file-if-exists=../../.env src/inspect.ts"
+  },
+  "dependencies": {
+    "viem": "2.57.16",
+    "@vertigo/interfaces": "workspace:*"
+  }
+}

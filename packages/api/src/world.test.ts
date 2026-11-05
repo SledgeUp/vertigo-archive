@@ -1,0 +1,98 @@
+import { it, expect, vi, afterEach } from "vitest";
+import { hashSignal } from "@worldcoin/idkit-core";
+import { Store } from "./store";
+import { WorldService, type WorldConfig } from "./world";
+import type { Session } from "./auth";
+const key =
+  "0x1111111111111111111111111111111111111111111111111111111111111111";
+const config: WorldConfig = {
+  appId: "app_unit_test",
+  rpId: "rp_unit_test",
+  signingKey: key,
+  action: "vertigo-capacity-v1",
+  environment: "staging",
+  humanSalt: "public-unit-test-salt-32-characters-only",
+};
+const stores: Store[] = [];
+afterEach(() => stores.splice(0).forEach((s) => s.close()));
+function setup() {
+  const store = new Store();
+  stores.push(store);
+  const fetcher = vi.fn(
+    async () =>
+      new Response(JSON.stringify({ success: true, environment: "staging" }), {
+        status: 200,
+      }),
+  );
+  return {
+    store,
+    fetcher,
+    world: new WorldService(store, config, fetcher as typeof fetch),
+  };
+}
+function session(
+  id = "one",
+  wallet: Session["wallet"] = "0x0000000000000000000000000000000000000001",
+): Session {
+  return { id, wallet, expiresAt: 9999999999 };
+}
+function proof(world: WorldService, s: Session) {
+  const r = world.request(s);
+  return {
+    protocol_version: "4.0",
+    environment: "staging",
+    action: config.action,
+    nonce: r.rp_context.nonce,
+    responses: [
+      {
+        identifier: "proof_of_human",
+        issuer_schema_id: 1,
+        signal_hash: hashSignal(r.signal),
+        nullifier: "0x01",
+      },
+    ],
+  };
+}
+it("does not forward wrong environment, signal, or credential", async () => {
+  const { world, fetcher } = setup(),
+    s = session();
+  const p = proof(world, s);
+  await expect(
+    world.verify(s, { ...p, environment: "production" }),
+  ).rejects.toThrow(/environment/);
+  p.responses[0]!.signal_hash = hashSignal("wrong");
+  await expect(world.verify(s, p)).rejects.toThrow(/signal/);
+  expect(fetcher).not.toHaveBeenCalled();
+});
+it("forwards the original payload, consumes the nonce and binds one wallet", async () => {
+  const { world, fetcher } = setup(),
+    s = session(),
+    p = proof(world, s);
+  const result = await world.verify(s, p);
+  expect(result.verified).toBe(true);
+  expect(result.voucher).toBeNull();
+  expect(
+    JSON.parse(
+      (fetcher.mock.calls[0] as unknown as [string, RequestInit])[1]
+        .body as string,
+    ),
+  ).toEqual(p);
+  await expect(world.verify(s, p)).rejects.toThrow(/expired/);
+  const second = session("two", "0x0000000000000000000000000000000000000002");
+  await expect(world.verify(second, proof(world, second))).rejects.toThrow(
+    /another wallet/,
+  );
+});
+it("fails closed if upstream success has the wrong environment", async () => {
+  const { world, fetcher } = setup(),
+    s = session();
+  fetcher.mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({ success: true, environment: "production" }),
+      ),
+  );
+  await expect(world.verify(s, proof(world, s))).rejects.toThrow(
+    /expected environment/,
+  );
+});
