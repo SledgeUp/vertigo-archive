@@ -311,5 +311,18 @@
     "hash": "0x6ca7ab5cdc9774b15756e9a46a1c299ef54181357e9898975a98abc3bba217b0",
     "block": 12071741,
     "by": "Engineer B"
-  }
+  },
+  "testFunding": [
+    {
+      "date": "2026-11-06",
+      "token": "0x2452bD8af693A629475aEdA81C22d4DeE69F893d",
+      "symbol": "vTEST",
+      "to": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "amountRaw": "1000000000000000",
+      "amount": "1000000000",
+      "hash": "0x66668308b51ee35fd7370705ab6c6af832b0b919acee6ba06b709a7f19683d6d",
+      "block": 12072093,
+      "note": "Valueless test collateral (mock USDC, 6 decimals) for demos; checked first on a Sepolia fork: amount trade through the official Aqua registry and router, closeAndResolve and claim."
+    }
+  ]
 }
