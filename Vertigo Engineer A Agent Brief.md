@@ -31,7 +31,7 @@ Use source section 24 as a starting point and publish one reviewed shared packag
 - Exact preview response, effective target, total fee-inclusive cost and full scenario payouts.
 - Expected state version or equivalent protection against changed payouts, plus deadline/max payment.
 - Voucher type/domain, chain/verifier/engine/wallet/person/period binding, nonce rules and accounting scope.
-- Event state 0 open, 1 closed, 2 resolved; outcome 0 No/1 Yes valid only when resolved.
+- Event state 0 open, 1 closed, 2 resolved; outcome 0 No/1 Yes/2 Void valid only when resolved.
 - Purchased delta scale/order, uint128 range and rounding rules.
 - ENS record encoding, pinned resolver, proposal/finalizer methods, factory-created engine discovery.
 - Manifest and contract logs needed by B's database.
@@ -51,7 +51,7 @@ A position can pay on partial matches. Send actual payouts/net results to B; do 
 
 **Resolve Q1 before freezing pricing.** Source clamp-and-renormalize turns a fresh three-leg pStar of 0.98 into effective 0.875, with minimum target entry about 0.017857. Requesting the resulting current probability still charges about 0.326112. It therefore does not establish the stated probability floor or no-change rule.
 
-Derive/test a corrected feasible-target/normalization policy and present its user behavior for approval. It must preserve a valid no-change target, expose the actual effective probability, normalize exactly and handle unreachable targets. Prove or test non-decreasing cost over the supported search interval before B uses binary search.
+Derive/test a corrected feasible-target/normalization policy and document its tested user behavior. It must preserve a valid no-change target, expose the actual effective probability, normalize exactly and handle unreachable targets. Prove or test non-decreasing cost over the supported search interval before B uses binary search.
 
 Use stable WAD math, a separate high-precision reference, 10,000 valid random parity trades, noncontiguous masks, mixed sides, repeated/extreme targets and token-rounding cases. Input payment rounds up and payout down to the smallest 6-decimal token unit. Review constant-offset growth before adopting the absolute Q/b limit.
 
@@ -63,13 +63,13 @@ Collateral must not sit in a freely spendable EOA or support unrelated Aqua stra
 
 Only registered adapters can tradeFor, and they must prove wallet authorization. Source direct trade cannot bypass person caps, event closure or reserve checks. Claims use stored purchased shares and pay once.
 
-Q3 decides cross-engine/global human allowances and treasury treatment. Repeated vouchers never reset consumed allowance. Validate domain, wallet, engine, expiry, nonce and bound identity.
+Section 20 settles separate squad allowances, a shared promotional counter and a distinct treasury budget. Repeated vouchers never reset consumed allowance. Validate domain, wallet, engine, expiry, nonce and bound identity.
 
 ## Execution and network tests
 
 Within the three-hour initial budget, answer source S1–S5 with code, traces, receipts, actual token balances and gas. Try custom SwapVM first, then a genuinely working v4 hook, then AquaApp. Do not invent a meaningless receipt token to make a route appear complete.
 
-ENS needs a supported Sepolia/mainnet route. Prefer public Sepolia for ENS plus engine. If execution requires another chain, Q2 decides trusted relay versus separately labeled demonstration environments. No ordinary read from another chain is a proof. Record exact versions and code addresses.
+Use public Sepolia for ENS, engine and finalizer. Do not add a trusted cross-chain outcome relay. If an execution partner cannot support that public path, document the blocker; local partner evidence must be separately labeled. Record exact versions and addresses.
 
 ## Squad and settlement contracts
 
@@ -77,7 +77,7 @@ Deliver a factory with atomic one-time initialization and separate state/funds. 
 
 For ENS, snapshot the proposed payload and criteria using contract time, enforce the challenge window, restart when an outcome changes, and freeze the accepted registry result permanently. Preserve evidence if the name expires. B handles names and UI; you enforce the settlement rules.
 
-Before disputed-event trading, get Q4's eligible-voter snapshot, participation/majority, timing, ties and invalid-event policy. Before treasury trading, get Q5's approval, contribution, withdrawal and cooling-off policy. Enforce these onchain. Do not invent refunds or let membership change after a dispute to manufacture a majority.
+Before disputed-event trading, implement section 20's fixed electorate, strict majority, deadlines and Void payout rule. Before treasury trading, implement its fixed contributions, approval, budget, withdrawal and cooling-off rules. Enforce these onchain. Do not invent refunds or let membership change after a dispute to manufacture a majority.
 
 CRE objective resolution checks the actual configured forwarder/report identity. A dry simulation is not a resolved testnet event. State the mock-forwarder trust model and retain real broadcast receipts.
 
@@ -90,3 +90,20 @@ Use source milestones M0–M8. Pair with B at M4 for a real trade and M5b for re
 Handoff: commit, versions, ABI/client, fixtures, manifest, setup/test instructions, gas, upstream references, funded engine status, receipts and known failures. No keys. A clean recipient should integrate by importing your package/manifest.
 
 Remaining questions are listed in main-plan section 4. Resolve routine internal code choices yourself. Record genuine access or partner blockers with evidence; do not silently drop ENS or mislabel local execution as public deployment.
+
+
+## Adopted policies from the latest user decisions
+
+Main-plan section 20 is now the shared policy reference. Partial-match payouts are accepted. Public trading, ENS and finalization use Sepolia. Mainnet is read-only for objective data; no trusted cross-chain outcome relay.
+
+Demo events: ETH up, BTC up, ETH outperforming BTC, Ethereum base fee up, block transaction count up, three-minute squad pitch, five-minute end-to-end demo attempt, and three-person attendance. Freeze sources, future block, evidence and time windows before trading.
+
+For subjective events, freeze at least three verified members; select a named resolver before opening. Proposal deadline is ten minutes after observation, challenge window two minutes, disputed vote five minutes. Strict majority of all snapshotted members chooses Yes/No/Void; no majority or missing proposal ends in Void. No admin override. Keep proposals and final outcomes onchain independent of name expiry.
+
+Void is a new resolved outcome value 2. Payout is the average of the stored position payouts over Yes/No completions of Void legs, with known legs fixed; it is not a premium refund. Round once at token boundary and update interfaces/fixtures together. No disputed-event activation before these cases pass.
+
+Use 20 test tokens per-person per independently funded squad/24-hour period and a separate global 40-token application promotional allocation; no unverified subsidized trading. Shared onchain counters prevent resets across engines.
+
+Later treasury: contribution ownership freezes before the round; strict member-majority approval of an exact order; five-minute approval expiry; total budget 10% of initial funding, per-order maximum 5%; no withdrawal until all liabilities are settled; distribute final funds by fixed contributions. Section 20 also specifies loss cooling-off and dust handling.
+
+Keep the first release focused on the named squad, pricing, funded trade and claim. Full treasury/voting/automation scope remains staged, not deleted. No further human policy selection is needed for these delegated defaults; only actual access/partner facts and the tested math correction remain open.

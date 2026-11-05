@@ -30,7 +30,7 @@ Preview must return actual effective probability, payment and fee, purchased sha
 
 API money follows the source as decimal strings in whole test-token units; probability is a decimal string between zero and one. Contract helpers convert exactly to raw integers/WAD without JavaScript floating-point money. Use shared conversion functions.
 
-Event status follows the new source: 0 open, 1 closed, 2 resolved; outcome 0 No/1 Yes is meaningful only when resolved. Stop using the old combined outcome enum.
+Event status follows the new source: 0 open, 1 closed, 2 resolved; outcome 0 No/1 Yes/2 Void is meaningful only when resolved. Stop using the old combined outcome enum.
 
 Freeze voucher signing/domain, ENS record bytes, event state/logs, manifest and finalizer calls with A. Use A's transaction builder; no router bytecode inside components.
 
@@ -38,7 +38,7 @@ Freeze voucher signing/domain, ENS record bytes, event state/logs, manifest and 
 
 Do not implement a second pricing engine. Use packages/lopmm-core for budget-to-target search, previews and comparison.
 
-**Q1 blocks final real quote behavior.** The supplied clamp changes a requested three-leg probability of 0.98 into 0.875, and a no-change request can still cost tokens. A must fix the rule and verify the allowed budget-search interval. Display the actual effective result, not the requested value if the two differ.
+**Q1 blocks final real quote behavior.** The supplied clamp changes a requested three-leg probability of 0.98 into 0.875, and a no-change request can still cost tokens. A is authorized to fix and test the rule and verify the allowed budget-search interval. Display the actual effective result, not the requested value if the two differ.
 
 The source V3 position costs about 1.098612 before fees, pays about 0.693147 for partial/lost combinations and 1.791759 for the selected winning combination. Show all possible payouts and net after fee. Do not promise all-or-nothing tickets or infer payout as budget divided by probability.
 
@@ -50,7 +50,7 @@ The trust moment is granting finite subsidized trading capacity. Authenticate th
 
 Pick one appropriate credential initially. Do not assume different credential families expose interchangeable person identifiers. Test the actual current simulator/device flow with booth guidance.
 
-Q3 decides independent-squad versus global allocation and treasury treatment. Keep a stable binding and used allowance; multiple wallets, repeated verification and reissued vouchers cannot reset it. Database constraints handle races; A's contracts enforce actual spend. Avoid raw proof/nullifier logging.
+Section 20 settles separate squad allowances, a shared promotional counter and a distinct treasury budget. Keep a stable binding and used allowance; multiple wallets, repeated verification and reissued vouchers cannot reset it. Database constraints handle races; A's contracts enforce actual spend. Avoid raw proof/nullifier logging.
 
 The source's small unverified tier is not one-person protection. If enabled, restrict it to a globally limited demo faucet allocation. Browsing can remain open. Server signing keys never enter NEXT_PUBLIC variables.
 
@@ -66,9 +66,9 @@ Ask the booth about current contracts, nontransferable names, permission isolati
 
 Write the frozen outcome bytes and call A's proposal method. Contract time starts the window; changed records require a new window. Final claims use the permanent registry outcome. Do not delete the only settlement evidence by expiring a name before it is copied/finalized.
 
-Q2 decides any trusted cross-chain relay. Q4 decides vote eligibility/snapshot, participation, majority, tie and timeout. UI vote counts alone cannot settle money.
+Sepolia is the chosen public engine/ENS/finalizer chain; no trusted cross-chain outcome relay. Section 20 defines voting and timeout rules. UI vote counts alone cannot settle money.
 
-Shared slips let each member review and join a proposal with their own stake. Later treasury trading uses A's onchain approvals and exact beneficiary allocations under Q5; distinguish subsidy funding, treasury spending and individual positions.
+Shared slips let each member review and join a proposal with their own stake. Later treasury trading uses A's onchain approvals and exact beneficiary allocations under section 20; distinguish subsidy funding, treasury spending and individual positions.
 
 ## API and live data
 
@@ -78,7 +78,7 @@ Custom-event/admin endpoints require authorization; they must not be public spen
 
 Use a persistent database and one active log worker. Start from each deployment block, save block hashes/cursor with durable rows, replay idempotently and recover from reorganizations. WebSocket reconnect uses a cursor or fresh snapshot; polling is the fallback. Show indexed block and pending confirmation honestly.
 
-Keep controlled sources clearly labeled DEMO. The source lists seven seeds despite specifying eight; Q6 supplies the eighth. Do not display unrelated seed probabilities as though the zero-state engine used them.
+Keep controlled sources clearly labeled DEMO. The source lists seven seeds despite specifying eight; Section 20 now supplies all eight events. Do not display unrelated seed probabilities as though the zero-state engine used them.
 
 ## Later automation and scoring
 
@@ -95,3 +95,20 @@ Use source milestones M0–M8. At M4 integrate a real trade with A. At M5b integ
 Handoff: branch/commit, interface version, package versions, setup/test steps, database recovery, manifest and hosted URLs, required environment names, World debrief, actual ENS/permission/claim receipts, recording and limitations. No secrets or personal proof payloads.
 
 Ask before inventing unresolved money/vote/expiry policies or dropping core ENS scope. Routine layout/service choices are yours. Preparing evidence does not authorize external messages or social posts.
+
+
+## Adopted policies from the latest user decisions
+
+Main-plan section 20 is now the shared policy reference. Partial-match payouts are accepted. Public trading, ENS and finalization use Sepolia. Mainnet is read-only for objective data; no trusted cross-chain outcome relay.
+
+Demo events: ETH up, BTC up, ETH outperforming BTC, Ethereum base fee up, block transaction count up, three-minute squad pitch, five-minute end-to-end demo attempt, and three-person attendance. Freeze sources, future block, evidence and time windows before trading.
+
+For subjective events, freeze at least three verified members; select a named resolver before opening. Proposal deadline is ten minutes after observation, challenge window two minutes, disputed vote five minutes. Strict majority of all snapshotted members chooses Yes/No/Void; no majority or missing proposal ends in Void. No admin override. Keep proposals and final outcomes onchain independent of name expiry.
+
+Void is a new resolved outcome value 2. Payout is the average of the stored position payouts over Yes/No completions of Void legs, with known legs fixed; it is not a premium refund. Round once at token boundary and update interfaces/fixtures together. No disputed-event activation before these cases pass.
+
+Use 20 test tokens per-person per independently funded squad/24-hour period and a separate global 40-token application promotional allocation; no unverified subsidized trading. Shared onchain counters prevent resets across engines.
+
+Later treasury: contribution ownership freezes before the round; strict member-majority approval of an exact order; five-minute approval expiry; total budget 10% of initial funding, per-order maximum 5%; no withdrawal until all liabilities are settled; distribute final funds by fixed contributions. Section 20 also specifies loss cooling-off and dust handling.
+
+Keep the first release focused on the named squad, pricing, funded trade and claim. Full treasury/voting/automation scope remains staged, not deleted. No further human policy selection is needed for these delegated defaults; only actual access/partner facts and the tested math correction remain open.
