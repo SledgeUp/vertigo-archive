@@ -1,5 +1,7 @@
 # Vertigo implementation status
 
+Latest reconciliation: 6 November 2026, upstream through 966b7ef plus the World/ENS/wallet updates. Earlier milestone notes below are historical. Current upstream implements pure TS/Solidity pricing, the shared CapacityGate, stateful LopmmEngine, VertigoPositions and a typed engine client with generated ABIs. The app still uses fixtures; live client integration and public engine deployment remain pending. ENS parent registration/first metadata write and a staging-era World proof binding have now been observed. No production World proof is claimed.
+
 Updated 5 November 2026. Reconciles application commits ee491c2/0cdadd1 with Engineer A's main commits through 115be04. Shared application schema: 0.1.0; contract ABI/signing remains draft and needs joint review.
 
 ## Working application
@@ -20,10 +22,27 @@ Updated 5 November 2026. Reconciles application commits ee491c2/0cdadd1 with Eng
 
 These contracts are independent of the app's fixture provider. They do not implement live LOPMM prices, prediction positions or production event resolution.
 
+## Pricing core
+
+- Pure TypeScript WAD math and canonical sparse blocks for 1–8 events and up to
+  three selected legs. Read-only previews include engine identity/version, exact
+  target/effective probability, fees, purchased deltas and all scenario payouts.
+- Feasible targets reject impossible requests rather than clamp; unchanged
+  consumer orders are explicit no-ops, including after connected repricing.
+- A committed decreasing-cost counterexample rules out general binary search.
+  Budget conversion uses the documented bounded candidate grid and does not
+  claim a continuous optimum. Void averages stored payouts before final rounding.
+- 17 pricing tests pass, including 10,000 seeded trades against an independent
+  70-digit Decimal reference with identical rounded payments, fees and payouts.
+  See protocol/PRICING.md and protocol/PRICING_VALIDATION.json. The subsequent Solidity validation is recorded below; this is not a
+  production engine implementation.
+
 ## Remaining gates
 
 - Jointly review the real provider/contract boundary: amounts, masks/order, quote state and payout protection, gate/domain, vouchers, manifests and event finalization.
-- Correct and independently test Q1/no-change targets and monotonic budget search; implement the pricing reference, V1–V3 and 10,000 valid parity cases.
+- Integrate the validated Solidity pricing with authoritative engine state and
+  collateral protection. General cost monotonicity is disproven; preserve the
+  explicit grid-search contract until a different policy is validated.
 - Meaningful position representation/custom LOPMM SwapVM execution. Stock v1.0.2 rejects zero output; the passing token-pair test is plumbing only.
 - Production engine, collateral reserves, shared allowance gate, isolated squad factory and live wallet trade/claim integration.
 - Real World proof and funded allocation accounting; ENS squad/member/event namespace and expiry/delegation evidence; CRE receiver/workflow and subjective voting/Void.
@@ -56,3 +75,32 @@ The first ENS squad metadata write is now confirmed: 0x5d15cb0ed0eb082648fd14fc6
 The local database now contains a real WorldService identity binding for the ENS owner wallet (confirmed without exposing identity/nullifier values). That binding is written only after upstream proof acceptance. The app was configured for staging during this flow; the earlier stored binding lacks per-proof environment/time metadata, so the status API deliberately reports those historical fields as unknown rather than inventing them. No production proof is claimed.
 
 Added an authenticated World status endpoint and a separate persistent World-status display for the connected wallet; the sample demo identity label is explicitly unrelated. New successful verifications store environment, RP/action and verification time. Status lookups do not disclose the internal human identifier. Nine targeted World/API tests and API/web type checks passed. ENS permission delegation/revocation remains next.
+## Earlier Engineer A branch workflow
+
+A works on codex/engine-a-solidity-pricing, based on origin/main (20f1f06). Fetch and rebase onto origin/main before
+pushing any work branch; use reviewed PRs by default. This reconciliation is explicitly authorized by the user for a direct main push. The current rebase includes
+B's application changes through 7c26bbf and preserves its HTTP client/SDK entry
+separation and Node 24.18.0 / pnpm 11.18.0 toolchain. After reconciliation, frozen installation and the full pnpm check pass on
+Node 24.18.0 / pnpm 11.18.0: 58 tests pass (22 app, 17 pricing, 16 contracts,
+three SDK/client), with one opt-in fork test skipped. The production Next.js
+build also passes. The local app remains in explicit fixture mode.
+
+## Solidity pricing milestone
+
+Pure selected-book pricing and a stateless quoter are implemented. All 10,000
+seeded TS/Solidity preview comparisons pass exactly, including next books,
+rounded payments and scenario payouts. Thirteen additional unit/fuzz tests cover
+bounds, invalid inputs, Void, no-ops, dust and numerical domains. Quoter runtime:
+10,207 bytes. Pure call gas: 159,639 / 557,395 / 2,448,706 for one/two/three legs;
+this excludes engine state writes and settlement. See protocol/SOLIDITY_PRICING.md
+and protocol/SOLIDITY_PRICING_VALIDATION.json.
+
+The full pnpm check passes on the pinned toolchain: 171 tests passed (129
+Foundry, 22 app, 17 TS pricing, three SDK/client); one optional fork skipped.
+Production Next build, compatibility checks, types and formatting pass. No public
+transaction was sent. The app remains in fixture mode; stateful engine and
+custom SwapVM execution remain the next integration gates.
+
+## Main reconciliation validation — 6 November 2026
+
+Pulled upstream through 966b7ef and preserved both engineers' histories. The only merge conflict was this status document; both updates are retained. Frozen installation and full pnpm check passed with Node 24.18.0, pnpm 11.18.0 and Foundry 1.9.0: 221 tests passed (32 app/helpers, 17 TS pricing, 163 Solidity, nine SDK/client), with three explicitly network-dependent contract tests skipped. Compatibility/source pins, types, Foundry formatting, Solidity compilation, generated ABI checks and production web/package builds passed. Secrets and local SQLite state remain ignored; only public ENS evidence is included. The app remains in fixture mode until the real engine client is connected.

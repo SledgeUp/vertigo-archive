@@ -10,8 +10,9 @@ Supported initial selections: one to three distinct open events in one engine.
 Trades update subsets by size then mask. Charge each own-block update after lower
 updates, issue only purchased deltas, and store them per position. Price ripple
 never changes old holdings. Internal values use WAD; six-decimal payment rounds
-up and final payout rounds down. Correct target feasibility/no-change behavior
-before committing to budget inversion. Review difference bounds versus gauge shifts.
+up and final payout rounds down. Target feasibility and no-change behavior are implemented in the TypeScript model;
+see PRICING.md. Budget inversion uses a bounded grid because a monotonicity
+counterexample rules out general binary search. Solidity parity remains pending. Review difference bounds versus gauge shifts.
 
 Payment, state changes, allowance consumption, reserve updates and position creation
 must be atomic. Registered adapters must prove wallet authorization. Enforce exact
@@ -29,3 +30,21 @@ call order, exact storage/math limits, fee accounting/buffer, signed request/dom
 ENS payload/report encodings and bounded lifecycle APIs. Record each decision and
 its validation in this document as work lands. Admin powers must never override
 final results, spend protected liabilities or bypass identity checks.
+
+## Decision: position token as SwapVM output (2026-11-05)
+
+Stock SwapVM v1.0.2 requires `amountOut > 0` and settles output with
+`IERC20(tokenOut).safeTransferFrom(maker, to, amountOut)` through Aqua `pull`.
+Each position is an ERC-721 (`VertigoPositions`) holding its full record onchain;
+the trade is exact-out with `amountOut` equal to the position ID, so the ERC-20
+call moves exactly that token (shared `transferFrom` selector; Aqua's SafeERC20
+accepts empty return data from a contract). The engine is maker and Extruction
+target, so the unmodified router is used. Claims follow token ownership.
+See `packages/contracts/src/engine/README.md` and `LopmmEngine.t.sol`.
+
+## Pricing package handoff
+
+See [PRICING.md](PRICING.md) for the implemented fixed-point model, target policy,
+rounding, numeric limits and discrete budget search. The source plan's monotonic
+cost assertion is disproven for the adopted current-book proportional target
+path. Do not freeze an API/ABI that assumes bisection or silently clamped pStar.

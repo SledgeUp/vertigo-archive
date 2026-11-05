@@ -24,6 +24,25 @@ Not yet working:
 
 Fixtures use fresh uniform-book examples generated from the supplied section 23 reference. They do not run persistent LOPMM pricing, infer correlations, or validate the source clamp. Every demo action is labeled and has no transaction hash. The graph's links are illustrative.
 
+## Pricing core on this branch
+
+Engineer A's adapter-independent TypeScript WAD model is implemented in
+packages/lopmm-core. V1–V3, feasible targets, true no-change previews, all scenario
+payouts, Void and bounded grid budget search are tested. A 70-digit independent
+Decimal reference agrees across 10,000 seeded trades, including rounded payments
+and payouts. The Solidity port adds 10,000 exact TS/Solidity comparisons; see
+[Solidity pricing](docs/protocol/SOLIDITY_PRICING.md). A deployed LOPMM engine
+is still pending.
+
+The app still uses its visibly labeled reference-fixture provider. Do not silently
+replace its quotes without reviewing the provider/contract boundary. Cost is not
+generally monotonic under the adopted current-book proportional target path, so
+the new budget helper searches documented discrete candidates rather than binary
+search. See [pricing policy](docs/protocol/PRICING.md) and
+[validation](docs/protocol/PRICING_VALIDATION.json).
+
+The pricing reference tests require Python >=3.11 (standard library only).
+
 ## Run locally
 
 Requirements: Node 24 or later and pnpm 11.18.0. Node's built-in SQLite is used; it is currently an experimental Node API.

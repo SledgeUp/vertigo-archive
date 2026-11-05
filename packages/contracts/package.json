@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "forge build",
-    "test": "forge test"
+    "test": "pnpm --filter @vertigo/protocol-client fixtures:lopmm && forge test"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.4.0"

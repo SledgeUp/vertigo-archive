@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./aqua": "./src/aqua.ts"
+    "./aqua": "./src/aqua.ts",
+    "./engine": "./src/engine.ts"
   },
   "dependencies": {
     "@vertigo/interfaces": "workspace:*",
@@ -16,7 +17,9 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.build.json",
-    "test": "pnpm build && node --test test/*.test.mjs",
-    "fixtures:write": "node test/sdk-fixture.mjs --write"
+    "test": "pnpm build && node scripts/write-abis.mjs --check && node --test test/*.test.mjs",
+    "fixtures:write": "node test/sdk-fixture.mjs --write",
+    "fixtures:lopmm": "pnpm --filter @vertigo/lopmm-core build && node test/generate-lopmm-parity.mjs",
+    "abi:write": "node scripts/write-abis.mjs --write"
   }
 }
