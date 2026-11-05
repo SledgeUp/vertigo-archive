@@ -1,6 +1,6 @@
 # Vertigo implementation status
 
-## Current state — 6 November 2026 (Engineer A summary; sections below are history)
+## Current state — 6 November 2026 (reconciled)
 
 Live on Sepolia (all contracts source-verified; addresses, receipts and upgrades in
 `deployments/11155111.json`):
@@ -9,7 +9,7 @@ Live on Sepolia (all contracts source-verified; addresses, receipts and upgrades
   `mumbai` squad), stock SwapVM v1.0.2 router bound to the official Aqua registry, onchain
   `VertigoPositions` tokens, shared `CapacityGate` (signer = B's API signer since block 12,071,972).
   First app UI purchase recorded (tx `0x40ab…ec00`); Mumbai squad event #0 resolved Yes
-  (tx `0xe183…4fe9`); position #1 there is claimable for 0.40.
+  (tx `0xe183…4fe9`); position #1 was claimed for 0.40 (tx `0x1c35…ac70`). Amount-based UI purchase of position #2 is confirmed (tx `0xcd1b…09e7`), paying 4.99104 from a 5-token budget.
 - **Amount-based quotes**: `quoteByAmount` + `buildAmountTrade` (contract-identical math, engine
   cross-check, router hard cap at the typed amount), `readPositionsOf`, `readSquadMeta`,
   `readActivity`/`summarizeActivity` in `@vertigo/protocol-client/engine`.
@@ -28,7 +28,8 @@ relies on the gate's World-backed wallet binding (staging World only). Upgrade r
 gate, factory, registry, vote resolver) and engine god mode belong to the deployer key; move them
 to a multisig/timelock before any non-demo use.
 
-Latest reconciliation: 6 November 2026, upstream through 966b7ef plus the World/ENS/wallet updates. Earlier milestone notes below are historical. Current upstream implements pure TS/Solidity pricing, the shared CapacityGate, stateful LopmmEngine, VertigoPositions and a typed engine client with generated ABIs. The app still uses fixtures; live client integration and public engine deployment remain pending. ENS parent registration/first metadata write and a staging-era World proof binding have now been observed. No production World proof is claimed.
+
+Current state — 6 November 2026: upstream through 2001342 reconciled with the amount-trading integration described below. Live Sepolia trading, World staging verification, controlled ENS records and wallet transactions are implemented. The first target-based UI purchase is confirmed. Amount-based quoting and the public UI purchase of Mumbai position #2 are verified. The earlier position #1 was claimed for 0.4 test tokens; position #2 awaits resolution. Earlier milestone notes below are historical; no production World proof is claimed.
 
 Updated 5 November 2026. Reconciles application commits ee491c2/0cdadd1 with Engineer A's main commits through 115be04. Shared application schema: 0.1.0; contract ABI/signing remains draft and needs joint review.
 
@@ -156,3 +157,29 @@ Verification: full pnpm check passed with 261 tests (46 app/helper, 188 contract
 User completed the live UI flow. Transaction 0x40abcf2c6700f11733fec17f6228437135d30f09a4b45bda2d0663c60decec00 succeeded at Sepolia block 12072072 through the deployed router. Mumbai position #1 is held by 0x034501cA001DcD286D9705AdaFbA21416c7734A0. Premium 0.200201 plus fee 0.000601 = 0.200802 test tokens. Its purchased payout table is stored onchain; event 0 Yes pays 0.4 after final token rounding, No pays zero. The API matched the transaction to the authenticated wallet's prepared quote and persisted the receipt; direct chain ownership/payout reads independently confirmed it. Public evidence: docs/live/first-ui-purchase-sepolia.json. No position was claimed; the selected event is unresolved, so claims remain disabled until the event resolver acts. Position discovery is currently bounded direct scans, not a durable log indexer.
 
 Final full workspace validation after receipt-recovery and guard improvements: 262 tests passed (47 app/helpers, 188 contract, 17 TS pricing, ten client), four optional network/fork checks skipped. Both web and admin builds, ABI sync, workspace types, contract formatting/compilation and compatibility checks passed.
+
+
+## Amount-based app integration — 6 November 2026
+
+Pulled Engineer A's PR #9 (main 70d6bbf). The live app now takes an amount instead of a requested probability. POST /api/live/quote accepts {engineId, legs, budget}; budget is an exact positive decimal string with at most six decimal places. It obtains humanId from the authenticated wallet's fresh World binding, calls quoteByAmount with that identity, reports AMOUNT_TOO_SMALL / NO_FEASIBLE_TARGET / ALLOWANCE_EXHAUSTED, builds exact approval and amount-capped trade calls, and simulates the actual router before saving a quote. Wallet ownership, expiry, exact state, expected NFT ID, payment cap and receipt-matching checks remain enforced. Quotes show fees, actual spend, unused-amount warnings and every outcome payout.
+
+Positions now use readPositionsOf from deployedAtBlock, confirm current NFT ownership and display open/claimable/claimed/lost with the exact token payout. The API pages the resulting holdings in groups of 25. Registry descriptions, member counts and active shared slips are connected. A real public-RPC check exposed one-block head differences between servers; the ownership reader now uses the serving node's latest block for its final log chunk, covered by a regression test. A durable indexer/reorg recovery remains future work.
+
+Validation: frozen install and full workspace check passed with 283 tests and four optional network/fork skips. After the RPC timing correction, all 20 client tests and API/web type checks passed (284 total tests across the validated suites). Both production app builds, contract compilation/formatting, ABI and compatibility checks passed. Browser review confirmed the amount-only form and real registry/event reads. An existing fresh staging proof produced a live 5-token quote costing 4.99104, with payout rows 0 / 9.716298; the deployed router accepted its voucher via read-only simulation. Public evidence is in docs/live/amount-quote-sepolia.json. No public amount trade or claim was broadcast by the agent.
+
+The existing user's Mumbai position #1 is now claimable for exactly 400000 raw collateral units (0.4 test tokens), independently confirmed by the new ownership/status reader after event 0 was resolved. A read-only claim simulation from that wallet also passed. The user can refresh owned positions and claim with the owning wallet. A second amount-based purchase should use an open event, such as event 1, then coordinate its real outcome with Engineer A before claiming. No credentials, names or deployments were recreated.
+
+
+## Public amount purchase and first claim verified — 6 November 2026
+
+The user completed both wallet actions. Independently checked on Etherscan and through Sepolia RPC:
+
+- Amount-based purchase 0xcd1b93e5912d2709eec2f1dfe742ad68ab011e9ba133414974a4ea06711c09e7 succeeded in block 12072336. Mumbai NFT #2 is held by 0x034501cA001DcD286D9705AdaFbA21416c7734A0. Budget 5, premium 4.976111, fee 0.014929, total 4.99104 test tokens; 0.00896 of the budget remained unspent. Receipt calldata exactly matches the saved wallet-scoped quote; onchain payouts match every quoted row: No=0, Yes=9.716298 (net -4.99104 / +4.725258). The collateral transfer and TradeExecuted event were verified.
+- Earlier position #1 claim 0x1c3516359d57f459ec9d0711561fcd263ceacf0f82ecf5a4b590656ef200ac70 succeeded in block 12072328 and paid exactly 0.4 test tokens to that wallet. Verified Claimed event, ERC-20 transfer and claimedUsdc=400000 on the position.
+
+Public evidence: docs/live/first-amount-ui-purchase-sepolia.json. World verification remains staging. New position #2 selects event 1 Yes and is still open/unresolved; Engineer A must apply the event's actual criteria through the existing admin/resolver flow before a claim for #2 can be tested. The agent sent no transaction. Source changes and public evidence are included in this reconciliation.
+
+
+## Main reconciliation validation — amount trading and squad voting
+
+Reconciled the amount-based API/UI and verified purchase/claim evidence with upstream main 2001342 (PR #10 squad voting, activity readers and admin controls). Both engineers’ changes are preserved; the only conflicts were documentation, resolved to retain both sections and the confirmed claim status. Full pnpm check passed on Node 24.18.0, pnpm 11.18.0 and Foundry 1.9.0: 296 tests passed (59 app/helpers, 197 contracts, 17 pricing, 23 client), with four optional network/fork tests skipped. Both app production builds, workspace types, ABI sync, contract compilation/formatting and compatibility checks passed. No secrets or local database files are included.

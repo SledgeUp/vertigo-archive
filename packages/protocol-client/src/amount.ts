@@ -329,7 +329,9 @@ export async function readPositionsOf(
   const chunk = options.chunk ?? 40_000n;
   const candidates = new Set<bigint>();
   for (let start = options.fromBlock; start <= latest; start += chunk) {
-    const toBlock = start + chunk - 1n > latest ? latest : start + chunk - 1n;
+    // Public RPC nodes can disagree on the head by one block. Let the serving node
+    // choose its own head for the final chunk; ownerOf still verifies current holdings.
+    const toBlock = start + chunk - 1n >= latest ? 'latest' as const : start + chunk - 1n;
     const [incoming, outgoing] = await Promise.all([
       client.getLogs({ address: positions, event: transferEvent, args: { to: owner }, fromBlock: start, toBlock }),
       client.getLogs({ address: positions, event: transferEvent, args: { from: owner }, fromBlock: start, toBlock }),

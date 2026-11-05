@@ -87,3 +87,10 @@ propose, challenge, vote, finalize}` for the member's wallet. Electors are squad
 wallet the gate has bound to a verified human (they traded once with a voucher). Feeds:
 `readActivity(client, engine, { fromBlock })` returns ordered trades, claims and resolutions;
 `summarizeActivity` gives volume, fees and a per-wallet leaderboard.
+
+
+## Live HTTP amount flow (B, 6 November 2026)
+
+POST /api/live/quote requires the wallet session and {engineId: "mumbai" | "public", legs, budget: "5"}. It rejects nonpositive amounts, scientific notation and more than six decimal places rather than silently rounding. The server obtains humanId from a fresh verified binding; callers do not supply an identity. The result retains schema 0.1.0 quote fields plus the wallet-bound owner, snapshot, expected positionId, raw totalPaymentUsdc, allowance, approve, transaction and matching router quote call. Persisted quote IDs are random and wallet-scoped. Typed amount failures return their codes with HTTP 409.
+
+GET /api/live/positions requires a session and accepts engine and a one-based cursor into current holdings. It returns up to 25 positions and nextCursor, with status and payoutUsdc (null until resolved, otherwise an exact raw six-decimal amount). The reader checks ownership against transfer-log candidates from the deployment block. Claimable rows include a wallet transaction; open/claimed/lost rows have no claim transaction. Registry metadata on /api/live/market includes members, eventText and active parlays. Frozen criteria hashes remain authoritative; registry text does not resolve an event.

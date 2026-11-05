@@ -1,0 +1,46 @@
+{
+  "mode": "live",
+  "proofEnvironment": "staging",
+  "wallet": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+  "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "quoteId": "50ff3e60-918d-400a-af27-ef0abea709a4",
+  "budget": "5",
+  "total": "4.99104",
+  "warnings": [
+    "Uses 4.99104 of the amount; the rest stays in your wallet.",
+    "Partial matches can pay; see every scenario row."
+  ],
+  "rows": [
+    {
+      "scenario": "N",
+      "payout": "0",
+      "net": "-4.99104"
+    },
+    {
+      "scenario": "Y",
+      "payout": "9.716298",
+      "net": "4.725258"
+    }
+  ],
+  "routerStaticCheck": "passed",
+  "publicTransactionSent": false,
+  "observedAtUtc": "2026-11-05T22:03:19.190472+00:00",
+  "upstreamCommit": "70d6bbf",
+  "localIntegrationApplied": true,
+  "legs": [
+    {
+      "eventId": 1,
+      "yes": true
+    }
+  ],
+  "note": "Read-only live quote with existing World staging verification; no public amount-based trade or claim.",
+  "existingPositionCheck": {
+    "wallet": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+    "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+    "positionId": "1",
+    "status": "claimable",
+    "payoutUsdc": "400000",
+    "publicClaimSent": false,
+    "claimSimulation": "passed"
+  }
+}

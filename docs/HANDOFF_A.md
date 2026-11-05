@@ -1,5 +1,7 @@
 # Engineer A handoff
 
+Current handoff — 6 November 2026: PR #9 is integrated locally with the app/API. Use the latest sections below; early scaffold notes are historical. Existing capacity signer, ENS records and deployments are preserved.
+
 The reconciled workspace combines A's protocol/math/CRE/bot scaffolds with B's runnable application, shared proposed types, fixture flow and integration boundaries. Both histories are preserved. A's Aqua/SwapVM smoke implementation is also preserved; the production LOPMM engine is the next step.
 
 ## Start here
@@ -47,3 +49,21 @@ and integrated. No deployed engine ABI or live quote endpoint is supplied yet.
 ## Live user flow update — 6 November 2026
 
 B now imports @vertigo/protocol-client/engine and its SDK-compatible createEngineReadClient RPC factory. Backend quotes select only manifest-listed Mumbai/public engines and verify signer/pool/gate/router/collateral/positions/ENS bindings. A fresh World proof is required for pool-specific vouchers. The user completed Mumbai UI purchase 0x40abcf2c6700f11733fec17f6228437135d30f09a4b45bda2d0663c60decec00, position #1 owned by 0x034501cA001DcD286D9705AdaFbA21416c7734A0. Claim UI is wired and disabled until onchain resolution. Please preserve the existing API signer and ENS records. Remaining integration work includes resolver-driven settlement evidence and a durable chain indexer; current ownership scans are paginated direct RPC reads.
+
+
+## Amount-based app handoff — 6 November 2026
+
+B now calls quoteByAmount with the authenticated member's humanId and exact six-decimal budget. The API issues the existing wallet-bound voucher, uses buildAmountTrade and validates the matching router quote before persistence. The frontend takes only an amount, displays actual spend/fees/warnings/all payout rows, and sends approve then trade through the selected wallet. Typed amount/allowance failures are handled. Current ownership/status/exact payout uses readPositionsOf from manifest.deployedAtBlock; registry member counts, event text and active shared slips use readSquadMeta.
+
+Read-only Sepolia proof: typing 5 on open Mumbai event 1 Yes produced total 4.99104, payouts No=0 / Yes=9.716298. Existing staging identity and API voucher passed the deployed router. See docs/live/amount-quote-sepolia.json. This is a simulation; no public amount-based trade has been claimed. Existing Mumbai position #1 is now claimable for 0.4 test tokens; a read-only claim simulation passed. User wallet signatures remain required for both purchases and claims.
+
+Small SDK fix included: public RPC nodes differed by one head block, causing readPositionsOf to fail eth_getLogs. Its final log chunk now uses toBlock='latest'; earlier chunks keep explicit bounds and ownerOf still checks holdings. A regression test covers the head mismatch. Full workspace validation passed, followed by the updated client tests and app/API types (284 tests across the validated suites; four optional skips). No new signer or namespace setup is needed.
+
+
+## Confirmed public amount purchase and settlement handoff — 6 November 2026
+
+First amount-based UI purchase is verified on Etherscan and directly on Sepolia: 0xcd1b93e5912d2709eec2f1dfe742ad68ab011e9ba133414974a4ea06711c09e7, block 12072336. Mumbai position #2, owner 0x034501cA001DcD286D9705AdaFbA21416c7734A0, event 1 Yes, typed amount 5, total paid 4.99104 including 0.014929 fee. Exact saved-quote calldata and onchain payout rows match (No 0 / Yes 9.716298). API confirmed-trade persistence is present.
+
+The user also successfully claimed earlier position #1: 0x1c3516359d57f459ec9d0711561fcd263ceacf0f82ecf5a4b590656ef200ac70, block 12072328, exactly 0.4 test tokens transferred to the holder. Claim event, token transfer and position claimed state independently verified. Evidence: docs/live/first-amount-ui-purchase-sepolia.json.
+
+Next joint step: event 1 is still unresolved. Use its real frozen criteria through the existing admin/resolver flow, then the holder can claim #2 if payable and we can verify that settlement. Preserve the current namespace, signer and deployed proxies. No setup needs repeating. App integration and public evidence are included in this reconciliation.

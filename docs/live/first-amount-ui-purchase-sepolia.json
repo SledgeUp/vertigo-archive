@@ -1,0 +1,81 @@
+{
+  "verifiedAtUtc": "2026-11-05T22:11:50.497Z",
+  "chainId": 11155111,
+  "wallet": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+  "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "positionsContract": "0x824DB28622219c5eC8537fDd71993833590408d3",
+  "proofEnvironment": "staging",
+  "purchase": {
+    "hash": "0xcd1b93e5912d2709eec2f1dfe742ad68ab011e9ba133414974a4ea06711c09e7",
+    "status": "success",
+    "block": "12072336",
+    "blockHash": "0xd5415bb9356e140884bfe3d427cb2757095ac92125a17a9ec4628d191a8a4597",
+    "confirmations": "19",
+    "explorer": "https://sepolia.etherscan.io/tx/0xcd1b93e5912d2709eec2f1dfe742ad68ab011e9ba133414974a4ea06711c09e7",
+    "from": "0x034501ca001dcd286d9705adafba21416c7734a0",
+    "to": "0xf24f3ddf08e8b7ae13cc58f1210065eca95179b0",
+    "quoteId": "0164c524-e0e1-4854-afce-e59fc1911595",
+    "quoteAndReceiptCalldataMatch": true,
+    "budget": "5",
+    "total": "4.99104",
+    "premium": "4.976111",
+    "fee": "0.014929",
+    "unusedAmount": "0.00896",
+    "position": {
+      "positionId": "2",
+      "owner": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+      "eventIds": [
+        1
+      ],
+      "mask": 2,
+      "side": 1,
+      "claimed": false,
+      "stateVersion": "1",
+      "createdAt": "1793916492",
+      "premiumUsdc": "4976111",
+      "feeUsdc": "14929",
+      "maxPayoutUsdc": "9716299",
+      "claimedUsdc": "0",
+      "requestedWad": "524271653543307094",
+      "payoutsWad": [
+        "0",
+        "9716298218039859400"
+      ]
+    },
+    "payoutsMatchSavedQuote": true,
+    "rows": [
+      {
+        "scenario": "N",
+        "payout": "0",
+        "net": "-4.99104"
+      },
+      {
+        "scenario": "Y",
+        "payout": "9.716298",
+        "net": "4.725258"
+      }
+    ],
+    "eventStates": [
+      {
+        "eventId": 1,
+        "resolved": false,
+        "outcome": null,
+        "state": 0,
+        "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E"
+      }
+    ],
+    "collateralTransferVerified": true
+  },
+  "earlierClaim": {
+    "hash": "0x1c3516359d57f459ec9d0711561fcd263ceacf0f82ecf5a4b590656ef200ac70",
+    "status": "success",
+    "block": "12072328",
+    "positionId": "1",
+    "amount": "0.4",
+    "amountUsdc": "400000",
+    "recipient": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+    "explorer": "https://sepolia.etherscan.io/tx/0x1c3516359d57f459ec9d0711561fcd263ceacf0f82ecf5a4b590656ef200ac70",
+    "collateralTransferVerified": true
+  },
+  "note": "User-signed public amount-based purchase and earlier-position claim. New position #2 remains unresolved; no claim for #2 is asserted."
+}

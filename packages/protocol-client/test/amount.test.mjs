@@ -128,6 +128,19 @@ test('readMarket rebuilds the engine books exactly from selectedBooks order', as
   assert.equal(rebuilt.version, market.version);
 });
 
+test('ownership log scans tolerate RPC nodes with different head blocks', async () => {
+  const client = stubClient(tradedMarket());
+  const ranges = [];
+  client.getLogs = async ({ fromBlock, toBlock }) => {
+    ranges.push([fromBlock, toBlock]);
+    // eth_blockNumber served 100; the node answering getLogs is still at 99.
+    if (typeof toBlock === 'bigint' && toBlock > 99n) throw new Error('beyond current head');
+    return [];
+  };
+  assert.deepEqual(await readPositionsOf(client, ENGINE, POSITIONS, OWNER, { fromBlock: 10n, chunk: 40n }), []);
+  assert.deepEqual(ranges, [[10n, 49n], [10n, 49n], [50n, 89n], [50n, 89n], [90n, 'latest'], [90n, 'latest']]);
+});
+
 test('quoteByAmount buys the largest grid position the amount affords and matches the engine', async () => {
   const market = tradedMarket();
   const client = stubClient(market);

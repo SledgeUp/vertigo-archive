@@ -1,9 +1,8 @@
 import {
-  createPublicClient,
-  http,
   erc20Abi,
   parseAbi,
   formatUnits,
+  parseUnits,
   keccak256,
   stringToHex,
   namehash,
@@ -11,21 +10,22 @@ import {
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { sepolia } from "viem/chains";
 import { randomUUID } from "node:crypto";
 import {
   createEngineReadClient,
   readEngine,
   readQuote,
   readPosition,
-  prepareTrade,
-  buildApproveTransaction,
+  quoteByAmount,
+  buildAmountTrade,
+  buildQuoteCall,
+  encodeCapacityAuth,
+  readPositionsOf,
+  readSquadMeta,
   buildClaimTransaction,
   selectionFromLegs,
   lopmmEngineAbi,
-  vertigoPositionsAbi,
   capacityGateAbi,
-  scenarioLabel,
 } from "@vertigo/protocol-client/engine";
 import { VertigoError, type Engine, type Leg } from "@vertigo/interfaces";
 import { Store } from "./store";
@@ -44,6 +44,8 @@ export interface LiveManifest {
   aquaRegistry: string;
   squadName: string;
   squadEnsNode: string;
+  registry: string;
+  deployedAtBlock: number;
   [key: string]: unknown;
 }
 export const wire = (value: unknown): any =>
@@ -160,6 +162,11 @@ export class LiveService {
       abi: lopmmEngineAbi,
       functionName: "eventCount",
     });
+    const squad = await readSquadMeta(
+      this.client,
+      this.manifest.registry as Address,
+      engine,
+    );
     const known = [
       "ETH/USD higher at close than at open",
       "BTC/USD higher at close than at open",
@@ -186,6 +193,7 @@ export class LiveService {
           ...wire(info),
           id: eventId,
           state,
+          publishedText: squad.eventText[eventId] || null,
           question:
             known.find(
               (t) => keccak256(stringToHex(t)) === info.criteriaHash,
@@ -207,6 +215,7 @@ export class LiveService {
       ...snap,
       events: events.filter((e) => e.criteriaHash !== "0x" + "00".repeat(32)),
       balance,
+      squad,
       mode: "live",
       network: "Ethereum Sepolia",
       note: "Valueless test collateral. Outcomes are set by each event resolver; ENS text edits do not resolve events.",
@@ -223,67 +232,95 @@ export class LiveService {
     b: {
       engineId: string;
       legs: Leg[];
-      requestedWad: string;
-      maxPayment: string;
+      budget: string;
     },
   ) {
     if (
       !b ||
       !Array.isArray(b.legs) ||
-      typeof b.requestedWad !== "string" ||
-      !/^\d+$/.test(b.requestedWad) ||
-      typeof b.maxPayment !== "string" ||
-      !/^\d+$/.test(b.maxPayment) ||
-      BigInt(b.maxPayment) <= 0n
+      b.legs.some((leg) => !leg || typeof leg.yes !== "boolean") ||
+      typeof b.budget !== "string" ||
+      !/^\d{1,20}(\.\d{1,6})?$/.test(b.budget) ||
+      parseUnits(b.budget, 6) <= 0n
     )
       throw new VertigoError(
         "INVALID_QUOTE",
-        "Provide valid legs, target and maximum payment.",
+        "Enter a positive amount with at most six decimal places and choose one to three events.",
       );
     await this.ready(b.engineId);
-    const engine = this.engine(b.engineId),
-      selection = selectionFromLegs(b.legs),
-      target = BigInt(b.requestedWad),
-      max = BigInt(b.maxPayment);
-    const auth = await this.world.issueCapacity(s, engine);
+    const engine = this.engine(b.engineId);
+    try {
+      selectionFromLegs(b.legs);
+    } catch {
+      throw new VertigoError(
+        "INVALID_QUOTE",
+        "Choose one to three different events with Yes or No outcomes.",
+      );
+    }
+    const binding = this.world.verifiedBinding(s);
+    const amountUsdc = parseUnits(b.budget, 6);
     const deadline = BigInt(Math.floor(Date.now() / 1000) + 180);
-    const prepared = await prepareTrade(this.client, engine, {
+    const result = await quoteByAmount(this.client, engine, {
       legs: b.legs,
-      requestedWad: target,
-      authorization: { voucher: auth.voucher, signature: auth.signature },
+      amountUsdc,
+      humanId: binding.humanId,
       deadline,
     });
-    if (prepared.preview.totalPaymentUsdc > max)
+    if (!result.ok) throw new VertigoError(result.reason, result.message, 409);
+    if (
+      result.totalPaymentUsdc <= 0n ||
+      result.totalPaymentUsdc > amountUsdc ||
+      result.maxPaymentUsdc !== amountUsdc
+    )
       throw new VertigoError(
         "BUDGET_EXCEEDED",
         "The quote exceeds your maximum payment.",
       );
+    const auth = await this.world.issueCapacity(s, engine);
+    const authorization = { voucher: auth.voucher, signature: auth.signature };
+    const { approve, trade } = buildAmountTrade(result, authorization);
+    const quoteCall = buildQuoteCall({
+      router: result.snapshot.router,
+      encodedOrder: result.snapshot.encodedOrder,
+      collateral: result.snapshot.collateral,
+      positions: result.snapshot.positions,
+      positionId: result.positionId,
+      maxPaymentUsdc: amountUsdc,
+      deadline,
+      mask: result.selection.mask,
+      side: result.selection.side,
+      stateVersion: result.stateVersion,
+      requestedWad: result.requestedWad,
+      auth: encodeCapacityAuth(authorization),
+    });
     // The actual router validates the signature, cumulative capacity, open events,
     // reserves and exact state version without sending a transaction.
     await this.client.call({
       account: s.wallet,
-      to: prepared.quote.to,
-      data: prepared.quote.data,
+      to: quoteCall.to,
+      data: quoteCall.data,
     });
     const quote = wire({
+      ...result.quote,
       id: randomUUID(),
       owner: s.wallet,
       engineId: b.engineId,
       engine,
       expiresAt: Number(deadline),
-      ...prepared,
-      rows: prepared.preview.payoutsUsdc.map((p, i) => ({
-        scenario: scenarioLabel(i, b.legs.length),
-        payout: formatUnits(p, 6),
-        net: formatUnits(prepared.preview.netUsdc[i]!, 6),
+      snapshot: result.snapshot,
+      selection: result.selection,
+      positionId: result.positionId,
+      totalPaymentUsdc: result.totalPaymentUsdc,
+      allowance: result.allowance,
+      transaction: trade,
+      quote: quoteCall,
+      rows: result.quote.payoutTable.map((row) => ({
+        scenario: row.label,
+        payout: row.payout,
+        net: row.net,
       })),
-      total: formatUnits(prepared.preview.totalPaymentUsdc, 6),
       authorizationEnvironment: auth.environment,
-      approve: buildApproveTransaction(
-        prepared.snapshot.collateral,
-        prepared.snapshot.router,
-        prepared.preview.totalPaymentUsdc,
-      ),
+      approve,
     });
     this.store.set("live-quote", quote.id, quote);
     return quote;
@@ -331,40 +368,27 @@ export class LiveService {
   }
   async positions(id: string, wallet: Address, cursor = 1) {
     const snap = await this.ready(id);
-    const next = await this.client.readContract({
-      address: snap.positions,
-      abi: vertigoPositionsAbi,
-      functionName: "nextId",
-    });
-    const end = Math.min(Number(next), cursor + 25);
-    const entries = await Promise.all(
-      Array.from({ length: Math.max(0, end - cursor) }, async (_, i) =>
-        readPosition(this.client, snap.positions, BigInt(cursor + i)),
-      ),
+    const entries = await readPositionsOf(
+      this.client,
+      this.engine(id),
+      snap.positions,
+      wallet,
+      { fromBlock: BigInt(this.manifest.deployedAtBlock) },
     );
+    // Cursor is an offset within this wallet's current holdings, not every token in the pool.
+    const start = cursor - 1;
+    const page = entries.slice(start, start + 25);
     return wire({
-      positions: await Promise.all(
-        entries
-          .filter((p) => eq(p.owner, wallet))
-          .map(async (p) => {
-            const states = await Promise.all(
-              p.eventIds.map((eventId) =>
-                this.client.readContract({
-                  address: snap.engine,
-                  abi: lopmmEngineAbi,
-                  functionName: "eventInfo",
-                  args: [eventId],
-                }),
-              ),
-            );
-            return {
-              ...p,
-              canClaim: !p.claimed && states.every(([info]) => info.resolved),
-              claim: buildClaimTransaction(this.engine(id), p.positionId),
-            };
-          }),
-      ),
-      nextCursor: end < Number(next) ? end : null,
+      positions: page.map((p) => ({
+        ...p,
+        canClaim: p.status === "claimable",
+        claim:
+          p.status === "claimable"
+            ? buildClaimTransaction(this.engine(id), p.positionId)
+            : null,
+      })),
+      nextCursor:
+        start + page.length < entries.length ? cursor + page.length : null,
     });
   }
   async mint(wallet: Address) {

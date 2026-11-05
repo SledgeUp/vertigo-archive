@@ -214,7 +214,8 @@ export class WorldService {
       };
     return this.issueCapacity(session, c.engine);
   }
-  async issueCapacity(session: Session, engine: Address) {
+  // Server-only identity lookup; keep the same proof freshness rules for quotes and vouchers.
+  verifiedBinding(session: Session) {
     const c = this.config;
     const binding = this.store.get<{
       humanId: Address;
@@ -236,6 +237,11 @@ export class WorldService {
         "Verify with World ID again to authorize live trading.",
         403,
       );
+    return binding;
+  }
+  async issueCapacity(session: Session, engine: Address) {
+    const c = this.config;
+    const binding = this.verifiedBinding(session);
     if (!c.capacityKey || !c.gate || !isAddress(c.gate) || !isAddress(engine))
       throw new VertigoError(
         "INVALID_CONFIG",

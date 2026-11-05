@@ -14,13 +14,21 @@ const mocks = vi.hoisted(() => ({
     getEnsText: vi.fn(),
   },
   readEngine: vi.fn(),
-  prepareTrade: vi.fn(),
+  quoteByAmount: vi.fn(),
+  buildAmountTrade: vi.fn(),
+  buildQuoteCall: vi.fn(),
+  readPositionsOf: vi.fn(),
+  readSquadMeta: vi.fn(),
 }));
 vi.mock("@vertigo/protocol-client/engine", async (original) => ({
   ...(await original<typeof import("@vertigo/protocol-client/engine")>()),
   createEngineReadClient: () => mocks.client,
   readEngine: mocks.readEngine,
-  prepareTrade: mocks.prepareTrade,
+  quoteByAmount: mocks.quoteByAmount,
+  buildAmountTrade: mocks.buildAmountTrade,
+  buildQuoteCall: mocks.buildQuoteCall,
+  readPositionsOf: mocks.readPositionsOf,
+  readSquadMeta: mocks.readSquadMeta,
 }));
 const a = "0x0000000000000000000000000000000000000001",
   b = "0x0000000000000000000000000000000000000002",
@@ -45,6 +53,8 @@ function setup() {
   };
   const world = new WorldService(store, config);
   const manifest = {
+    registry: a,
+    deployedAtBlock: 1,
     chainId: 11155111,
     engine: a,
     squadEngine: b,
@@ -106,12 +116,11 @@ it("requires a real World binding before preparing a wallet transaction", async 
       {
         engineId: "public",
         legs: [{ eventId: 0, yes: true }],
-        requestedWad: "501000000000000000",
-        maxPayment: "2000000",
+        budget: "2",
       },
     ),
   ).rejects.toThrow(/World ID again/);
-  expect(mocks.prepareTrade).not.toHaveBeenCalled();
+  expect(mocks.quoteByAmount).not.toHaveBeenCalled();
 });
 it("rejects cross-wallet quote access but retains successful receipt lookup after quote expiry", () => {
   const { live, store } = setup();
@@ -134,8 +143,10 @@ it("enforces the displayed payment cap before persisting a live quote", async ()
     action: "test",
     verifiedAt: Math.floor(Date.now() / 1000),
   });
-  mocks.prepareTrade.mockResolvedValue({
-    preview: { totalPaymentUsdc: 3000000n },
+  mocks.quoteByAmount.mockResolvedValue({
+    ok: true,
+    totalPaymentUsdc: 3000000n,
+    maxPaymentUsdc: 2000000n,
   });
   await expect(
     live.quote(
@@ -143,8 +154,7 @@ it("enforces the displayed payment cap before persisting a live quote", async ()
       {
         engineId: "public",
         legs: [{ eventId: 0, yes: true }],
-        requestedWad: "501000000000000000",
-        maxPayment: "2000000",
+        budget: "2",
       },
     ),
   ).rejects.toThrow(/maximum payment/);
@@ -176,4 +186,164 @@ it("does not persist a purchase when a receipt targets different calldata", asyn
     ),
   ).rejects.toThrow(/does not match/);
   expect(store.list("live-trade")).toHaveLength(0);
+});
+
+function bind(store: Store) {
+  store.set("wallet", a, {
+    humanId: "0x" + "01".repeat(32),
+    environment: "staging",
+    rpId: "rp_test",
+    action: "test",
+    verifiedAt: Math.floor(Date.now() / 1000),
+  });
+}
+const session = { id: "s", wallet: a, expiresAt: 9999999999 } as const;
+const request = {
+  engineId: "public",
+  legs: [{ eventId: 0, yes: true }],
+  budget: "5",
+};
+it("quotes the typed amount for the verified human and preserves router/receipt bindings", async () => {
+  const { live, store } = setup();
+  bind(store);
+  const snapshot = {
+    engine: a,
+    gate: a,
+    router: a,
+    collateral: a,
+    positions: a,
+    encodedOrder: "0x",
+    stateVersion: 7n,
+  };
+  mocks.quoteByAmount.mockResolvedValue({
+    ok: true,
+    snapshot,
+    selection: { mask: 1, side: 1, eventIds: [0] },
+    positionId: 2n,
+    stateVersion: 7n,
+    requestedWad: 600000000000000000n,
+    totalPaymentUsdc: 4990000n,
+    maxPaymentUsdc: 5000000n,
+    allowance: { remainingUsdc: 10000000n },
+    quote: {
+      schemaVersion: "0.1.0",
+      mode: "live",
+      total: "4.99",
+      budget: "5",
+      premium: "4.975",
+      fee: "0.015",
+      warnings: ["unused amount stays"],
+      payoutTable: [{ pattern: 1, label: "Y", payout: "7", net: "2.01" }],
+    },
+  });
+  mocks.buildAmountTrade.mockReturnValue({
+    approve: { to: a, data: "0xaaaa", value: 0n },
+    trade: { to: b, data: "0xbbbb", value: 0n },
+  });
+  mocks.buildQuoteCall.mockReturnValue({ to: b, data: "0xcccc" });
+  const q = await live.quote(session, request);
+  expect(mocks.quoteByAmount).toHaveBeenCalledWith(
+    mocks.client,
+    a,
+    expect.objectContaining({
+      amountUsdc: 5000000n,
+      humanId: "0x" + "01".repeat(32),
+    }),
+  );
+  const authorization = mocks.buildAmountTrade.mock.calls[0]![1];
+  expect(authorization.voucher.wallet).toBe(a);
+  expect(authorization.voucher.poolId).toBe(
+    keccak256(stringToHex(a.toLowerCase())),
+  );
+  expect(mocks.buildQuoteCall).toHaveBeenCalledWith(
+    expect.objectContaining({
+      maxPaymentUsdc: 5000000n,
+      stateVersion: 7n,
+      positionId: 2n,
+    }),
+  );
+  expect(mocks.client.call).toHaveBeenCalledWith({
+    account: a,
+    to: b,
+    data: "0xcccc",
+  });
+  expect(q).toMatchObject({
+    owner: a,
+    total: "4.99",
+    budget: "5",
+    totalPaymentUsdc: "4990000",
+    transaction: { to: b, data: "0xbbbb" },
+    rows: [{ scenario: "Y", payout: "7", net: "2.01" }],
+  });
+  expect(store.list("live-quote")).toHaveLength(1);
+  expect(q.humanId).toBeUndefined();
+});
+it.each(["AMOUNT_TOO_SMALL", "NO_FEASIBLE_TARGET", "ALLOWANCE_EXHAUSTED"])(
+  "returns %s without preparing or storing a trade",
+  async (reason) => {
+    const { live, store } = setup();
+    bind(store);
+    mocks.quoteByAmount.mockResolvedValue({
+      ok: false,
+      reason,
+      message: "Choose another amount",
+      allowance: null,
+    });
+    await expect(live.quote(session, request)).rejects.toMatchObject({
+      code: reason,
+    });
+    expect(mocks.buildAmountTrade).not.toHaveBeenCalled();
+    expect(store.list("live-quote")).toHaveLength(0);
+  },
+);
+it.each(["0", "-1", "1.0000001", "1e2", "", "NaN"])(
+  "rejects invalid amount %s without rounding",
+  async (budget) => {
+    const { live } = setup();
+    await expect(
+      live.quote(session, { ...request, budget }),
+    ).rejects.toMatchObject({ code: "INVALID_QUOTE" });
+    expect(mocks.quoteByAmount).not.toHaveBeenCalled();
+  },
+);
+it("does not persist a quote rejected by the live router", async () => {
+  const { live, store } = setup();
+  bind(store);
+  mocks.quoteByAmount.mockResolvedValue({
+    ok: true,
+    snapshot: { router: a, collateral: a, positions: a, encodedOrder: "0x" },
+    selection: { mask: 1, side: 1 },
+    positionId: 2n,
+    stateVersion: 7n,
+    requestedWad: 600000000000000000n,
+    totalPaymentUsdc: 4990000n,
+    maxPaymentUsdc: 5000000n,
+  });
+  mocks.buildAmountTrade.mockReturnValue({ approve: {}, trade: {} });
+  mocks.buildQuoteCall.mockReturnValue({ to: b, data: "0xcccc" });
+  mocks.client.call.mockRejectedValue(new Error("State changed"));
+  await expect(live.quote(session, request)).rejects.toThrow("State changed");
+  expect(store.list("live-quote")).toHaveLength(0);
+});
+it("reads current NFT holdings from the deployment block and only enables payable claims", async () => {
+  const { live } = setup();
+  mocks.readPositionsOf.mockResolvedValue([
+    { positionId: 1n, status: "open", payoutUsdc: null },
+    { positionId: 2n, status: "claimable", payoutUsdc: 123456n },
+    { positionId: 3n, status: "claimed", payoutUsdc: 123456n },
+    { positionId: 4n, status: "lost", payoutUsdc: 0n },
+  ]);
+  const result = await live.positions("public", b);
+  expect(mocks.readPositionsOf).toHaveBeenCalledWith(mocks.client, a, a, b, {
+    fromBlock: 1n,
+  });
+  expect(result.positions.map((p: any) => p.canClaim)).toEqual([
+    false,
+    true,
+    false,
+    false,
+  ]);
+  expect(result.positions[1].payoutUsdc).toBe("123456");
+  expect(result.positions[0].claim).toBeNull();
+  expect(result.nextCursor).toBeNull();
 });

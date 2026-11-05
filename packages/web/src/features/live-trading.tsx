@@ -4,7 +4,6 @@ import {
   createWalletClient,
   createPublicClient,
   custom,
-  parseUnits,
   formatUnits,
   erc20Abi,
   type Address,
@@ -30,7 +29,6 @@ export function LiveTrading({
   const [engine, setEngine] = useState("mumbai"),
     [market, setMarket] = useState<any>(null),
     [legs, setLegs] = useState<{ eventId: number; yes: boolean }[]>([]),
-    [target, setTarget] = useState("50.1"),
     [budget, setBudget] = useState("2"),
     [quote, setQuote] = useState<any>(null),
     [positions, setPositions] = useState<any[]>([]),
@@ -43,29 +41,6 @@ export function LiveTrading({
       quoteId: string;
       hash: Hex;
     } | null>(null);
-  useEffect(() => {
-    if (!legs.length) return;
-    let active = true;
-    void api
-      .request<any>("/api/live/selection", { engineId: engine, legs })
-      .then((result) => {
-        if (!active) return;
-        const min = BigInt(result.bounds.minimumPaidWad),
-          max = BigInt(result.bounds.maximumWad),
-          current = BigInt(result.bounds.currentWad);
-        let suggested = current + 1000000000000000n;
-        if (suggested < min) suggested = min;
-        if (suggested > max) suggested = max;
-        if (result.bounds.available)
-          setTarget((Number(suggested) / 1e16).toFixed(6));
-      })
-      .catch((e) => {
-        if (active) setError(e.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [legs, engine]);
   async function load() {
     setMarket(
       await api.request(
@@ -229,10 +204,56 @@ export function LiveTrading({
           >
             Get 20 test tokens
           </button>
+          {market.squad && (
+            <p>
+              {market.squad.members.length} squad members ·{" "}
+              {market.squad.parlays.length} shared slips
+            </p>
+          )}
+          {market.squad?.parlays.map((p: any) => (
+            <button
+              key={p.index}
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                const eventIds = Array.from(
+                  { length: 8 },
+                  (_, id) => id,
+                ).filter((id) => (p.mask & (1 << id)) !== 0);
+                if (
+                  !eventIds.length ||
+                  eventIds.length > 3 ||
+                  eventIds.some(
+                    (id: number) =>
+                      market.events.find((e: any) => e.id === id)?.state !== 0,
+                  )
+                ) {
+                  setError(
+                    "This shared slip includes unavailable events. Choose open events instead.",
+                  );
+                  return;
+                }
+                setQuote(null);
+                setLegs(
+                  eventIds.map((eventId: number, i: number) => ({
+                    eventId,
+                    yes: ((p.side >> (eventIds.length - 1 - i)) & 1) === 1,
+                  })),
+                );
+              }}
+            >
+              Use shared slip: {p.title}
+            </button>
+          ))}
           <div className="live-events">
             {market.events.map((e: any) => (
               <article key={e.id}>
-                <h3>{e.question}</h3>
+                <h3>{e.publishedText || e.question}</h3>
+                {e.publishedText && (
+                  <p className="fine">
+                    Published squad description. Frozen criteria: {e.question}
+                  </p>
+                )}
                 <p>
                   Yes: {(Number(e.probability) * 100).toFixed(2)}% ·{" "}
                   {e.resolved
@@ -268,24 +289,15 @@ export function LiveTrading({
         </>
       )}
       <p>
-        Select one to three events. Target is the probability of the selected
-        joint outcome; changing it determines cost and every scenario payout.
+        Select one to three events and enter an amount. Review what each outcome
+        pays before buying. The amount includes fees; any unused tokens stay in
+        your wallet.
       </p>
       <label>
-        Requested joint probability (%)
-        <input
-          value={target}
-          disabled={busy}
-          onChange={(e) => {
-            setTarget(e.target.value);
-            setQuote(null);
-          }}
-        />
-      </label>
-      <label>
-        Maximum payment (test tokens)
+        Amount to spend (test tokens)
         <input
           value={budget}
+          inputMode="decimal"
           disabled={busy}
           onChange={(e) => {
             setBudget(e.target.value);
@@ -303,8 +315,7 @@ export function LiveTrading({
               await api.request("/api/live/quote", {
                 engineId: engine,
                 legs,
-                requestedWad: parseUnits(target, 16).toString(),
-                maxPayment: parseUnits(budget, 6).toString(),
+                budget: budget.trim(),
               }),
             );
           })
@@ -315,6 +326,13 @@ export function LiveTrading({
       {quote && (
         <div>
           <h3>Total: {quote.total} test tokens</h3>
+          <p>
+            Amount entered: {quote.budget} · Price: {quote.premium} · Fee:{" "}
+            {quote.fee}
+          </p>
+          {quote.warnings?.map((warning: string) => (
+            <p key={warning}>{warning}</p>
+          ))}
           <p>
             Expires {new Date(quote.expiresAt * 1000).toLocaleTimeString()} ·
             World environment: {quote.authorizationEnvironment}
@@ -358,7 +376,7 @@ export function LiveTrading({
                   functionName: "allowance",
                   args: [wallet!, market.router],
                 });
-                if (allowance < BigInt(quote.preview.totalPaymentUsdc)) {
+                if (allowance < BigInt(quote.totalPaymentUsdc)) {
                   await send(quote.approve);
                 }
                 if (Date.now() / 1000 >= quote.expiresAt)
@@ -427,11 +445,15 @@ export function LiveTrading({
         <article key={p.positionId}>
           <h3>Position #{p.positionId}</h3>
           <p>
-            Owner: {p.owner} · {p.claimed ? "Claimed" : "Unclaimed"} · Payouts
-            (test tokens):{" "}
+            Owner: {p.owner} · Status: {p.status} · Payouts (test tokens):{" "}
             {p.payoutsWad
               .map((v: string) => formatUnits(BigInt(v), 18))
               .join(", ")}
+          </p>
+          <p>
+            {p.payoutUsdc === null
+              ? "Exact payout will be known when all selected events resolve."
+              : `${p.status === "claimed" ? "Paid" : "Final payout"}: ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens`}
           </p>
           <button
             className="secondary"
