@@ -31,6 +31,17 @@ ENS payload/report encodings and bounded lifecycle APIs. Record each decision an
 its validation in this document as work lands. Admin powers must never override
 final results, spend protected liabilities or bypass identity checks.
 
+## Decision: position token as SwapVM output (2026-11-05)
+
+Stock SwapVM v1.0.2 requires `amountOut > 0` and settles output with
+`IERC20(tokenOut).safeTransferFrom(maker, to, amountOut)` through Aqua `pull`.
+Each position is an ERC-721 (`VertigoPositions`) holding its full record onchain;
+the trade is exact-out with `amountOut` equal to the position ID, so the ERC-20
+call moves exactly that token (shared `transferFrom` selector; Aqua's SafeERC20
+accepts empty return data from a contract). The engine is maker and Extruction
+target, so the unmodified router is used. Claims follow token ownership.
+See `packages/contracts/src/engine/README.md` and `LopmmEngine.t.sol`.
+
 ## Pricing package handoff
 
 See [PRICING.md](PRICING.md) for the implemented fixed-point model, target policy,

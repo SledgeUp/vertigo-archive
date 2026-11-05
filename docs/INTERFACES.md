@@ -23,7 +23,7 @@ Current service poolId = keccak256(UTF-8 lowercase engine address). A must adopt
 
 The server HMACs normalized numeric nullifier + fixed RP/action with stable private salt. It persists one wallet per human and one human per wallet. Proof request nonce is bound to the authenticated wallet/session and consumed after successful upstream verification. Same-wallet verification does not imply allowance reset.
 
-A must implement persistent onchain per-human/per-engine spend and the separate global promotional counter. No deployment or actual onchain voucher acceptance has been verified. Key rotation/domain changes require an explicit migration, not hidden defaults.
+Engineer A adopted this domain, field order, poolId convention, epoch and tier 1 in packages/contracts/src/identity/CapacityGate.sol (2026-11-05), with persistent onchain per-pool and global promotional counters. The voucher is passed as taker instruction data `uint16 length | abi.encode(CapacityVoucher, signature)` after the order fields; see packages/contracts/src/engine/README.md. The voucher wallet must be the wallet calling the router. Verified in local and fork tests only; no deployment yet. Key rotation/domain changes require an explicit migration, not hidden defaults.
 
 ## ENS boundary
 
