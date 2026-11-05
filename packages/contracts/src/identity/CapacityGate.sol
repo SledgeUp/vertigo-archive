@@ -4,12 +4,16 @@ pragma solidity 0.8.30;
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol";
 
 /// @notice Shared per-human spending gate for every Vertigo engine.
 /// @dev The backend verifies World proofs and signs CapacityVoucher; this contract keeps the
 /// authoritative counters. A voucher grants capacity against persistent per-day counters and
 /// never resets consumed spend. Claims do not restore allowance.
-contract CapacityGate is EIP712 {
+/// Deployed behind an ERC1967 (UUPS) proxy; the owner authorizes upgrades. Storage is
+/// append-only: never reorder or remove the variables below.
+contract CapacityGate is EIP712, Initializable, UUPSUpgradeable {
     struct CapacityVoucher {
         bytes32 poolId;
         bytes32 humanId;
@@ -52,6 +56,7 @@ contract CapacityGate is EIP712 {
     event SignerRotated(address indexed signer);
     event RegistrarSet(address indexed registrar, bool allowed);
     event PausedSet(bool paused);
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     event Consumed(
         address indexed engine,
         bytes32 indexed humanId,
@@ -61,8 +66,8 @@ contract CapacityGate is EIP712 {
         uint256 poolSpent
     );
 
-    address public immutable owner;
-    uint128 public immutable promotionalCap;
+    address public owner;
+    uint128 public promotionalCap;
     address public signer;
     bool public paused;
 
@@ -76,8 +81,14 @@ contract CapacityGate is EIP712 {
         poolSpent;
     mapping(bytes32 humanId => mapping(uint64 epoch => uint256)) public promotionalSpent;
 
-    constructor(address owner_, address signer_, uint128 promotionalCap_)
-        EIP712("VertigoCapacity", "1")
+    /// @dev The EIP-712 name/version are constants; the domain uses the proxy address.
+    constructor() EIP712("VertigoCapacity", "1") {
+        _disableInitializers();
+    }
+
+    function initialize(address owner_, address signer_, uint128 promotionalCap_)
+        external
+        initializer
     {
         if (owner_ == address(0) || signer_ == address(0) || promotionalCap_ == 0) {
             revert InvalidConfiguration();
@@ -85,6 +96,7 @@ contract CapacityGate is EIP712 {
         owner = owner_;
         signer = signer_;
         promotionalCap = promotionalCap_;
+        emit OwnershipTransferred(address(0), owner_);
     }
 
     modifier onlyOwner() {
@@ -93,6 +105,14 @@ contract CapacityGate is EIP712 {
     }
 
     // ---------------------------------------------------------------- admin
+
+    function transferOwnership(address newOwner) external onlyOwner {
+        if (newOwner == address(0)) revert InvalidConfiguration();
+        emit OwnershipTransferred(owner, newOwner);
+        owner = newOwner;
+    }
+
+    function _authorizeUpgrade(address) internal view override onlyOwner {}
 
     function setRegistrar(address registrar, bool allowed) external onlyOwner {
         if (registrar == address(0)) revert InvalidConfiguration();

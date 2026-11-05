@@ -53,14 +53,20 @@ forge test --match-contract 'LopmmEngine.*ForkTest' -vv
   objective events); squad voting/finalizer and CRE are later work and can become that resolver.
 - Public Sepolia broadcast and committed deployment manifest.
 
-## Clones
+## Upgradeability
 
-Every engine (public and squad) is an EIP-1167 clone of one `LopmmEngine` implementation,
-created and initialized atomically by `src/squads/VertigoFactory.sol`; each clone has its own
-storage, collateral, positions clone and Aqua strategy. `initialize` runs once; the
-implementations are locked in their constructors.
+Every engine (public and squad) is a `BeaconProxy` of one `LopmmEngine` implementation and every
+positions token a `BeaconProxy` of one `VertigoPositions` implementation, created and initialized
+atomically by `src/squads/VertigoFactory.sol`. Each proxy has its own storage, collateral,
+positions and Aqua strategy; `initialize` runs once and the implementations are locked.
+Upgrading the engine or positions `UpgradeableBeacon` upgrades every engine at once; the
+beacon owner (the deployer for the hackathon, transferable to a multisig) can therefore change
+the code that holds each engine's collateral. Storage is append-only across upgrades.
+`CapacityGate` and `VertigoFactory` sit behind UUPS (`ERC1967Proxy`) proxies with owner-only
+`upgradeToAndCall`; the gate's EIP-712 domain uses the proxy address, so vouchers survive
+upgrades. Covered by `test/integration/Upgrades.t.sol`.
 
 Measured with the committed compiler settings (Cancun schedule): engine implementation runtime
-22,517 bytes, positions 10,567, gate 7,773, factory 5,992; a three-leg router swap costs about
+22,517 bytes, positions 10,567, gate 9,670, factory 9,554; a three-leg router swap costs about
 3.52M gas on a clone (3.36M before clones). Sepolia now runs the Amsterdam schedule, which prices
 new state far higher: on an anvil Sepolia fork the first three-leg trade used 6.66M gas.
