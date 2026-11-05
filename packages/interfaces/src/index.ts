@@ -176,3 +176,14 @@ export function validateLegs(legs: Leg[]): Leg[] {
     throw new VertigoError("INVALID_LEGS", "An event may appear only once.");
   return [...legs].sort((a, b) => a.eventId - b.eventId);
 }
+
+// Protocol scaffold compatibility. Contract ABI/signing review remains outstanding.
+export const INTERFACE_VERSION = "0.1.0-draft" as const;
+export const WAD = 10n ** 18n;
+export const COLLATERAL_DECIMALS = 6 as const;
+export const EventState = { Open: 0, Closed: 1, Resolved: 2 } as const;
+export const EventOutcome = { No: 0, Yes: 1, Void: 2 } as const;
+export type EventOutcome = (typeof EventOutcome)[keyof typeof EventOutcome];
+export type ResolutionState =
+  | { state: typeof EventState.Open | typeof EventState.Closed }
+  | { state: typeof EventState.Resolved; outcome: EventOutcome };

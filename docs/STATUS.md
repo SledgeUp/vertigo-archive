@@ -26,9 +26,13 @@ Later squads/voting/treasury/bots/scoring: not implemented.
 ## Current setup limits
 
 Node 24 is required for built-in SQLite. Local web 3000, API 4000, both loopback only.
-No deployment or source push was performed. No secrets were created or printed.
+No deployment was performed. No secrets were created or printed. The reconciled source is prepared for the shared main branch.
 World real setup requires root .env credentials. ENS requires RPC plus a controlled resolver/name. A supplies live engine/gate/client/manifest.
 
 ## Verification
 
 22 automated tests passed across six suites. TypeScript workspace checks and Next production build passed. Browser checks at 390px and 1440px found no horizontal overflow; fixture round rollover preserved prior positions and claims. Screenshot: docs/screenshots/first-build.jpg. The tests validate fixture workflow and security boundaries with explicit upstream stubs; they are not a real World/ENS or Solidity verification.
+
+## Reconciliation with Engineer A main commit 429bf64
+
+Preserved protocol/math/CRE/bot scaffolds, Foundry config, execution spike template, protocol design and CI. Retained the working application and integration-boundary tests. Shared runtime constants and ResolutionState from A remain exported alongside application types. Contract ABI stays draft. Standardized Node 24+ / pnpm 11.18.0, src/app routes, exact dependencies and combined checks. Both parents remain in merge history; no protocol implementation or live integration is inferred from scaffolding.

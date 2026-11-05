@@ -39,6 +39,7 @@ Data defaults to `packages/api/.data/vertigo.sqlite`. Do not share this file or 
 
 ## Checks
 
+- `pnpm check` (all checks; requires Foundry)
 - `pnpm typecheck`
 - `pnpm test`
 - `pnpm build`
@@ -70,3 +71,7 @@ The root plans remain the product reference; implementation progress is in docs/
 World verifies the credential; the backend is a trusted allowance signer. ENS serves names/permissioned records; it does not establish event truth. Live contract settlement remains authoritative after integration. No analytics or remote font assets are included.
 
 Original project-specific planning predates implementation and is preserved in the repository. Both humans must accurately disclose preparation, reused components and AI assistance under event rules. See docs/AI_USAGE.md and docs/REUSED_COMPONENTS.md.
+
+## Reconciled protocol scaffold
+
+Engineer A's Foundry project, pure math/CRE/bots package boundaries, structure checker, protocol design and CI are preserved. See CODEBASE_PLAN.md and REPO_STRUCTURE.md. The combined toolchain is Node 24+ / pnpm 11.18.0 because the implemented local API uses Node SQLite. Web routes follow src/app. Run pnpm check for structure, types, 22 behavioral tests, package/web builds and Foundry checks. Empty Foundry sources are not contract test coverage.

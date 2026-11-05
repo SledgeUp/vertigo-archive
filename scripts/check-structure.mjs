@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const root = new URL("../", import.meta.url);
+const readJson = (path) =>
+  JSON.parse(readFileSync(new URL(path, root), "utf8"));
+const packages = [
+  "interfaces",
+  "lopmm-core",
+  "protocol-client",
+  "api",
+  "web",
+  "ens",
+  "cre",
+  "bots",
+];
+const names = new Set(packages.map((name) => `@vertigo/${name}`));
+for (const name of packages) {
+  const manifest = readJson(`packages/${name}/package.json`);
+  assert.equal(manifest.name, `@vertigo/${name}`);
+  assert.equal(manifest.private, true);
+  assert.ok(existsSync(new URL(`packages/${name}/src/index.ts`, root)));
+  for (const [dependency, version] of Object.entries(
+    manifest.dependencies ?? {},
+  )) {
+    if (dependency.startsWith("@vertigo/")) {
+      assert.ok(
+        names.has(dependency),
+        `Unknown workspace dependency: ${dependency}`,
+      );
+      assert.equal(version, "workspace:*");
+    } else {
+      assert.match(
+        version,
+        /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/,
+        `External dependency must be pinned: ${dependency}`,
+      );
+    }
+  }
+  const dependencies = Object.keys(manifest.dependencies ?? {});
+  if (name === "web") assert.ok(!dependencies.includes("@vertigo/api"));
+  if (name === "api") assert.ok(!dependencies.includes("@vertigo/web"));
+  if (name === "lopmm-core") assert.equal(dependencies.length, 0);
+}
+for (const path of [
+  "CODEBASE_PLAN.md",
+  "REPO_STRUCTURE.md",
+  ".env.example",
+  "packages/contracts/foundry.toml",
+  "docs/STATUS.md",
+  "docs/SPIKE.md",
+]) {
+  assert.ok(existsSync(new URL(path, root)), `Missing ${path}`);
+}
+console.log(
+  `Workspace structure checked: ${packages.length} TypeScript packages and separate Foundry project at ${fileURLToPath(new URL("packages/contracts", root))}`,
+);

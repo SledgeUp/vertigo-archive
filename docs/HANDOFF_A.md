@@ -1,10 +1,10 @@
 # Engineer A handoff
 
-The application branch now provides runnable B0 scaffolding, shared proposed types, a fixture flow and integration boundaries. A's math/core/CRE directories were not created or modified.
+The reconciled workspace combines A's protocol/math/CRE/bot scaffolds with B's runnable application, shared proposed types, fixture flow and integration boundaries. Both histories are preserved. Protocol implementation remains A's next step.
 
 ## Start here
 
-1. Install the root pinned workspace and run pnpm typecheck, pnpm test and pnpm build.
+1. Use Node 24+ and pnpm 11.18.0, install the root pinned workspace and run pnpm check (Foundry is also required).
 2. Read packages/interfaces/src/index.ts and docs/INTERFACES.md before implementing the live provider/contract client.
 3. Keep your pricing in packages/lopmm-core and contracts in packages/contracts. The UI imports no fake pricing algorithm; examples live in protocol-client/src/fresh-book-fixtures.json.
 4. Replace fixture reads with the real provider and expose wallet transaction builders for trade/claim. VERTIGO_MODE=live currently fails closed.
@@ -31,4 +31,4 @@ packages/web: responsive app, wallet auth, IDKit widget, ENS setup and full fixt
 
 No real World credentials, ENS namespace, deployed contracts, token transfers, CRE resolution or live pricing has been demonstrated. Do not submit the fixture preview as sponsor integration evidence.
 
-Local working branch: codex/application. Review shared interfaces before merging your protocol work. No remote push was performed.
+Shared integration branch: main. Web routes are in packages/web/src/app. Review the draft interfaces together before implementing the real contract boundary. Root environment names CAPACITY_GATE_ADDRESS and CAPACITY_SIGNER_PRIVATE_KEY replace the scaffold-only ALLOWANCE_GATE_ADDRESS and VOUCHER_SIGNER_PRIVATE_KEY names.
