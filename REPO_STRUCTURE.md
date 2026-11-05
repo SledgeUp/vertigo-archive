@@ -41,7 +41,8 @@ vertigo/
 │   │   │   ├── identity/        # Shared allowance gate
 │   │   │   ├── settlement/      # ENS, voting and checked CRE receiver
 │   │   │   ├── squads/          # Factory and later treasury/lifecycle
-│   │   │   └── interfaces/
+│   │   │   ├── interfaces/
+│   │   │   └── spike/           # Implemented Aqua test collateral/app/vault
 │   │   ├── test/{unit,integration,invariant}/
 │   │   ├── script/
 │   │   └── lib/                 # Future pinned upstream submodules
@@ -85,5 +86,6 @@ SDK imports inside lopmm-core. Network access, signed transactions and browser
 state live outside pricing. Interface changes are versioned and reviewed together.
 
 Folders marked by README files are reserved boundaries, not completed modules.
-No Next.js runtime, HTTP server or contract implementation exists yet. Separate
-runtime/dev commands and deployment configuration will arrive with those services.
+No Next.js runtime or HTTP server exists yet. The contracts spike and standard
+SwapVM client are implemented; production LOPMM/settlement modules remain planned.
+Separate runtime/dev commands will arrive with the frontend/backend services.

@@ -1,22 +1,47 @@
 # Status
 
-Updated: 2026-11-05. Interface: `0.0.0-draft`.
+Updated 5 November 2026. Shared production interface: `0.0.0-draft`.
 
-- Done: codebase plan, ownership/tree, pnpm/TypeScript package boundaries, Foundry configuration, environment template and CI scaffold.
-- Not implemented: pricing, executable ABI/client, services/UI, World/ENS/CRE integrations, contracts, tests of trading behavior or deployments.
-- Technical gate: correct Q1 target policy, no-change behavior and monotonic budget search before freezing quotes.
-- Execution gate: prove Aqua smoke plumbing, then custom SwapVM with meaningful position ownership on Sepolia.
-- Next: reviewed draft fixtures/types; smoke test and evidence; independent high-precision math reference and V1–V3.
-- Later: protected trading, settlement and named squad; treasury/automation after the trading loop.
+## Implemented and checked
 
-Workspace checks validate scaffolding, not market correctness. No milestone M0–M8
-is marked complete solely because packages compile. Commit identity is available
-from `git log -1`; later handoffs record their interface/deployment source commits.
+- Root implementation/compatibility plans and independent frontend/backend/contracts boundaries.
+- Exact Aqua 0.1.0, SwapVM v1.0.2, solidity-utils 6.9.7 and forge-std v1.11.0 GitHub
+  submodules; OpenZeppelin 5.4.0, SDKs 0.3.0/0.4.0, viem 2.48.4 and one lockfile.
+- solc 0.8.30/Cancun/viaIR/optimizer 700 and the pinned upstream Yul optimizer sequence.
+- Version/remapping/source-dirty checks, SDK ESM import patch and upstream fetch/report command.
+- Aqua test collateral, protected one-strategy vault, fixed-premium/maximum-payout
+  smoke app and once-only claims. Test operator is a trusted synthetic resolver.
+- Actual stock SwapVM quote/swap token movement, failure rollback and SDK-to-Solidity
+  Order/TakerTraits/calldata fixture parity. The standard token-pair client is implemented.
+- Sepolia-only smoke deployment script exists but has not been broadcast.
 
-## Scaffold validation
+## Validation
 
-`pnpm install --frozen-lockfile` and `pnpm check` passed locally on 5 November
-2026 with Node 25.9.0, pnpm 10.33.2 and Foundry 1.9.0. All eight TypeScript
-packages typechecked and built. Foundry reported nothing to compile/format;
-there are no behavioral tests yet. CI is configured for Node 22; its remote
-result has not been observed.
+Frozen pnpm install and `pnpm check` pass on Node 22.13.1, pnpm 10.33.2, Foundry
+1.9.0 and solc 0.8.30. Local suite: 16 Foundry tests and three client tests pass.
+The one explicitly network-dependent fork test skips unless SEPOLIA_RPC is supplied;
+it has separately passed against the official registry at Sepolia block 12,070,394.
+No public deployment/trade/claim has been sent. Source/SDK evidence and the exact
+commands are in [SPIKE.md](SPIKE.md).
+
+## Pending gates
+
+- Q1: corrected target feasibility/no-change policy and monotonic budget search;
+  independent high-precision reference, V1–V3 and 10,000 valid parity trades.
+- Meaningful position representation and custom LOPMM SwapVM execution; stock v1.0.2
+  rejects zero output. The passing XYC test is plumbing, not a parlay strategy.
+- Production engine/allowance gate/factory, frozen ABI/signing, ENS/CRE resolution,
+  subjective voting/Void and full application integration. Smoke tests do not satisfy
+  these gates. Treasury and automation remain later scope.
+- Mentor qualification answers, account access and organizer facts remain external.
+
+Next: choose/test the meaningful SwapVM position execution path while developing
+adapter-independent pricing; B can use explicit fixtures and build app/ENS/World work.
+No whole milestone M0–M8 is marked complete solely by these plumbing tests.
+
+## GitHub coordination
+
+`pnpm sync:check` fetches origin and reports incoming commits without touching local
+work. Multiple checks during this session found origin/main still at scaffold
+commit 429bf64, with no new B commit. Recheck before integration. This is an active
+session practice, not an unattended monitoring service. A owns root/lockfile writes.

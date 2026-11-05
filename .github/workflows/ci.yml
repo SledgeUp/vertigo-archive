@@ -16,7 +16,7 @@ jobs:
           version: 10.33.2
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.13.1
           cache: pnpm
       - uses: foundry-rs/foundry-toolchain@v1
         with:

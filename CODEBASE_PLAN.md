@@ -59,7 +59,7 @@ execution is later and requires the adopted approval/ownership rules.
 Web consumes interfaces/client. API consumes interfaces/client/math and owns secret
 signing. Math never imports either execution partner, app code or network clients.
 ENS/CRE share reviewed encodings; contracts enforce resolution. React screens do
-not build SwapVM bytes. Root dependencies currently contain only TypeScript.
+not build SwapVM bytes. Root dev dependencies contain TypeScript; protocol SDKs are isolated in protocol-client.
 
 ## Delivery gates
 
@@ -125,7 +125,7 @@ Postgres indexer and a small HTTP framework (select/pin when implementing B's
 service). Keep controllers/routes, auth/services and database jobs separate.
 Solidity: Foundry. Add viem, test tools and runtime SDKs only in the packages that
 need them, pinned exactly. A owns root/lockfile additions after coordinating B.
-The scaffold does not install Next.js, an API server or protocol SDKs yet.
+Next.js and the API runtime remain uninstalled; pinned protocol SDKs and Solidity dependencies are now installed. See COMPATIBILITY_PLAN.md and docs/STATUS.md.
 
 Deploy web and API separately; backend signing keys never enter browser bundles.
 Persist indexer block/hash cursor and replay logs idempotently from manifest blocks.

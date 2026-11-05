@@ -1,2 +1,2 @@
-// Package boundary only. Implementation follows CODEBASE_PLAN.md.
-export {};
+export { buildAquaSwapTransaction } from './aqua.js';
+export type { AquaSwapRequest } from './aqua.js';

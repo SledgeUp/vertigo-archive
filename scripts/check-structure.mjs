@@ -12,8 +12,8 @@ for (const name of packages) {
   assert.equal(manifest.private, true);
   assert.ok(existsSync(new URL(`packages/${name}/src/index.ts`, root)));
   for (const [dependency, version] of Object.entries(manifest.dependencies ?? {})) {
-    assert.ok(names.has(dependency), `Review external dependency: ${dependency}`);
-    assert.equal(version, 'workspace:*');
+    if (names.has(dependency)) assert.equal(version, 'workspace:*');
+    else assert.match(version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, `Pin ${dependency} exactly`);
   }
   const dependencies = Object.keys(manifest.dependencies ?? {});
   if (name === 'web') assert.ok(!dependencies.includes('@vertigo/api'));

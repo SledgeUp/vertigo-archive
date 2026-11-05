@@ -14,9 +14,14 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "fixtures:write": "node test/sdk-fixture.mjs --write"
   },
   "dependencies": {
-    "@vertigo/interfaces": "workspace:*"
+    "@1inch/aqua-sdk": "0.3.0",
+    "@1inch/swap-vm-sdk": "0.4.0",
+    "@vertigo/interfaces": "workspace:*",
+    "viem": "2.48.4"
   }
 }
