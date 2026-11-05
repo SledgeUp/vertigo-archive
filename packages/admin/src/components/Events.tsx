@@ -33,6 +33,7 @@ export function CreateEvents({ engines, refresh }: Props) {
   const [questions, setQuestions] = useState("");
   const [minutes, setMinutes] = useState("30");
   const [resolver, setResolver] = useState("");
+  const [resolverMode, setResolverMode] = useState<"me" | "vote" | "custom">("me");
   const target = engines.find((e) => same(e.engine, engine));
   const free = target?.events.filter((e) => !e.defined).map((e) => e.id) ?? [];
   useEffect(() => {
@@ -45,7 +46,13 @@ export function CreateEvents({ engines, refresh }: Props) {
     if (!lines.length) throw new Error("Enter at least one question");
     if (lines.length > free.length) throw new Error(`Only ${free.length} free event slots on this engine`);
     const closesAt = BigInt(Math.floor(Date.now() / 1000) + Math.max(1, Number(minutes)) * 60);
-    const who = resolver.trim() ? asAddress(resolver) : (account as Address);
+    const who =
+      resolverMode === "vote"
+        ? addresses.voteResolver
+        : resolverMode === "custom"
+          ? asAddress(resolver)
+          : (account as Address);
+    if (!who) throw new Error("Squad voting resolver is not deployed yet");
     for (const [i, text] of lines.entries()) {
       const id = free[i]!;
       await send(`Define event #${id}`, {
@@ -81,9 +88,18 @@ export function CreateEvents({ engines, refresh }: Props) {
         <Field label="Closes in (minutes)">
           <input value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </Field>
-        <Field label="Resolver (default: you)">
-          <input value={resolver} onChange={(e) => setResolver(e.target.value)} placeholder={account ?? "0x…"} />
+        <Field label="Resolver">
+          <select value={resolverMode} onChange={(e) => setResolverMode(e.target.value as "me" | "vote" | "custom")}>
+            <option value="me">Me (god mode / manual)</option>
+            {addresses.voteResolver && <option value="vote">Squad vote (members decide)</option>}
+            <option value="custom">Custom address</option>
+          </select>
         </Field>
+        {resolverMode === "custom" && (
+          <Field label="Resolver address">
+            <input value={resolver} onChange={(e) => setResolver(e.target.value)} placeholder="0x…" />
+          </Field>
+        )}
       </div>
       <Action label="Create events" run={create} disabled={!account} />
       {target && !same(target.owner, account) && <div className="banner">Only the engine owner can define events.</div>}

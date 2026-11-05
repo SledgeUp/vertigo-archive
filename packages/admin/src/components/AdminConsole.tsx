@@ -9,9 +9,10 @@ import { Dashboard } from "./Dashboard";
 import { CreateEvents, ParlayBuilder, ResolvePanel } from "./Events";
 import { CreateSquad, MembersAndInvites } from "./Squads";
 import { SystemControls, Treasury } from "./System";
+import { VotesPanel } from "./Votes";
 import { ActivityFeed, ConnectBar } from "./ui";
 
-const TABS = ["Dashboard", "Events & parlays", "Resolve", "Squads & invites", "Treasury", "System"] as const;
+const TABS = ["Dashboard", "Events & parlays", "Resolve", "Votes", "Squads & invites", "Treasury", "System"] as const;
 type Tab = (typeof TABS)[number];
 
 export function AdminConsole() {
@@ -79,6 +80,7 @@ export function AdminConsole() {
         </div>
       )}
       {tab === "Resolve" && <ResolvePanel {...props} />}
+      {tab === "Votes" && <VotesPanel {...props} />}
       {tab === "Squads & invites" && (
         <div className="grid">
           <CreateSquad {...props} />
