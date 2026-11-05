@@ -10,6 +10,8 @@
     "src/aqua.ts",
     "src/engine.ts",
     "src/abi.ts",
-    "src/amount.ts"
+    "src/amount.ts",
+    "src/voting.ts",
+    "src/activity.ts"
   ]
 }

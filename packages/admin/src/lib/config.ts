@@ -3,7 +3,7 @@ import { sepolia } from "viem/chains";
 import manifest from "../../../../deployments/11155111.json";
 
 /** Addresses come from the committed deployment manifest (proxies stay stable across upgrades). */
-export const deployment = manifest as typeof manifest & { registry?: string };
+export const deployment = manifest as typeof manifest & { registry?: string; voteResolver?: string };
 
 export const addresses = {
   router: deployment.router as Address,
@@ -11,6 +11,7 @@ export const addresses = {
   gate: deployment.gate as Address,
   factory: deployment.factory as Address,
   registry: (deployment.registry ?? "") as Address,
+  voteResolver: (deployment.voteResolver ?? "") as Address,
   engineBeacon: deployment.engineBeacon as Address,
   positionsBeacon: deployment.positionsBeacon as Address,
   publicEngine: deployment.engine as Address,

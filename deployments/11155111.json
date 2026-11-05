@@ -324,5 +324,36 @@
       "block": 12072093,
       "note": "Valueless test collateral (mock USDC, 6 decimals) for demos; checked first on a Sepolia fork: amount trade through the official Aqua registry and router, closeAndResolve and claim."
     }
-  ]
+  ],
+  "voteResolver": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+  "voteResolverDeployment": {
+    "date": "2026-11-06",
+    "implementation": "0xb60268b4cd58ae217bb6dcf65c3c3daa2295bf5b",
+    "policy": {
+      "proposalWindowSec": 600,
+      "challengeWindowSec": 120,
+      "voteWindowSec": 300,
+      "minElectorate": 3,
+      "electorate": "registry members bound to a verified human at the CapacityGate"
+    },
+    "transactions": [
+      {
+        "contract": "SquadVoteResolver",
+        "address": "0xb60268b4cd58ae217bb6dcf65c3c3daa2295bf5b",
+        "hash": "0x29477ee7e7b89eb0c00fff7559588b70da611e12e2ab24770ad87b98ff423fb0",
+        "block": 12072346,
+        "gasUsed": 16043426,
+        "status": 1
+      },
+      {
+        "contract": "ERC1967Proxy",
+        "address": "0x4b76ee3dea8e937676f28ea0384c1d5f03cd70b8",
+        "hash": "0x1b2c145f2feb54cf8c7ce4ea2c835c7c5c8cf543d360b2c1fc0a900037047b05",
+        "block": 12072347,
+        "gasUsed": 1007947,
+        "status": 1
+      }
+    ],
+    "etherscanVerified": true
+  }
 }

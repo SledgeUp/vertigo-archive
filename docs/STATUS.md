@@ -1,5 +1,33 @@
 # Vertigo implementation status
 
+## Current state — 6 November 2026 (Engineer A summary; sections below are history)
+
+Live on Sepolia (all contracts source-verified; addresses, receipts and upgrades in
+`deployments/11155111.json`):
+
+- **Trading**: LOPMM engines as beacon proxies (public promotional engine and the ENS-linked
+  `mumbai` squad), stock SwapVM v1.0.2 router bound to the official Aqua registry, onchain
+  `VertigoPositions` tokens, shared `CapacityGate` (signer = B's API signer since block 12,071,972).
+  First app UI purchase recorded (tx `0x40ab…ec00`); Mumbai squad event #0 resolved Yes
+  (tx `0xe183…4fe9`); position #1 there is claimable for 0.40.
+- **Amount-based quotes**: `quoteByAmount` + `buildAmountTrade` (contract-identical math, engine
+  cross-check, router hard cap at the typed amount), `readPositionsOf`, `readSquadMeta`,
+  `readActivity`/`summarizeActivity` in `@vertigo/protocol-client/engine`.
+- **Squads**: atomic `VertigoFactory` (UUPS), `VertigoRegistry` membership with signed invite links,
+  event text and parlay presets; god-mode `closeAndResolve` for engine owners.
+- **Subjective resolution**: `SquadVoteResolver` (UUPS) — gate-verified, frozen electorate (≥3),
+  10-minute proposal, 2-minute challenge, 5-minute strict-majority vote, Void on timeout; plugs in
+  as an event's resolver. See `packages/contracts/src/settlement/README.md`.
+- **Admin portal** (`packages/admin`): dashboard, events/parlays, one-click resolution, squad votes,
+  squads/invites, treasury, gate controls, upgrades; MetaMask/WalletConnect.
+- **Test funds**: vTEST (6-decimal mock USDC, open mint); 1B minted to the deployer.
+
+Not done / out of scope: CRE objective resolution (deferred); treasury, rounds and scoring (later);
+ENS-payload proposals (`proposeFromEns`) pending an agreed encoding; electorate verification
+relies on the gate's World-backed wallet binding (staging World only). Upgrade rights (beacons,
+gate, factory, registry, vote resolver) and engine god mode belong to the deployer key; move them
+to a multisig/timelock before any non-demo use.
+
 Latest reconciliation: 6 November 2026, upstream through 966b7ef plus the World/ENS/wallet updates. Earlier milestone notes below are historical. Current upstream implements pure TS/Solidity pricing, the shared CapacityGate, stateful LopmmEngine, VertigoPositions and a typed engine client with generated ABIs. The app still uses fixtures; live client integration and public engine deployment remain pending. ENS parent registration/first metadata write and a staging-era World proof binding have now been observed. No production World proof is claimed.
 
 Updated 5 November 2026. Reconciles application commits ee491c2/0cdadd1 with Engineer A's main commits through 115be04. Shared application schema: 0.1.0; contract ABI/signing remains draft and needs joint review.
