@@ -1,0 +1,13 @@
+{
+  "checkedOn": "2026-11-05",
+  "cases": 10000,
+  "seed": 20261105,
+  "precision": 70,
+  "maxCostError": "4.4473695717470611796920975298570185957301190745283264E-16",
+  "maxShareError": "4.26125324424593498921567802536052775784651397584650249E-16",
+  "maxQuoteError": "1.0000000000000000000000000000000000000000000000000002E-18",
+  "roundedPaymentsAndPayouts": "identical",
+  "comparison": "TypeScript WAD versus independent Python Decimal; not Solidity parity",
+  "reproduce": "pnpm --filter @vertigo/lopmm-core build && pnpm --filter @vertigo/lopmm-core test",
+  "reference": "packages/lopmm-core/reference/verify.py"
+}

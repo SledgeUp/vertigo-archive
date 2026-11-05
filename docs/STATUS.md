@@ -20,10 +20,27 @@ Updated 5 November 2026. Reconciles application commits ee491c2/0cdadd1 with Eng
 
 These contracts are independent of the app's fixture provider. They do not implement live LOPMM prices, prediction positions or production event resolution.
 
+## Pricing core on codex/engine-a-lopmm-pricing
+
+- Pure TypeScript WAD math and canonical sparse blocks for 1–8 events and up to
+  three selected legs. Read-only previews include engine identity/version, exact
+  target/effective probability, fees, purchased deltas and all scenario payouts.
+- Feasible targets reject impossible requests rather than clamp; unchanged
+  consumer orders are explicit no-ops, including after connected repricing.
+- A committed decreasing-cost counterexample rules out general binary search.
+  Budget conversion uses the documented bounded candidate grid and does not
+  claim a continuous optimum. Void averages stored payouts before final rounding.
+- 17 pricing tests pass, including 10,000 seeded trades against an independent
+  70-digit Decimal reference with identical rounded payments, fees and payouts.
+  See protocol/PRICING.md and protocol/PRICING_VALIDATION.json. This is not
+  TS/Solidity parity or a production contract implementation.
+
 ## Remaining gates
 
 - Jointly review the real provider/contract boundary: amounts, masks/order, quote state and payout protection, gate/domain, vouchers, manifests and event finalization.
-- Correct and independently test Q1/no-change targets and monotonic budget search; implement the pricing reference, V1–V3 and 10,000 valid parity cases.
+- Port the tested TypeScript target/rounding policy to Solidity and pass 10,000
+  TS/Solidity parity cases. General cost monotonicity is disproven; preserve the
+  explicit grid-search contract until a different policy is validated.
 - Meaningful position representation/custom LOPMM SwapVM execution. Stock v1.0.2 rejects zero output; the passing token-pair test is plumbing only.
 - Production engine, collateral reserves, shared allowance gate, isolated squad factory and live wallet trade/claim integration.
 - Real World proof and funded allocation accounting; ENS squad/member/event namespace and expiry/delegation evidence; CRE receiver/workflow and subjective voting/Void.
@@ -44,3 +61,13 @@ Application: 22 tests across six suites. SDK/client: three tests. Foundry: 16 lo
 Frozen installation and the full pnpm check passed after reconciliation on Node 24.18.0, pnpm 11.18.0 and checksum-verified Foundry 1.9.0: 41 tests passed, one optional fork test skipped. The check includes dependency/source pins, TypeScript, Foundry formatting, Solidity compilation and production web/package builds. A production smoke check rendered the moved src/app page and verified the API proxy with temporary fixture data. Prior browser checks at 390px and 1440px found no horizontal overflow and verified the fixture trade/resolve/claim/round journey; screenshot: docs/screenshots/first-build.jpg.
 
 Upstream submodule tests are excluded from the application Vitest runner; the protocol's own Node and Foundry suites run separately. No public deployment, real World/ENS proof or completed LOPMM trade has been demonstrated. Shared main is the integration branch; both engineers' histories are retained without force-pushing.
+
+## Branch workflow
+
+A works on codex/engine-a-lopmm-pricing. Fetch and rebase onto origin/main before
+pushing any work branch; do not push directly to main. The current rebase includes
+B's application changes through 7c26bbf and preserves its HTTP client/SDK entry
+separation and Node 24.18.0 / pnpm 11.18.0 toolchain. After reconciliation, frozen installation and the full pnpm check pass on
+Node 24.18.0 / pnpm 11.18.0: 58 tests pass (22 app, 17 pricing, 16 contracts,
+three SDK/client), with one opt-in fork test skipped. The production Next.js
+build also passes. The local app remains in explicit fixture mode.
