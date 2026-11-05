@@ -1,6 +1,6 @@
 {
   "aquaRegistry": "0x1111113CCf1426A8E30e2bfF5E005d929bF6a90a",
-  "capacitySigner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+  "capacitySigner": "0x38BCD55282726c1f85579484C546a37e12dd9e8a",
   "chainId": 11155111,
   "collateral": "0x2452bD8af693A629475aEdA81C22d4DeE69F893d",
   "deployedAtBlock": 12071512,
@@ -295,5 +295,21 @@
         "status": 1
       }
     ]
+  },
+  "signerRotation": {
+    "date": "2026-11-06",
+    "from": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+    "to": "0x38BCD55282726c1f85579484C546a37e12dd9e8a",
+    "note": "Engineer B's API voucher signer; dedicated key, separate from the World RP key.",
+    "hash": "0x9c760f29cf676ff9df583b699a8e832ff831de07dc4a0ddefe611ebd046aec99",
+    "block": 12071972
+  },
+  "squadEnsRecord": {
+    "name": "mumbai.vertigo-mumbai-2026.eth",
+    "key": "org.vertigo.engine",
+    "value": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+    "hash": "0x6ca7ab5cdc9774b15756e9a46a1c299ef54181357e9898975a98abc3bba217b0",
+    "block": 12071741,
+    "by": "Engineer B"
   }
 }
