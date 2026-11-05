@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
 const pins = read('dependency-pins.json');
+execFileSync('git', ['ls-files', '--error-unmatch', pins.sdkPatch], { cwd: root, encoding: 'utf8' });
 for (const [path, sha] of Object.entries(pins.git)) {
   const actual = execFileSync('git', ['-C', join(root, path), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   assert.equal(actual, sha, `Wrong source revision: ${path}; run git submodule update --init --recursive`);

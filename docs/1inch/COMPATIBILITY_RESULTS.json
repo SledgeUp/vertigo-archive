@@ -31,5 +31,12 @@
     "public deployment",
     "Q1 correction",
     "World/ENS/CRE integration"
-  ]
+  ],
+  "cleanCheckout": {
+    "recursiveSubmodules": true,
+    "frozenInstall": "passed",
+    "workspaceCheck": "passed",
+    "node": "22.13.1",
+    "sdkPatchTracked": true
+  }
 }

@@ -21,6 +21,8 @@ Frozen pnpm install and `pnpm check` pass on Node 22.13.1, pnpm 10.33.2, Foundry
 1.9.0 and solc 0.8.30. Local suite: 16 Foundry tests and three client tests pass.
 The one explicitly network-dependent fork test skips unless SEPOLIA_RPC is supplied;
 it has separately passed against the official registry at Sepolia block 12,070,394.
+A separate clean recursive clone also passed frozen installation and the full
+workspace check on Node 22.13.1, including application of the committed SDK patch.
 No public deployment/trade/claim has been sent. Source/SDK evidence and the exact
 commands are in [SPIKE.md](SPIKE.md).
 
