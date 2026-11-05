@@ -6,5 +6,9 @@
     "noEmit": false,
     "declaration": true
   },
-  "include": ["src/aqua.ts"]
+  "include": [
+    "src/aqua.ts",
+    "src/engine.ts",
+    "src/abi.ts"
+  ]
 }

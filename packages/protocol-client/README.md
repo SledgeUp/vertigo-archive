@@ -2,7 +2,7 @@
 
 Owner: A; application draft contributed by B.
 
-Typed HTTP client and labeled fresh-book fixtures. LOPMM contract reads, prediction trade/claim builders and custom execution encoding remain pending. TypeScript source exports are consumed by workspace tooling.
+Typed HTTP client and labeled fresh-book fixtures, plus the LOPMM engine client at `@vertigo/protocol-client/engine`. TypeScript source exports are consumed by workspace tooling.
 
 See [current status](../../docs/STATUS.md), [interface proposal](../../docs/INTERFACES.md) and [implementation plan](../../CODEBASE_PLAN.md).
 
@@ -13,3 +13,39 @@ Commands: `pnpm --filter @vertigo/protocol-client typecheck`. The Next.js build 
 Import buildAquaSwapTransaction from @vertigo/protocol-client/aqua. The root entry exports the HTTP client without loading protocol SDKs. The helper preserves A's five-argument v1.0.2 token-pair encoder, positive input/output checks and nonzero uint40 deadline. It is not a LOPMM authorization builder.
 
 Aqua SDK 0.3.0, SwapVM SDK 0.4.0 and viem 2.48.4 stay pinned with the reviewed ESM import patch. Run `pnpm --filter @vertigo/protocol-client build` and `pnpm --filter @vertigo/protocol-client test` (the test command also builds the helper). Only run fixtures:write for a deliberate reviewed fixture change, followed by Foundry compatibility tests.
+
+## LOPMM engine client
+
+Import from `@vertigo/protocol-client/engine`; the root entry stays the HTTP client.
+
+- `lopmmEngineAbi`, `vertigoPositionsAbi`, `capacityGateAbi`: generated from Foundry output
+  (`pnpm --filter @vertigo/protocol-client abi:write` after `forge build`; tests fail if stale).
+- `selectionFromLegs`: sorted legs to engine `mask`/`side` (lowest event ID most significant).
+- Reads (viem `PublicClient`): `readEngine`, `readQuote` (probabilities and feasible bounds),
+  `previewOrder`, `readPosition`.
+- Builders: `buildApproveTransaction`, `buildTradeTransaction`, `buildQuoteCall`,
+  `buildClaimTransaction`, `encodeCapacityAuth`, `encodeTradeArgs`.
+- `prepareTrade` reads authoritative state and returns the wallet transaction bound to the
+  exact state version, expected position ID and fee-inclusive payment cap, plus the matching
+  router quote call (send it from the trader).
+
+The UI never builds SwapVM bytes: it passes legs, target and the API's voucher to
+`prepareTrade` and asks the wallet to send `approve` then `transaction`.
+`test/engine-fixture.mjs` and `EngineClientParity.t.sol` keep the encoding byte-identical to
+the Solidity encoders that the executing engine tests use.
+
+### Fork demo
+
+```sh
+anvil --fork-url $SEPOLIA_RPC --chain-id 11155111
+DEPLOYER_PRIVATE_KEY=... CAPACITY_SIGNER_ADDRESS=... \
+  forge script script/DeployEngine.s.sol --root packages/contracts --rpc-url http://127.0.0.1:8545 --broadcast
+TRADER_PRIVATE_KEY=... CAPACITY_SIGNER_PRIVATE_KEY=... RESOLVER_PRIVATE_KEY=... \
+  pnpm --filter @vertigo/protocol-client exec tsx scripts/demo-trade.mjs 0:Y,1:Y,2:N 20000000000000000 --settle
+```
+
+The demo signs a voucher like the API issuer, approves, trades through the router, prints the
+position token and its onchain `tokenURI`, then (anvil only) warps past close, resolves and
+claims. Recorded on a Sepolia fork (block 12,071,016, official registry): a three-leg YYN
+position paid 16.075885 test tokens (fee 0.048084) and claimed 30.870917 after Yes/Yes/No.
+Fork runs are not public broadcasts.
