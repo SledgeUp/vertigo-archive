@@ -124,7 +124,17 @@ console.log(`Router quote ok (${quoted.data?.length ?? 0} bytes); paying ${usdc(
 const receipt = await send(prepared.transaction);
 console.log(`Trade tx ${receipt.transactionHash} (gas ${receipt.gasUsed})`);
 
-const position = await readPosition(client, prepared.snapshot.positions, prepared.positionId);
+// Load-balanced public RPCs can lag a block behind the receipt; retry the read briefly.
+let position;
+for (let attempt = 0; ; attempt++) {
+  try {
+    position = await readPosition(client, prepared.snapshot.positions, prepared.positionId);
+    break;
+  } catch (error) {
+    if (attempt >= 5) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+}
 console.log(`Position #${position.positionId} owned by ${position.owner}`);
 for (let p = 0; p < position.payoutsWad.length; p++) {
   console.log(`  ${scenarioLabel(p, position.eventIds.length)}  payout ${usdc(position.payoutsWad[p] / 10n ** 12n)}`);
