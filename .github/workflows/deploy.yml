@@ -1,0 +1,51 @@
+name: Deploy to Vercel
+# Production deploys of the three Vercel projects on every merge to main (or by hand from the
+# Actions tab). Vercel builds from the uploaded source; .vercelignore keeps secrets and build
+# output out. Needs the repository secret VERCEL_TOKEN (scope: mani-bajpais-projects).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/**"
+      - "deployments/**"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - ".vercelignore"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+env:
+  VERCEL_ORG_ID: team_kCMSt2ulBrHlny3dChP8aw3J
+  VERCEL_CLI: vercel@65.2.0
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+      - name: Check the token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: test -n "$VERCEL_TOKEN" || { echo "Add the VERCEL_TOKEN repository secret."; exit 1; }
+      # The app proxies /api to the API project, so the API goes first.
+      - name: API (vertigo-markets-api)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_epycvc6rfc0UAVi6LooGtcMyaeOo
+        run: npx -y "$VERCEL_CLI" deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: App (vertigo-markets)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_VE7MQQ0MruXyX37qyA4x9ekkX916
+        run: npx -y "$VERCEL_CLI" deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: Admin (vertigo-markets-admin)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_rrf0iOhOi10i4NSTjTNU3mq6dlvs
+        run: npx -y "$VERCEL_CLI" deploy --prod --yes --token "$VERCEL_TOKEN"
