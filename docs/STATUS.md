@@ -1,5 +1,22 @@
 # Vertigo implementation status
 
+## Uniswap v4 venue (2026-11-06)
+
+Engines trade through Uniswap v4 as well as 1inch Aqua/SwapVM.
+- **Engine upgrade:** the beacon now points to implementation `0xA515…8d84`. It adds `venueMode`
+  (0 = 1inch, 1 = Uniswap, 2 = both), `setVenue` and `tradeFromHook`. Both venues share one trade
+  core.
+- **Hook:** `VertigoUniswapHook` at `0x0047…E888`, with one pool per engine. Mumbai is set to both
+  venues; the other engines remain 1inch only.
+- **Admin:** Vertigo Command has a Venues page with a per-engine switch.
+- **API and web:** quotes are routed by venue, and the app lets the bettor pick a venue when both
+  are on.
+- **Tests:** 10 fork tests run on the live Sepolia engine, PoolManager and Universal Router, plus a
+  client end-to-end check on an anvil fork. 1inch tests are unchanged.
+
+Pending: a live Uniswap trade from the app, which needs B's World ID voucher signer. See
+[docs/uniswap/INTEGRATION.md](uniswap/INTEGRATION.md).
+
 ## Main-app activity feed — 6 November 2026
 
 Squad and Positions now show public, pool-specific onchain history: trades,

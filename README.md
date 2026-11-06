@@ -10,6 +10,14 @@ path, live addresses and transactions, see
 **[docs/1inch/LIVE_INTEGRATION.md](docs/1inch/LIVE_INTEGRATION.md)**. The current status summary is
 at the top of [docs/STATUS.md](docs/STATUS.md). Sections below describe earlier stages.
 
+**Uniswap v4 venue.** The same engines also trade through Uniswap v4: a custom-accounting
+`beforeSwap` hook ([`VertigoUniswapHook.sol`](packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L166-L187))
+moves the trader's payment from the PoolManager into the engine, which mints the position NFT to the
+trader; the pool curve never runs. Each engine's owner switches the venue onchain (1inch, Uniswap or
+both) with [`setVenue`](packages/contracts/src/engine/LopmmEngine.sol#L273), from the Venues page of
+the admin portal. Details and live addresses: **[docs/uniswap/INTEGRATION.md](docs/uniswap/INTEGRATION.md)**.
+Developer feedback: [FEEDBACK.md](FEEDBACK.md).
+
 ## Current build
 
 This branch implements the application-side foundation and a **local reference-fixture preview**. It is not a deployed prediction market.
