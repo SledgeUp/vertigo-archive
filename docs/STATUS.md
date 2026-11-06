@@ -1,5 +1,31 @@
 # Vertigo implementation status
 
+## Activity integrated into squad navigation — 7 November 2026
+
+Moved the trailing squad activity feed into a fifth workspace view, Activity.
+Added a timeline, event-type labels, compact transaction links, filter/refresh
+toolbar, empty/loading states and expandable scan details. Positions retains
+its existing activity feed. Frontend types and production build passed; browser
+checks confirmed navigation, placement and retry behavior. Live history returned
+a provider rate-limit error during verification, independently reproduced with
+the configured read client; populated timeline data could not be verified in
+that check. No provider settings or transaction behavior changed.
+
+## Squad workspace redesign — 7 November 2026
+
+Replaced the long Squads page with four focused views: squad management,
+voting, ENS result publication and ENS permissions. Added a shared squad
+selector with member/event counts, squad directory cards, compact member rows,
+separate event/invitation/shared-slip tools, and setup progress messages.
+Publication has a sign → publish → import guide; detailed rules are expandable.
+Panels stay mounted so switching views preserves drafts and review state.
+The prior proposer-wallet and missing-record explanations are retained.
+
+Frontend types and production build passed. Browser checks covered desktop
+and 390px mobile layouts, navigation across all four views, creation form draft
+retention and existing permission controls. No wallet transactions were sent
+during this UI check; contract and API transaction behavior was retained.
+
 ## Reconciled PRs 23–26 — 7 November 2026
 
 Integrated upstream sell-back support, Uniswap evidence and RPC fallbacks with

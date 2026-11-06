@@ -21,6 +21,7 @@ import { addMarketLeg } from "../lib/trading-selection";
 import { Voting } from "./voting";
 import { Activity } from "./activity";
 import { EnsOutcomes } from "./ens-outcomes";
+import { SquadWorkspace } from "../components/SquadWorkspace";
 import { Squads } from "./squads";
 import { EventSheet, type SheetTarget } from "../components/EventSheet";
 import { EnsPermissions } from "./ens-permissions";
@@ -360,7 +361,8 @@ export function LiveTrading({
       functionName: "getApproved",
       args: [BigInt(id)],
     });
-    if (approved.toLowerCase() !== String(sale.spender).toLowerCase()) await send(sale.approve);
+    if (approved.toLowerCase() !== String(sale.spender).toLowerCase())
+      await send(sale.approve);
     try {
       await send(sale.transaction);
     } catch (e) {
@@ -1066,58 +1068,80 @@ export function LiveTrading({
       </div>
 
       <div className="lt-squad" hidden={activeTab !== "Squad" && !joinMode}>
-        <button className="secondary" disabled={busy} onClick={onTrade}>
-          Trade the selected squad
-        </button>
-        <Squads
+        <SquadWorkspace
+          name={current?.name || "Your squad"}
+          engine={market?.engine}
+          members={market?.squad?.members?.length ?? 0}
+          events={market?.events?.length ?? 0}
           wallet={wallet}
-          engine={engine}
-          market={market}
-          data={squadData}
-          clients={clients}
-          send={send}
-          run={run}
           busy={busy}
-          refresh={async () => {
-            await refreshSquads();
-            await load();
-          }}
-          choose={(id: string) =>
-            setEngine(
-              squadData?.engines.find(
-                (e: any) =>
-                  e.id === id || e.address.toLowerCase() === id.toLowerCase(),
-              )?.id || id,
-            )
+          onTrade={onTrade}
+          picker={
+            <select
+              aria-label="Selected squad"
+              value={engine}
+              disabled={busy}
+              onChange={(e) => setEngine(e.target.value)}
+            >
+              {engines.map((e: any) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </select>
           }
-        />
-        <Voting
-          engine={engine}
-          market={market}
-          wallet={wallet}
-          send={send}
-          run={run}
-          busy={busy}
-          active={activeTab === "Squad"}
-          refresh={async () => {
-            await load();
-            if (wallet) await list(true);
-          }}
-        />
-        <EnsOutcomes
-          engine={engine}
-          market={market}
-          wallet={wallet}
-          clients={clients}
-          send={send}
-          run={run}
-          busy={busy}
-        />
-        <EnsPermissions wallet={wallet} provider={provider} parent={parent} />
+        >
+          <Squads
+            wallet={wallet}
+            engine={engine}
+            market={market}
+            data={squadData}
+            clients={clients}
+            send={send}
+            run={run}
+            busy={busy}
+            refresh={async () => {
+              await refreshSquads();
+              await load();
+            }}
+            choose={(id: string) =>
+              setEngine(
+                squadData?.engines.find(
+                  (e: any) =>
+                    e.id === id || e.address.toLowerCase() === id.toLowerCase(),
+                )?.id || id,
+              )
+            }
+          />
+          <Voting
+            engine={engine}
+            market={market}
+            wallet={wallet}
+            send={send}
+            run={run}
+            busy={busy}
+            active={activeTab === "Squad"}
+            refresh={async () => {
+              await load();
+              if (wallet) await list(true);
+            }}
+          />
+          <EnsOutcomes
+            engine={engine}
+            market={market}
+            wallet={wallet}
+            clients={clients}
+            send={send}
+            run={run}
+            busy={busy}
+          />
+          <EnsPermissions wallet={wallet} provider={provider} parent={parent} />
+          <Activity engine={engine} active={activeTab === "Squad" || joinMode} />
+        </SquadWorkspace>
       </div>
       <Activity
         engine={engine}
-        active={activeTab === "Squad" || activeTab === "Positions"}
+        active={activeTab === "Positions"}
       />
       {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
     </section>

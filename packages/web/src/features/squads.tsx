@@ -298,10 +298,16 @@ export function Squads({
     }
   }
   async function finish(p: any) {
-    for (let i = 0; i < p.questions.length; i++)
+    for (let i = 0; i < p.questions.length; i++) {
+      setResult(`Publishing question ${i + 1} of ${p.questions.length}. Confirm this step in your wallet.`);
       await registry("setEventText", [p.engine, i, p.questions[i]]);
+    }
+    setResult("Questions saved. Confirm your squad membership in your wallet.");
     await registry("addMembers", [p.engine, [wallet]]);
-    if (p.ensName) await linkEns(p.ensName, p.engine);
+    if (p.ensName) {
+      setResult("Membership saved. Connect your ENS name with the remaining wallet confirmations.");
+      await linkEns(p.ensName, p.engine);
+    }
     localStorage.removeItem(`vertigo-squad-pending:${wallet.toLowerCase()}`);
     setPending(null);
     await refresh();
@@ -311,21 +317,29 @@ export function Squads({
     );
   }
   return (
-    <section aria-label="Squad management">
-      <h2>Your squads</h2>
+    <section className="squad-management" aria-label="Squad management">
+      <div className="sw-section-head">
+        <div>
+          <span className="sw-eyebrow">Start here</span>
+          <h2>Your people. Your pool.</h2>
+        </div>
+        <span className="sw-badge">
+          {admin ? "Squad admin" : "Squad space"}
+        </span>
+      </div>
       {result && <p role="status">{result}</p>}
       <p>
-        Create a separate pool for your friends. Funding and trades use
-        valueless Sepolia test tokens. Membership is public; it does not make an
-        onchain pool private.
+        Set up a prediction space for your friends, invite members and share
+        your picks.
       </p>
       <button disabled={busy} onClick={() => void run(refresh)}>
         Refresh squads
       </button>
-      <div>
+      <div className="sw-squad-list" aria-label="Browse squads">
         {data?.squads.map((s: any) => (
           <button
-            className="secondary"
+            className="sw-squad-choice"
+            aria-pressed={address?.toLowerCase() === s.engine.toLowerCase()}
             disabled={busy}
             key={s.engine}
             onClick={() =>
@@ -344,7 +358,17 @@ export function Squads({
               )
             }
           >
-            {s.name}
+            <span className="sw-choice-icon" aria-hidden="true">
+              {s.name.slice(0, 1).toUpperCase()}
+            </span>
+            <span>
+              {s.name}
+              <small>
+                {address?.toLowerCase() === s.engine.toLowerCase()
+                  ? "Selected squad"
+                  : "View squad"}
+              </small>
+            </span>
           </button>
         ))}
       </div>
@@ -386,7 +410,19 @@ export function Squads({
         </article>
       )}
       <details>
-        <summary>Create a squad</summary>
+        <summary>
+          Create a new squad{" "}
+          <span className="sw-summary-hint">
+            Your own pool, events and member list
+          </span>
+        </summary>
+        <div className="sw-form-intro">
+          <strong>Make it yours.</strong>
+          <p>
+            Give your squad a name, add clear prediction questions, then choose
+            who settles the results.
+          </p>
+        </div>
         <label>
           Event resolution
           <select
@@ -400,37 +436,44 @@ export function Squads({
             </option>
           </select>
         </label>
-        <p>
-          For squad voting, add at least three gate-bound members and open each
-          event's vote before close. This is done in the voting panel, not
-          automatically during creation.
-        </p>
+        {resolutionMode === "vote" && (
+          <p className="sw-callout">
+            Before events close, add three verified members who have each traded
+            once, then open the vote in the Voting room.
+          </p>
+        )}
         <label>
           Existing ENS name you control (optional)
           <input value={ensName} onChange={(e) => setEnsName(e.target.value)} />
         </label>
         <p>
-          Your wallet confirms funding approval, creation, event descriptions
-          and creator membership separately. If interrupted after creation, use
-          Finish created squad setup.
+          Setup needs several wallet confirmations: funding approval, pool
+          creation, one per event, and membership. ENS adds up to three more. If
+          interrupted, your created pool is saved below.
         </p>
         <label>
           Squad name
-          <input value={name} onChange={(e) => setName(e.target.value)} />
+          <input
+            placeholder="e.g. The Weekend Club"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         </label>
         <label>
           Pool funding (test tokens)
           <input value={funding} onChange={(e) => setFunding(e.target.value)} />
         </label>
         <label>
-          Event criteria, one per line
+          Prediction questions · one per line (up to 8)
           <textarea
+            rows={5}
+            placeholder="Will our team ship a working demo before 6 PM? State how each answer will be checked."
             value={questions}
             onChange={(e) => setQuestions(e.target.value)}
           />
         </label>
         <label>
-          Close events in minutes
+          Time until events close · minutes
           <input value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </label>
         <p>
@@ -566,7 +609,7 @@ export function Squads({
             })
           }
         >
-          Approve funding and create squad
+          Create squad · confirm in wallet
         </button>
         <button
           disabled={busy || !wallet || !data}
@@ -609,15 +652,39 @@ export function Squads({
           disabled={busy || !wallet || !data}
           onClick={() => void run(() => finish(pending))}
         >
-          Finish created squad setup (no redeployment)
+          Continue saved squad setup
         </button>
       )}
       {market && (
-        <article>
-          <h3>{market.squad.members.length} members</h3>
+        <article className="sw-members">
+          <div className="sw-section-head">
+            <h3>People in this squad</h3>
+            <span className="sw-badge">
+              {market.squad.members.length} members
+            </span>
+          </div>
+          {!market.squad.members.length && (
+            <p>
+              No members yet. An admin can add friends or share an invitation
+              below.
+            </p>
+          )}
           {market.squad.members.map((a: string) => (
-            <p key={a}>
-              {a}
+            <div className="sw-member" key={a}>
+              <span className="sw-member-avatar" aria-hidden="true">
+                {a.slice(2, 4).toUpperCase()}
+              </span>
+              <a
+                title={a}
+                href={`https://sepolia.etherscan.io/address/${a}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {a.slice(0, 6)}…{a.slice(-4)}
+              </a>
+              {a.toLowerCase() === wallet?.toLowerCase() && (
+                <span className="sw-badge">You</span>
+              )}
               {admin && (
                 <button
                   disabled={busy}
@@ -628,293 +695,318 @@ export function Squads({
                     })
                   }
                 >
-                  Remove member
+                  Remove
                 </button>
               )}
-            </p>
+            </div>
           ))}
           {admin && (
-            <details>
-              <summary>Manage squad</summary>
-              <label>
-                Event resolution
-                <select
-                  value={resolutionMode}
-                  disabled={busy}
-                  onChange={(e) => setResolutionMode(e.target.value)}
-                >
-                  <option value="wallet">Creator wallet resolves</option>
-                  <option value="vote" disabled={!data?.voteResolver}>
-                    Squad voting
-                  </option>
-                </select>
-              </label>
-              <p>
-                For squad voting, add at least three gate-bound members and open
-                each event's vote before close. This is done in the voting
-                panel, not automatically during creation.
-              </p>
-              <label>
-                Existing ENS name to link
-                <input
-                  value={ensName}
-                  onChange={(e) => setEnsName(e.target.value)}
-                />
-              </label>
-              <button
-                disabled={busy}
-                onClick={() => void run(() => linkEns(ensName, address!))}
-              >
-                Link ENS records and verify
-              </button>
-              <label>
-                New event criteria
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                />
-              </label>
-              <label>
-                New event closes in minutes
-                <input
-                  value={minutes}
-                  onChange={(e) => setMinutes(e.target.value)}
-                />
-              </label>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    const free = Array.from({ length: 8 }, (_, id) => id).find(
-                      (id) => !market.events.some((e: any) => e.id === id),
-                    );
-                    if (
-                      free === undefined ||
-                      !text.trim() ||
-                      text.length > 4096 ||
-                      !/^\d+$/.test(minutes) ||
-                      Number(minutes) < 1 ||
-                      Number(minutes) > 525600
-                    )
-                      throw Error(
-                        "Choose clear criteria and a valid close time; the squad must have a free event slot.",
-                      );
-                    await send({
-                      to: address,
-                      data: encodeFunctionData({
-                        abi: lopmmEngineAbi,
-                        functionName: "defineEvent",
-                        args: [
-                          free,
-                          keccak256(toBytes(text.trim())),
-                          BigInt(
-                            Math.floor(Date.now() / 1000) +
-                              Number(minutes) * 60,
-                          ),
-                          resolutionMode === "vote"
-                            ? data.voteResolver
-                            : wallet,
-                        ],
-                      }),
-                      value: "0",
-                    });
-                    await registry("setEventText", [
-                      address,
-                      free,
-                      text.trim(),
-                    ]);
-                    await refresh();
-                  })
-                }
-              >
-                Define a new event (engine owner)
-              </button>
-              <label>
-                Add wallet addresses
-                <textarea
-                  value={addresses}
-                  onChange={(e) => setAddresses(e.target.value)}
-                />
-              </label>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    const list = addresses.trim().split(/\s+/);
-                    if (!list.length || list.some((a) => !isAddress(a)))
-                      throw Error("Enter valid public wallet addresses.");
-                    await registry("addMembers", [address, list]);
-                    setAddresses("");
-                    await refresh();
-                  })
-                }
-              >
-                Add members
-              </button>
-              <label>
-                Invite expires in hours
-                <input
-                  value={hours}
-                  onChange={(e) => setHours(e.target.value)}
-                />
-              </label>
-              <label>
-                Invite maximum uses (0 means unlimited)
-                <input value={uses} onChange={(e) => setUses(e.target.value)} />
-              </label>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    if (
-                      !/^\d+$/.test(hours) ||
-                      Number(hours) < 1 ||
-                      Number(hours) > 8760 ||
-                      !/^\d+$/.test(uses) ||
-                      BigInt(uses) >= 2n ** 32n
-                    )
-                      throw Error("Choose 1–8760 hours and a valid use limit.");
-                    const { wc } = clients();
-                    if (
-                      (await wc.getChainId()) !== 11155111 ||
-                      (await wc.getAddresses())[0]?.toLowerCase() !==
-                        wallet.toLowerCase()
-                    )
-                      throw Error("Connect the signed-in wallet on Sepolia.");
-                    const i = {
-                      engine: address!,
-                      nonce: BigInt(
-                        keccak256(crypto.getRandomValues(new Uint8Array(32))),
-                      ),
-                      expiresAt: BigInt(
-                        Math.floor(Date.now() / 1000) + Number(hours) * 3600,
-                      ),
-                      maxUses: Number(uses),
-                    };
-                    const signature = await wc.signTypedData({
-                      account: wallet,
-                      domain: {
-                        name: "VertigoRegistry",
-                        version: "1",
-                        chainId: 11155111,
-                        verifyingContract: data.registry,
-                      },
-                      types: {
-                        Invite: [
-                          { name: "engine", type: "address" },
-                          { name: "nonce", type: "uint256" },
-                          { name: "expiresAt", type: "uint64" },
-                          { name: "maxUses", type: "uint32" },
-                        ],
-                      },
-                      primaryType: "Invite",
-                      message: i,
-                    });
-                    setNonce(i.nonce.toString());
-                    setLink(
-                      `${window.location.origin}/join?${new URLSearchParams({ e: i.engine, n: i.nonce.toString(), x: i.expiresAt.toString(), m: String(i.maxUses), s: signature })}`,
-                    );
-                  })
-                }
-              >
-                Create invitation
-              </button>
-              {link && (
-                <p>
-                  <a href={link}>{link}</a>
-                </p>
-              )}
-              <label>
-                Invite nonce to revoke
-                <input
-                  value={nonce}
-                  onChange={(e) => setNonce(e.target.value)}
-                />
-              </label>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    if (!/^\d+$/.test(nonce) || BigInt(nonce) >= 2n ** 256n)
-                      throw Error("Enter a valid invite nonce.");
-                    await registry("revokeInvite", [address, BigInt(nonce)]);
-                    setLink("");
-                  })
-                }
-              >
-                Revoke invitation
-              </button>
-              <label>
-                Shared slip title
-                <input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </label>
-              <label>
-                Event IDs and sides (example: 0:Y,1:N)
-                <input value={slip} onChange={(e) => setSlip(e.target.value)} />
-              </label>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    const legs = slip
-                      .split(",")
-                      .map((s) => {
-                        const m = /^\s*([0-7]):([YN])\s*$/i.exec(s);
-                        if (!m)
-                          throw Error("Use event:side pairs such as 0:Y,1:N.");
-                        return {
-                          id: Number(m[1]),
-                          yes: m[2]!.toUpperCase() === "Y",
-                        };
-                      })
-                      .sort((a, b) => a.id - b.id);
-                    if (
-                      legs.length > 3 ||
-                      new Set(legs.map((l) => l.id)).size !== legs.length ||
-                      !title.trim() ||
-                      toBytes(title).length > 96 ||
-                      legs.some(
-                        (l) =>
-                          !market.events.some(
-                            (e: any) => e.id === l.id && e.state === 0,
-                          ),
-                      )
-                    )
-                      throw Error(
-                        "Choose 1–3 distinct open events and a short title.",
-                      );
-                    await registry("addParlay", [
-                      address,
-                      legs.reduce((m, l) => m | (1 << l.id), 0),
-                      legs.reduce((s, l) => s * 2 + Number(l.yes), 0),
-                      title,
-                    ]);
-                    await refresh();
-                  })
-                }
-              >
-                Publish shared slip
-              </button>
-              {market.squad.parlays.map((p: any) => (
-                <p key={p.index}>
-                  {p.title}
-                  <button
+            <>
+              <details>
+                <summary>Events & squad name</summary>
+                <label>
+                  Event resolution
+                  <select
+                    value={resolutionMode}
                     disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        await registry("removeParlay", [address, p.index]);
-                        await refresh();
-                      })
-                    }
+                    onChange={(e) => setResolutionMode(e.target.value)}
                   >
-                    Remove shared slip
-                  </button>
+                    <option value="wallet">Creator wallet resolves</option>
+                    <option value="vote" disabled={!data?.voteResolver}>
+                      Squad voting
+                    </option>
+                  </select>
+                </label>
+                <p>
+                  For squad voting, add at least three gate-bound members and
+                  open each event's vote before close. This is done in the
+                  voting panel, not automatically during creation.
                 </p>
-              ))}
-            </details>
+                <label>
+                  Existing ENS name to link
+                  <input
+                    value={ensName}
+                    onChange={(e) => setEnsName(e.target.value)}
+                  />
+                </label>
+                <button
+                  disabled={busy}
+                  onClick={() => void run(() => linkEns(ensName, address!))}
+                >
+                  Link ENS records and verify
+                </button>
+                <label>
+                  New event criteria
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                  />
+                </label>
+                <label>
+                  New event closes in minutes
+                  <input
+                    value={minutes}
+                    onChange={(e) => setMinutes(e.target.value)}
+                  />
+                </label>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      const free = Array.from(
+                        { length: 8 },
+                        (_, id) => id,
+                      ).find(
+                        (id) => !market.events.some((e: any) => e.id === id),
+                      );
+                      if (
+                        free === undefined ||
+                        !text.trim() ||
+                        text.length > 4096 ||
+                        !/^\d+$/.test(minutes) ||
+                        Number(minutes) < 1 ||
+                        Number(minutes) > 525600
+                      )
+                        throw Error(
+                          "Choose clear criteria and a valid close time; the squad must have a free event slot.",
+                        );
+                      await send({
+                        to: address,
+                        data: encodeFunctionData({
+                          abi: lopmmEngineAbi,
+                          functionName: "defineEvent",
+                          args: [
+                            free,
+                            keccak256(toBytes(text.trim())),
+                            BigInt(
+                              Math.floor(Date.now() / 1000) +
+                                Number(minutes) * 60,
+                            ),
+                            resolutionMode === "vote"
+                              ? data.voteResolver
+                              : wallet,
+                          ],
+                        }),
+                        value: "0",
+                      });
+                      await registry("setEventText", [
+                        address,
+                        free,
+                        text.trim(),
+                      ]);
+                      await refresh();
+                    })
+                  }
+                >
+                  Define a new event (engine owner)
+                </button>
+              </details>
+              <details>
+                <summary>Members & invitations</summary>
+                <label>
+                  Add wallet addresses
+                  <textarea
+                    value={addresses}
+                    onChange={(e) => setAddresses(e.target.value)}
+                  />
+                </label>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      const list = addresses.trim().split(/\s+/);
+                      if (!list.length || list.some((a) => !isAddress(a)))
+                        throw Error("Enter valid public wallet addresses.");
+                      await registry("addMembers", [address, list]);
+                      setAddresses("");
+                      await refresh();
+                    })
+                  }
+                >
+                  Add members
+                </button>
+                <label>
+                  Invite expires in hours
+                  <input
+                    value={hours}
+                    onChange={(e) => setHours(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Invite maximum uses (0 means unlimited)
+                  <input
+                    value={uses}
+                    onChange={(e) => setUses(e.target.value)}
+                  />
+                </label>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      if (
+                        !/^\d+$/.test(hours) ||
+                        Number(hours) < 1 ||
+                        Number(hours) > 8760 ||
+                        !/^\d+$/.test(uses) ||
+                        BigInt(uses) >= 2n ** 32n
+                      )
+                        throw Error(
+                          "Choose 1–8760 hours and a valid use limit.",
+                        );
+                      const { wc } = clients();
+                      if (
+                        (await wc.getChainId()) !== 11155111 ||
+                        (await wc.getAddresses())[0]?.toLowerCase() !==
+                          wallet.toLowerCase()
+                      )
+                        throw Error("Connect the signed-in wallet on Sepolia.");
+                      const i = {
+                        engine: address!,
+                        nonce: BigInt(
+                          keccak256(crypto.getRandomValues(new Uint8Array(32))),
+                        ),
+                        expiresAt: BigInt(
+                          Math.floor(Date.now() / 1000) + Number(hours) * 3600,
+                        ),
+                        maxUses: Number(uses),
+                      };
+                      const signature = await wc.signTypedData({
+                        account: wallet,
+                        domain: {
+                          name: "VertigoRegistry",
+                          version: "1",
+                          chainId: 11155111,
+                          verifyingContract: data.registry,
+                        },
+                        types: {
+                          Invite: [
+                            { name: "engine", type: "address" },
+                            { name: "nonce", type: "uint256" },
+                            { name: "expiresAt", type: "uint64" },
+                            { name: "maxUses", type: "uint32" },
+                          ],
+                        },
+                        primaryType: "Invite",
+                        message: i,
+                      });
+                      setNonce(i.nonce.toString());
+                      setLink(
+                        `${window.location.origin}/join?${new URLSearchParams({ e: i.engine, n: i.nonce.toString(), x: i.expiresAt.toString(), m: String(i.maxUses), s: signature })}`,
+                      );
+                    })
+                  }
+                >
+                  Create invitation
+                </button>
+                {link && (
+                  <p>
+                    <a href={link}>{link}</a>
+                  </p>
+                )}
+                <label>
+                  Invite nonce to revoke
+                  <input
+                    value={nonce}
+                    onChange={(e) => setNonce(e.target.value)}
+                  />
+                </label>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      if (!/^\d+$/.test(nonce) || BigInt(nonce) >= 2n ** 256n)
+                        throw Error("Enter a valid invite nonce.");
+                      await registry("revokeInvite", [address, BigInt(nonce)]);
+                      setLink("");
+                    })
+                  }
+                >
+                  Revoke invitation
+                </button>
+              </details>
+              <details>
+                <summary>Shared predictions</summary>
+                <p>
+                  Save a combination for your friends to try. Everyone buys
+                  their own position.
+                </p>
+                <label>
+                  Shared slip title
+                  <input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Event IDs and sides (example: 0:Y,1:N)
+                  <input
+                    value={slip}
+                    onChange={(e) => setSlip(e.target.value)}
+                  />
+                </label>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      const legs = slip
+                        .split(",")
+                        .map((s) => {
+                          const m = /^\s*([0-7]):([YN])\s*$/i.exec(s);
+                          if (!m)
+                            throw Error(
+                              "Use event:side pairs such as 0:Y,1:N.",
+                            );
+                          return {
+                            id: Number(m[1]),
+                            yes: m[2]!.toUpperCase() === "Y",
+                          };
+                        })
+                        .sort((a, b) => a.id - b.id);
+                      if (
+                        legs.length > 3 ||
+                        new Set(legs.map((l) => l.id)).size !== legs.length ||
+                        !title.trim() ||
+                        toBytes(title).length > 96 ||
+                        legs.some(
+                          (l) =>
+                            !market.events.some(
+                              (e: any) => e.id === l.id && e.state === 0,
+                            ),
+                        )
+                      )
+                        throw Error(
+                          "Choose 1–3 distinct open events and a short title.",
+                        );
+                      await registry("addParlay", [
+                        address,
+                        legs.reduce((m, l) => m | (1 << l.id), 0),
+                        legs.reduce((s, l) => s * 2 + Number(l.yes), 0),
+                        title,
+                      ]);
+                      await refresh();
+                    })
+                  }
+                >
+                  Publish shared slip
+                </button>
+                {market.squad.parlays.map((p: any) => (
+                  <p key={p.index}>
+                    {p.title}
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await registry("removeParlay", [address, p.index]);
+                          await refresh();
+                        })
+                      }
+                    >
+                      Remove shared slip
+                    </button>
+                  </p>
+                ))}
+              </details>
+            </>
           )}
           <details>
             <summary>Resolve closed events</summary>
@@ -961,7 +1053,7 @@ export function Squads({
               ))}
           </details>
           <details>
-            <summary>Publish frozen event description</summary>
+            <summary>Advanced · restore an event description</summary>
             <label>
               Event ID
               <input

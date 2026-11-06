@@ -158,18 +158,24 @@ export function Voting({
     <section aria-label="Squad voting">
       <h2>Squad voting</h2>
       <p>
-        Open a vote before its event closes. The member list is frozen at
-        opening; joining later does not add a vote. Three distinct gate-bound
-        identities are required: each wallet must verify with World and make one
-        voucher-backed purchase before opening.
+        Review a proposed result, raise a challenge, or cast your vote. Every
+        decision follows the event’s original rules.
       </p>
-      <p>
-        After close, the proposer has 10 minutes to submit a result. Members
-        have 2 minutes to challenge it. A challenge starts a 5-minute vote; a
-        strict majority decides Yes, No or Void. An unchallenged result can be
-        finalized after 2 minutes. A missed proposal or a vote without a
-        majority becomes Void after its deadline.
-      </p>
+      <details>
+        <summary>How squad voting works</summary>
+        <p>
+          An admin opens the vote before close with at least three distinct
+          verified members who have each made a purchase. That member list is
+          fixed for this vote.
+        </p>
+        <p>
+          After close, the proposer has 10 minutes to submit a result. Members
+          then have 2 minutes to challenge it. A challenge starts a 5-minute
+          vote; more than half the members must agree. Without a challenge, the
+          result can be finalized after 2 minutes. A missed proposal or no
+          majority results in Void.
+        </p>
+      </details>
       <label>
         Voting event
         <select
@@ -254,26 +260,29 @@ export function Voting({
                 disabled={!allowed("open")}
                 onClick={() => void run(() => act("open"))}
               >
-                Open and freeze electorate
+                Open vote · lock member list
               </button>
             </>
           ) : (
             <>
               <p>
-                Frozen electorate: {v.electorateSize} · Strict majority needed:{" "}
+                Members in this vote: {v.electorateSize} · Votes needed:{" "}
                 {v.majority}
               </p>
-              <ul>
-                {v.electorate.map((a: string) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
+              <details>
+                <summary>View eligible wallets</summary>
+                <ul>
+                  {v.electorate.map((a: string) => (
+                    <li key={a}>{a}</li>
+                  ))}
+                </ul>
+              </details>
               <p>
                 {!wallet
                   ? "Connect your wallet to check whether you can vote."
                   : view.eligibility.elector
-                    ? "Your wallet is an elector."
-                    : "Your wallet is not in this frozen electorate."}{" "}
+                    ? "You can vote in this event."
+                    : "You are not on this event’s fixed voter list."}{" "}
                 {view.eligibility.voted
                   ? "Your vote has already been recorded."
                   : ""}
@@ -309,8 +318,8 @@ export function Voting({
           {v.phase === "open" && (
             <>
               <p>
-                Use the ENS panel below for signed ENS publication/import. The
-                direct proposer-only fallback is available after close.
+                Use Publish a result to sign and publish through ENS. The direct
+                proposer-only fallback is available after close.
               </p>
               <details>
                 <summary>Direct proposal fallback</summary>

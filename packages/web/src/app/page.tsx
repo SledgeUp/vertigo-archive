@@ -572,7 +572,7 @@ export default function Home() {
         </div>
       )}
       <div className="shell">
-        <section className="heading">
+        <section className="heading" hidden={config?.mode === "live" && tab === "Squad"}>
           <div>
             <h1>
               Pick a market.
