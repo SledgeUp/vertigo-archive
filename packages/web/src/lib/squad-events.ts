@@ -1,7 +1,8 @@
-import { createPublicClient, http, type Address, type Hex } from "viem";
+import { createPublicClient, type Address, type Hex } from "viem";
 import { sepolia } from "viem/chains";
 import { lopmmEngineAbi, vertigoRegistryAbi } from "@vertigo/protocol-client/abi";
 import manifest from "../../../../deployments/11155111.json";
+import { readTransport } from "./rpc";
 
 /** Read-only view of one deployed squad's events, for the globe's squad panel. */
 export interface SquadEvent {
@@ -20,7 +21,7 @@ export interface SquadEvent {
 const ZERO = `0x${"00".repeat(32)}`;
 const client = createPublicClient({
   chain: sepolia,
-  transport: http("https://ethereum-sepolia-rpc.publicnode.com", { batch: { wait: 16 }, retryCount: 3 }),
+  transport: readTransport(),
   batch: { multicall: { wait: 16 } },
 });
 

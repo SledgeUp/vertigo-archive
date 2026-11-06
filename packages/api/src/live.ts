@@ -37,7 +37,7 @@ import {
   type Venue,
 } from "@vertigo/protocol-client/engine";
 import { VertigoError, type Engine, type Leg } from "@vertigo/interfaces";
-import { Store } from "./store";
+import type { DocumentStore } from "./store";
 import communityEvents from "../../../deployments/community-events.json";
 import { WorldService } from "./world";
 import type { Session } from "./auth";
@@ -69,7 +69,7 @@ export class LiveService {
   constructor(
     readonly manifest: LiveManifest,
     readonly rpc: string,
-    readonly store: Store,
+    readonly store: DocumentStore,
     readonly world: WorldService,
   ) {
     this.client = createEngineReadClient(rpc);
@@ -360,7 +360,7 @@ export class LiveService {
         "Choose one to three different events with Yes or No outcomes.",
       );
     }
-    const binding = this.world.verifiedBinding(s);
+    const binding = await this.world.verifiedBinding(s);
     const amountUsdc = parseUnits(b.budget, 6);
     const deadline = BigInt(Math.floor(Date.now() / 1000) + 180);
     const result = await quoteByAmount(this.client, engine, {
@@ -446,7 +446,7 @@ export class LiveService {
         })),
         authorizationEnvironment: auth.environment,
       });
-      this.store.set("live-quote", quote.id, quote);
+      await this.store.set("live-quote", quote.id, quote);
       return quote;
     }
     const { approve, trade } = buildAmountTrade(result, authorization);
@@ -494,11 +494,11 @@ export class LiveService {
       approve,
       venue,
     });
-    this.store.set("live-quote", quote.id, quote);
+    await this.store.set("live-quote", quote.id, quote);
     return quote;
   }
-  saved(s: Session, id: string) {
-    const q = this.store.get<any>("live-quote", id);
+  async saved(s: Session, id: string) {
+    const q = await this.store.get<any>("live-quote", id);
     if (!q || !eq(q.owner, s.wallet))
       throw new VertigoError(
         "QUOTE_NOT_FOUND",
@@ -508,7 +508,7 @@ export class LiveService {
     return q;
   }
   async confirm(s: Session, id: string, hash: Hex) {
-    const q = this.saved(s, id);
+    const q = await this.saved(s, id);
     const [tx, r] = await Promise.all([
       this.client.getTransaction({ hash }),
       this.client.getTransactionReceipt({ hash }),
@@ -523,7 +523,7 @@ export class LiveService {
       throw new Error(
         "Transaction does not match the signed-in wallet and quoted purchase.",
       );
-    this.store.set("live-trade", hash, {
+    await this.store.set("live-trade", hash, {
       hash,
       quoteId: id,
       engine: q.engine,

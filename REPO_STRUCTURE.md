@@ -30,6 +30,7 @@ vertigo/
 │   │       ├── db/              # Schema, migrations and repositories
 │   │       ├── indexer/         # Durable logs, backfill and reorg recovery
 │   │       └── jobs/            # Limited keeper orchestration
+│   ├── api-host/                # Serverless host for api (Vercel); web proxies /api here
 │   ├── contracts/               # SMART CONTRACTS — A
 │   │   ├── foundry.toml
 │   │   ├── src/
