@@ -852,3 +852,141 @@ button.btn:disabled {
 .command-hud .br > * {
   text-shadow: 0 0 12px var(--ink-0), 0 0 3px var(--ink-0);
 }
+
+/* ---------------------------------------------------------------- venue switch */
+
+.venue-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.venue-switch button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 48px;
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  border-right: 1px solid var(--line-2);
+  background: var(--ink-0);
+  color: var(--text-2);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+
+.venue-switch button:last-child {
+  border-right: 0;
+}
+
+.venue-switch button b {
+  font: 500 var(--fs-13) / 1.2 var(--font-sans);
+}
+
+.venue-switch button span {
+  font: 400 var(--fs-11) / 1.2 var(--font-mono);
+  color: var(--text-3);
+}
+
+.venue-switch button:hover:not(:disabled) {
+  background: var(--ink-2);
+  color: var(--text);
+}
+
+.venue-switch button[aria-checked="true"] {
+  background: var(--ice-100);
+  color: var(--accent-ink);
+}
+
+.venue-switch button[aria-checked="true"] span {
+  color: rgb(8 16 30 / 0.65);
+}
+
+.venue-switch button.is-pending {
+  background: var(--ink-3);
+  color: var(--text);
+}
+
+.venue-switch button:disabled:not([aria-checked="true"]) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.venue-note {
+  margin-top: var(--s-2);
+  font-size: var(--fs-12);
+}
+
+.badge.venue-0 {
+  color: var(--silver);
+}
+
+.badge.venue-1 {
+  color: var(--accent);
+  border-color: rgb(159 187 228 / 0.4);
+}
+
+.badge.venue-2 {
+  color: var(--yes);
+  border-color: rgb(143 196 183 / 0.4);
+}
+
+.venue-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--s-4);
+  margin-bottom: var(--s-6);
+}
+
+.venue-overview p {
+  margin: var(--s-2) 0 var(--s-4);
+  font-size: var(--fs-13);
+  line-height: 1.6;
+}
+
+.venue-legend {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.venue-legend > div {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  background: var(--ink-1);
+  font-size: var(--fs-12);
+}
+
+.venue-legend span {
+  color: var(--text-3);
+}
+
+.venue-facts {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: var(--s-2) var(--s-3);
+  margin-top: var(--s-3);
+  font-size: var(--fs-13);
+}
+
+.venue-facts > span:nth-child(odd) {
+  color: var(--text-3);
+}
+
+.venue-table td {
+  vertical-align: middle;
+}
+
+@media (max-width: 1000px) {
+  .venue-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
