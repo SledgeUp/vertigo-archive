@@ -990,3 +990,15 @@ button.btn:disabled {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Sortable column header (resolution table). */
+.sort-head {
+  all: unset;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.sort-head:hover { color: var(--text, #fff); }
+.sort-head:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
