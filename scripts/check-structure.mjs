@@ -15,6 +15,7 @@ const packages = [
   "ens",
   "cre",
   "bots",
+  "design",
 ];
 const names = new Set(packages.map((name) => `@vertigo/${name}`));
 for (const name of packages) {
@@ -42,6 +43,7 @@ for (const name of packages) {
   const dependencies = Object.keys(manifest.dependencies ?? {});
   if (name === "web") assert.ok(!dependencies.includes("@vertigo/api"));
   if (name === "admin") assert.ok(!dependencies.some((d) => d === "@vertigo/api" || d === "@vertigo/web"));
+  if (name === "design") assert.ok(!dependencies.some((d) => d.startsWith("@vertigo/")));
   if (name === "api") assert.ok(!dependencies.includes("@vertigo/web"));
   if (name === "lopmm-core") assert.equal(dependencies.length, 0);
 }

@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@vertigo/design": "workspace:*",
     "@vertigo/interfaces": "workspace:*",
     "@vertigo/protocol-client": "workspace:*",
     "@worldcoin/idkit": "4.6.0",

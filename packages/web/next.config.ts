@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
-  transpilePackages: ["@vertigo/interfaces", "@vertigo/protocol-client"],
+  transpilePackages: ["@vertigo/design", "@vertigo/interfaces", "@vertigo/protocol-client"],
   async rewrites() {
     return [
       {
