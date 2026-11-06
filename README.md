@@ -2,6 +2,14 @@
 
 Prediction positions for friend groups. A shared engine prices one-to-three-leg combinations; every position shows all scenario payouts, including partial matches.
 
+## Live on Sepolia
+
+Trades execute on the official 1inch Aqua registry through a stock SwapVM v1.0.2 router, which runs
+our LOPMM engine via the `Extruction` opcode and delivers an onchain position NFT. For the call
+path, live addresses and transactions, see
+**[docs/1inch/LIVE_INTEGRATION.md](docs/1inch/LIVE_INTEGRATION.md)**. The current status summary is
+at the top of [docs/STATUS.md](docs/STATUS.md). Sections below describe earlier stages.
+
 ## Current build
 
 This branch implements the application-side foundation and a **local reference-fixture preview**. It is not a deployed prediction market.
