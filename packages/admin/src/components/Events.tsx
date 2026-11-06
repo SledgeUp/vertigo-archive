@@ -225,7 +225,15 @@ export function ParlayBuilder({ engines, refresh }: Props) {
 /** One-click resolution: owner closes and resolves immediately; a resolver resolves after close. */
 export function ResolvePanel({ engines, refresh }: Props) {
   const { account, send } = useWallet();
-  const rows = engines.flatMap((engine) => engine.events.filter((e) => e.defined).map((event) => ({ engine, event })));
+  const [order, setOrder] = useState<"asc" | "desc">("asc");
+  const rows = engines
+    .flatMap((engine) => engine.events.filter((e) => e.defined).map((event) => ({ engine, event })))
+    .sort(
+      (a, b) =>
+        (order === "asc" ? 1 : -1) * (a.event.closesAt - b.event.closesAt) ||
+        a.engine.name.localeCompare(b.engine.name) ||
+        a.event.id - b.event.id,
+    );
 
   async function settle(engine: EngineView, id: number, outcome: number) {
     const isOwner = same(engine.owner, account);
@@ -253,7 +261,24 @@ export function ResolvePanel({ engines, refresh }: Props) {
       </div>
       <table>
         <thead>
-          <tr><th>Engine</th><th>#</th><th>Question</th><th>Yes</th><th>State</th><th>Closes</th><th>Outcome</th></tr>
+          <tr>
+            <th>Engine</th>
+            <th>#</th>
+            <th>Question</th>
+            <th>Yes</th>
+            <th>State</th>
+            <th aria-sort={order === "asc" ? "ascending" : "descending"}>
+              <button
+                type="button"
+                className="sort-head"
+                onClick={() => setOrder((o) => (o === "asc" ? "desc" : "asc"))}
+                title="Sort by close time"
+              >
+                Closes (IST) {order === "asc" ? "↑" : "↓"}
+              </button>
+            </th>
+            <th>Outcome</th>
+          </tr>
         </thead>
         <tbody>
           {rows.map(({ engine, event }) => (

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { encodeFunctionData, isAddress, recoverAddress, type Address, type Hex } from "viem";
 import { vertigoFactoryAbi, vertigoRegistryAbi } from "@vertigo/protocol-client/abi";
 import { addresses, publicClient } from "../lib/config";
+import { when } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { Action, ActivityFeed, AddressLink, ConnectBar } from "./ui";
 
@@ -112,7 +113,7 @@ export function JoinClient() {
           </div>
         )}
         <div className="muted" style={{ margin: "8px 0" }}>
-          Expires {new Date(Number(invite.expiresAt) * 1000).toLocaleString()}
+          Expires {when(Number(invite.expiresAt))}
           {invite.maxUses ? ` · up to ${invite.maxUses} members` : ""}
         </div>
         {expired && <div className="error">This invite has expired.</div>}
