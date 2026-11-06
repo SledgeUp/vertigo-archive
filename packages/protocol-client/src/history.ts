@@ -38,35 +38,35 @@ export interface EventHistory {
 }
 
 /**
- * Price history of one event without log queries. Every position NFT stores its trade (mask,
- * side, requested target, version, time), so replaying them in mint order through the
- * contract-identical LOPMM model rebuilds the engine's books after each trade. The result is
- * cross-checked against the engine's live quote; on mismatch only the current price is trusted.
+ * Price history of every defined event on one engine, without log queries. Every position NFT
+ * stores its trade (mask, side, requested target, version, time), so replaying them once in mint
+ * order through the contract-identical LOPMM model rebuilds the engine's books after each trade.
+ * Each event's replayed price is cross-checked against the engine's live quote; on mismatch only
+ * the current price is trusted for that event.
  */
-export async function readEventHistory(
+export async function readEngineHistory(
   client: PublicClient,
   engine: Address,
-  eventId: number,
   options: { registry?: Address } = {},
-): Promise<EventHistory> {
+): Promise<EventHistory[]> {
   const registry = options.registry ?? null;
   const [config, positionsAddress] = await Promise.all([
     client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'config' }),
     client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'positions' }),
   ]);
-  if (eventId < 0 || eventId >= config.eventCount) throw new Error('Unknown event');
-  const mask = 1 << eventId;
-  const [[info, state], quote, nextId, text] = await Promise.all([
-    client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'eventInfo', args: [eventId] }),
-    client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'quote', args: [mask] }),
+  const eventIds = Array.from({ length: config.eventCount }, (_, k) => k);
+  const [infos, quotes, texts, nextId] = await Promise.all([
+    Promise.all(eventIds.map((id) => client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'eventInfo', args: [id] }))),
+    Promise.all(eventIds.map((id) => client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'quote', args: [1 << id] }))),
+    Promise.all(
+      eventIds.map((id) =>
+        registry
+          ? client.readContract({ address: registry, abi: vertigoRegistryAbi, functionName: 'eventText', args: [engine, id] }).catch(() => '')
+          : Promise.resolve(''),
+      ),
+    ),
     client.readContract({ address: positionsAddress, abi: vertigoPositionsAbi, functionName: 'nextId' }),
-    registry
-      ? client
-          .readContract({ address: registry, abi: vertigoRegistryAbi, functionName: 'eventText', args: [engine, eventId] })
-          .catch(() => '')
-      : Promise.resolve(''),
   ]);
-  if (info.criteriaHash === ZERO) throw new Error('Event is not defined');
   const ids = Array.from({ length: Math.max(0, Number(nextId) - 1) }, (_, i) => BigInt(i + 1));
   const records = await Promise.all(
     ids.map((id) => client.readContract({ address: positionsAddress, abi: vertigoPositionsAbi, functionName: 'position', args: [id] })),
@@ -79,10 +79,8 @@ export async function readEventHistory(
     feeBps: BigInt(config.feeBps),
     probabilityFloorWad: config.floorWad,
   });
-  const currentYesWad = quote[1] ?? WAD / 2n;
-  const points: HistoryPoint[] = [];
-  let volumeUsdc = 0n;
-  let tradeCount = 0;
+  const defined = eventIds.filter((id) => infos[id]![0].criteriaHash !== ZERO);
+  const acc = new Map(defined.map((id) => [id, { points: [] as HistoryPoint[], volumeUsdc: 0n, tradeCount: 0 }]));
   let replayed = true;
   const ordered = records.map((p, i) => ({ id: ids[i]!, p })).sort((a, b) => Number(a.p.stateVersion - b.p.stateVersion));
   for (const { id, p } of ordered) {
@@ -92,39 +90,58 @@ export async function readEventHistory(
       replayed = false;
       break;
     }
-    if ((p.mask & mask) === 0) continue;
-    if (points.length === 0) {
-      points.push({ time: Number(p.createdAt), yesWad: WAD / 2n, positionId: null, side: null, premiumUsdc: 0n, legs: 0 });
-    }
     // Side bits follow the legs' event ids in ascending order, highest bit first.
-    const legIds = Array.from({ length: config.eventCount }, (_, k) => k).filter((k) => (p.mask & (1 << k)) !== 0);
-    const position = legIds.indexOf(eventId);
-    const bit = (p.side >> (legIds.length - 1 - position)) & 1;
-    points.push({
-      time: Number(p.createdAt),
-      yesWad: market.quote(mask)[1]!,
-      positionId: id,
-      side: bit,
-      premiumUsdc: p.premiumUsdc,
-      legs: legIds.length,
-    });
-    volumeUsdc += p.premiumUsdc;
-    tradeCount++;
+    const legIds = eventIds.filter((k) => (p.mask & (1 << k)) !== 0);
+    for (const [position, eventId] of legIds.entries()) {
+      const a = acc.get(eventId);
+      if (!a) continue;
+      if (a.points.length === 0) {
+        a.points.push({ time: Number(p.createdAt), yesWad: WAD / 2n, positionId: null, side: null, premiumUsdc: 0n, legs: 0 });
+      }
+      a.points.push({
+        time: Number(p.createdAt),
+        yesWad: market.quote(1 << eventId)[1]!,
+        positionId: id,
+        side: (p.side >> (legIds.length - 1 - position)) & 1,
+        premiumUsdc: p.premiumUsdc,
+        legs: legIds.length,
+      });
+      a.volumeUsdc += p.premiumUsdc;
+      a.tradeCount++;
+    }
   }
-  const consistent = replayed && market.quote(mask)[1] === currentYesWad;
-  return {
-    engine,
-    eventId,
-    text,
-    closesAt: Number(info.closesAt),
-    state,
-    resolved: info.resolved,
-    outcome: info.outcome,
-    resolver: info.resolver,
-    currentYesWad,
-    points: consistent ? points : [],
-    tradeCount,
-    volumeUsdc,
-    consistent,
-  };
+  return defined.map((eventId) => {
+    const [info, state] = infos[eventId]!;
+    const a = acc.get(eventId)!;
+    const currentYesWad = quotes[eventId]![1] ?? WAD / 2n;
+    const consistent = replayed && market.quote(1 << eventId)[1] === currentYesWad;
+    return {
+      engine,
+      eventId,
+      text: texts[eventId]!,
+      closesAt: Number(info.closesAt),
+      state,
+      resolved: info.resolved,
+      outcome: info.outcome,
+      resolver: info.resolver,
+      currentYesWad,
+      points: consistent ? a.points : [],
+      tradeCount: a.tradeCount,
+      volumeUsdc: a.volumeUsdc,
+      consistent,
+    } satisfies EventHistory;
+  });
+}
+
+/** History of a single event; see readEngineHistory. */
+export async function readEventHistory(
+  client: PublicClient,
+  engine: Address,
+  eventId: number,
+  options: { registry?: Address } = {},
+): Promise<EventHistory> {
+  const all = await readEngineHistory(client, engine, options);
+  const found = all.find((h) => h.eventId === eventId);
+  if (!found) throw new Error('Event is not defined');
+  return found;
 }

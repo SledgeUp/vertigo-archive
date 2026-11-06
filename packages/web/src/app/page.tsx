@@ -36,6 +36,7 @@ import { LiveTrading } from "../features/live-trading";
 import { EnsPermissions } from "../features/ens-permissions";
 
 import { SquadGlobe } from "../components/SquadGlobe";
+import { LiveMarketGrid } from "../components/LiveMarketGrid";
 import { EventSheet, type SheetTarget } from "../components/EventSheet";
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
@@ -631,10 +632,11 @@ export default function Home() {
                       labels={short}
                     />
                   </section>
-                  <section className="events-section">
+                  <LiveMarketGrid />
+                  <section className="events-section sample-section">
                     <div className="events-heading">
-                      <h2>What happens next?</h2>
-                      <span>{markets.length} events</span>
+                      <h2>Practice markets</h2>
+                      <span>{markets.length} sample events · build a demo slip</span>
                     </div>
                     <div
                       className="filters"
