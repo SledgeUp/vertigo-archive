@@ -9,14 +9,16 @@ import { Dashboard } from "./Dashboard";
 import { CreateEvents, ParlayBuilder, ResolvePanel } from "./Events";
 import { CreateSquad, MembersAndInvites } from "./Squads";
 import { SystemControls, Treasury } from "./System";
+import { VenuesPanel } from "./Venues";
 import { VotesPanel } from "./Votes";
 import { ActivityFeed, AddressLink, ConnectBar } from "./ui";
 
-const TABS = ["Command", "Events & parlays", "Resolve", "Votes", "Squads & invites", "Treasury", "System"] as const;
+const TABS = ["Command", "Venues", "Events & parlays", "Resolve", "Votes", "Squads & invites", "Treasury", "System"] as const;
 export type Tab = (typeof TABS)[number];
 
 const HEADINGS: Record<Tab, [string, string]> = {
   Command: ["Command", "Every engine on Sepolia: collateral, liabilities and open markets."],
+  Venues: ["Venues", "Switch each engine between 1inch Aqua, Uniswap v4 or both. Enforced onchain."],
   "Events & parlays": ["Events & parlays", "Define events with frozen criteria and publish parlay presets."],
   Resolve: ["Resolve", "Post final outcomes. Results are immutable once written."],
   Votes: ["Votes", "Squad resolution: proposal, challenge, vote and finalize."],
@@ -152,7 +154,10 @@ export function AdminConsole() {
             </div>
           )}
           {error && <div className="error">{error}</div>}
-          {tab === "Command" && <Dashboard engines={engines} loading={loading && !engines.length} go={setTab} />}
+          {tab === "Command" && (
+            <Dashboard engines={engines} loading={loading && !engines.length} go={setTab} refresh={refresh} />
+          )}
+          {tab === "Venues" && <VenuesPanel engines={engines} refresh={refresh} />}
           {tab === "Events & parlays" && (
             <div className="grid">
               <CreateEvents {...props} />

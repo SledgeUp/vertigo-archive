@@ -7,6 +7,7 @@ import type { EngineView } from "../lib/data";
 import { outcomeLabel, pct, stateLabel, usdc, when } from "../lib/format";
 import type { Tab } from "./AdminConsole";
 import { AddressLink } from "./ui";
+import { VenueSwitch, venueLabel } from "./Venues";
 
 const Globe = dynamic(() => import("@vertigo/design/globe"), {
   ssr: false,
@@ -23,10 +24,12 @@ export function Dashboard({
   engines,
   loading,
   go,
+  refresh,
 }: {
   engines: EngineView[];
   loading: boolean;
   go: (tab: Tab) => void;
+  refresh(): Promise<void>;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const active = engines.find((e) => e.engine === selected) ?? null;
@@ -119,7 +122,13 @@ export function Dashboard({
 
         <aside className="drawer" aria-live="polite">
           {active ? (
-            <EngineDrawer engine={active} coord={formatCoord(places.get(active.engine)!)} go={go} onClose={() => setSelected(null)} />
+            <EngineDrawer
+              engine={active}
+              coord={formatCoord(places.get(active.engine)!)}
+              go={go}
+              refresh={refresh}
+              onClose={() => setSelected(null)}
+            />
           ) : (
             <Overview engines={engines} loading={loading} onPick={setSelected} />
           )}
@@ -138,6 +147,7 @@ export function Dashboard({
               <th>Positions</th>
               <th>Members</th>
               <th>Open</th>
+              <th>Venue</th>
             </tr>
           </thead>
           <tbody>
@@ -168,13 +178,16 @@ export function Dashboard({
                   <td className="num">{(e.nextPositionId - 1n).toString()}</td>
                   <td className="num">{e.members.length}</td>
                   <td className="num">{e.events.filter((ev) => ev.defined && ev.state === 0).length}</td>
+                  <td>
+                    <span className={`badge venue-${e.venueMode}`}>{venueLabel(e.venueMode)}</span>
+                  </td>
                 </tr>
               );
             })}
             {loading &&
               [0, 1, 2].map((i) => (
                 <tr key={i}>
-                  <td colSpan={8}>
+                  <td colSpan={9}>
                     <div className="v-skeleton" style={{ height: 14 }} />
                   </td>
                 </tr>
@@ -234,11 +247,13 @@ function EngineDrawer({
   engine,
   coord,
   go,
+  refresh,
   onClose,
 }: {
   engine: EngineView;
   coord: string;
   go: (tab: Tab) => void;
+  refresh(): Promise<void>;
   onClose: () => void;
 }) {
   const util = ratio(engine.reservedUsdc, engine.balanceUsdc);
@@ -286,6 +301,13 @@ function EngineDrawer({
         <div className="meter-legend">
           <span>Reserved {usdc(engine.reservedUsdc)}</span>
           <span>{util.toFixed(1)}% of collateral</span>
+        </div>
+      </div>
+
+      <div className="drawer-sec">
+        <span className="v-index">Trading venue</span>
+        <div style={{ marginTop: "var(--s-2)" }}>
+          <VenueSwitch engine={engine} refresh={refresh} />
         </div>
       </div>
 
