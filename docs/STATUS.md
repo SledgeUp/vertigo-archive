@@ -1,5 +1,27 @@
 # Vertigo implementation status
 
+## Reconciliation with operator-only venue selection — 6 November 2026
+
+Merged PRs #16 and #17 while preserving community markets, wallet reload
+recovery, the simplified header, search and category filters. Venue selection
+is now exclusively the operator's onchain setting in the admin portal. Members
+no longer see a venue selector, and saved venue preferences are no longer read.
+The selected wallet and pool still survive reload. Upstream public trade
+receipts and our independently verified evidence are both retained.
+
+The local rehearsal now pins block 12077552, before Mumbai slots 6/7 filled,
+and switches venues through the fork-only admin. It never overwrites current
+live event definitions. The rehearsal found cached block numbers could create
+a stale second quote; amount quotes and NFT discovery now request a fresh block
+number. Regression assertions cover uncached quote snapshots.
+
+Validation after reconciliation: all 367 tests, both production builds and
+workspace checks passed. The complete API fork rehearsal also passed both
+operator-selected venues, ENS import, challenged voting, exact positive/zero
+claims and all timeout branches. The archive-backed rehearsal scans only NFTs
+created by the test, avoiding unrelated historical log limits. It sends no
+public transactions.
+
 ## Wallet reload recovery and cleaner header — 6 November 2026
 
 Removed the Network/Settlement/Identity block. Wallet selection is remembered
@@ -91,8 +113,13 @@ Engines trade through Uniswap v4 as well as 1inch Aqua/SwapVM.
 - **Tests:** 10 fork tests run on the live Sepolia engine, PoolManager and Universal Router, plus a
   client end-to-end check on an anvil fork. 1inch tests are unchanged.
 
-Pending: a live Uniswap trade from the app, which needs B's World ID voucher signer. See
-[docs/uniswap/INTEGRATION.md](uniswap/INTEGRATION.md).
+**Live trades on the Mumbai engine** (World-verified wallet `0x860e…03d2`), sharing one book
+(`stateVersion` 4 → 5 → 6):
+- 1inch Aqua after the upgrade, NFT #5: [`0x6852…af13`](https://sepolia.etherscan.io/tx/0x6852ce4bd70229df8e92e591b88b1176e0f93a29abbc5f036b4c2b00370aaf13)
+- Uniswap v4 through the Universal Router and hook, NFT #6:
+  [`0xfe4e…9f09`](https://sepolia.etherscan.io/tx/0xfe4e8b7d750a6e9d2d1b0e4f1b0fa003d6387e54ba9f5620252c65d4f5679f09)
+
+See [docs/uniswap/INTEGRATION.md](uniswap/INTEGRATION.md).
 
 ## Event 4 ENS publication confirmed — 6 November 2026, 20:13 IST
 

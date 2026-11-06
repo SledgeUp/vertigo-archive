@@ -109,7 +109,7 @@ function stubClient(market, overrides = {}) {
   };
   return {
     state,
-    getBlockNumber: async () => 100n,
+    getBlockNumber: async (options) => { assert.equal(options?.cacheTime, 0, "quotes must not reuse a pre-trade block number"); return 100n; },
     getBlock: async () => ({ timestamp: NOW }),
     getChainId: async () => 11155111,
     readContract: async ({ address, functionName, args = [] }) => {

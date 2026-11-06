@@ -186,7 +186,7 @@ export async function quoteByAmount(
 ): Promise<AmountQuoteResult> {
   if (params.amountUsdc <= 0n) throw new Error('Amount must be positive');
   const selection = selectionFromLegs(params.legs);
-  const blockNumber = await client.getBlockNumber();
+  const blockNumber = await client.getBlockNumber({ cacheTime: 0 });
   const snapshot = await readEngine(client, engine);
   const [market, allowance] = await Promise.all([
     readMarket(client, engine, selection.mask, blockNumber),
@@ -325,7 +325,7 @@ export async function readPositionsOf(
   owner: Address,
   options: { fromBlock: bigint; chunk?: bigint },
 ) {
-  const latest = await client.getBlockNumber();
+  const latest = await client.getBlockNumber({ cacheTime: 0 });
   const chunk = options.chunk ?? 40_000n;
   const candidates = new Set<bigint>();
   for (let start = options.fromBlock; start <= latest; start += chunk) {

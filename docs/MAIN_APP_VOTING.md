@@ -106,6 +106,11 @@ Run from the repository root, with `RPC_URL` in the existing `.env`:
 ANVIL_BIN=/path/to/anvil pnpm exec tsx --env-file=.env packages/api/scripts/check-voting-fork.mts
 ```
 
+The rehearsal pins Sepolia block 12077552, when Mumbai slots 6/7 were still
+unused; it aligns the local clock and changes venues through the local admin.
+It does not alter current live events. Override `VOTING_FORK_BLOCK` only with
+a compatible snapshot.
+
 Evidence is saved in `docs/ens/main-app-voting-fork.json` only after every check
 passes. Public wallet verification of the complete cycle remains separate.
 

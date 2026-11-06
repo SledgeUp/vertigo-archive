@@ -13,13 +13,13 @@ import { AddressLink } from "./ui";
 type Mode = 0 | 1 | 2;
 const ZERO = "0x0000000000000000000000000000000000000000" as Address;
 
+/** The venues an operator can switch an engine to. The app follows the switch automatically. */
 export const VENUES: Array<{ mode: Mode; label: string; detail: string }> = [
   { mode: 0, label: "1inch", detail: "Aqua · SwapVM" },
   { mode: 1, label: "Uniswap", detail: "v4 hook" },
-  { mode: 2, label: "Both", detail: "one shared book" },
 ];
 
-export const venueLabel = (mode: Mode) => VENUES[mode]?.label ?? "1inch";
+export const venueLabel = (mode: Mode) => (mode === 1 ? "Uniswap" : mode === 2 ? "Both (app uses 1inch)" : "1inch");
 
 function setVenueTx(engine: EngineView, mode: Mode) {
   const hook = (engine.uniswapHook ?? addresses.uniswapHook) || ZERO;
@@ -30,7 +30,7 @@ function setVenueTx(engine: EngineView, mode: Mode) {
   };
 }
 
-/** Segmented 1inch / Uniswap / Both switch. Sends engine.setVenue from the owner wallet. */
+/** Segmented 1inch / Uniswap switch. Sends engine.setVenue from the owner wallet. */
 export function VenueSwitch({
   engine,
   refresh,
@@ -78,6 +78,9 @@ export function VenueSwitch({
           </button>
         ))}
       </div>
+      {engine.venueMode === 2 && (
+        <div className="muted venue-note">Both venues are open onchain; the app trades on 1inch. Pick one.</div>
+      )}
       {hints && !account && <div className="muted venue-note">Connect the owner wallet to switch.</div>}
       {hints && account && !isOwner && <div className="muted venue-note">This wallet does not own this engine.</div>}
       {error && <div className="error">{error}</div>}
@@ -116,11 +119,11 @@ export function VenuesPanel({ engines, refresh }: { engines: EngineView[]; refre
       <section className="venue-overview">
         <div className="card">
           <span className="v-index">How it works</span>
-          <h3>Two venues, one engine</h3>
+          <h3>You choose the venue, the app follows</h3>
           <p className="muted">
-            Every trade runs the same pricing, World ID allowance, reserve and position NFT inside the engine. The
-            venue only decides which front door may reach it. The engine enforces the mode onchain, so a disabled
-            venue reverts.
+            Switch an engine to 1inch or Uniswap here and every trade in the app for that squad settles there from
+            the next quote on. Members never see or pick a venue. Pricing, the World ID allowance, reserves and the
+            position NFT are the same either way; the engine enforces the switch onchain, so the other venue reverts.
           </p>
           <div className="venue-legend">
             <div>
@@ -130,10 +133,6 @@ export function VenuesPanel({ engines, refresh }: { engines: EngineView[]; refre
             <div>
               <b>Uniswap</b>
               <span>v4 PoolManager · Universal Router · VertigoUniswapHook beforeSwap</span>
-            </div>
-            <div>
-              <b>Both</b>
-              <span>Either door; one book and stateVersion, so a stale quote on one reverts on the other</span>
             </div>
           </div>
         </div>
@@ -149,7 +148,7 @@ export function VenuesPanel({ engines, refresh }: { engines: EngineView[]; refre
             <span className="mono">{Object.keys(uniswapPools).length} registered</span>
             <span>Engines</span>
             <span className="mono">
-              {counts[0]} 1inch · {counts[1]} Uniswap · {counts[2]} both
+              {counts[0]} 1inch · {counts[1]} Uniswap{counts[2] ? ` · ${counts[2]} both` : ""}
             </span>
           </div>
           <div className="row" style={{ marginTop: "var(--s-4)" }}>
@@ -193,7 +192,7 @@ export function VenuesPanel({ engines, refresh }: { engines: EngineView[]; refre
                   <td>
                     <span className={`badge venue-${engine.venueMode}`}>{venueLabel(engine.venueMode)}</span>
                   </td>
-                  <td style={{ minWidth: 330 }}>
+                  <td style={{ minWidth: 260 }}>
                     <VenueSwitch engine={engine} refresh={refresh} hints={false} />
                   </td>
                   <td className="mono muted" style={{ fontSize: "var(--fs-11)" }}>

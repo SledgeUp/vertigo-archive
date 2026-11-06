@@ -333,7 +333,6 @@ export class LiveService {
       engineId: string;
       legs: Leg[];
       budget: string;
-      venue?: Venue;
     },
   ) {
     if (
@@ -377,17 +376,10 @@ export class LiveService {
         "BUDGET_EXCEEDED",
         "The quote exceeds your maximum payment.",
       );
+    // The venue is the operator's onchain switch (admin portal), never the member's choice:
+    // Uniswap-only engines trade on Uniswap v4; 1inch-only and dual-venue engines use 1inch.
     const venueInfo = await readVenue(this.client, engine);
-    const venue: Venue =
-      b.venue ?? (venueInfo.venues.includes("oneinch") ? "oneinch" : "uniswap");
-    if (!venueInfo.venues.includes(venue))
-      throw new VertigoError(
-        "VENUE_DISABLED",
-        venue === "uniswap"
-          ? "This squad does not accept Uniswap trades right now."
-          : "This squad trades on Uniswap only right now.",
-        409,
-      );
+    const venue: Venue = venueInfo.mode === 1 ? "uniswap" : "oneinch";
     const auth = await this.world.issueCapacity(s, engine);
     const authorization = { voucher: auth.voucher, signature: auth.signature };
     if (venue === "uniswap") {

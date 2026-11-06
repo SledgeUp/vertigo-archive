@@ -18,6 +18,12 @@ Network: **Ethereum Sepolia (chain ID 11155111)**. All contracts are source-veri
 | Position shown via UI or scripts | The app UI (purchase above, sent from the user's wallet), the admin portal (`packages/admin`), and scripts (`packages/protocol-client/scripts/demo-trade.mjs`, `demo-vote.mjs`).                                                                                                                                                                                                                                                                                                 |
 | Proper commit history            | Incremental PRs #1 to #11 on `main`.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
+**Still live after the Uniswap v4 venue upgrade (6 Nov 2026).** The engine beacon was upgraded to
+add an optional Uniswap v4 venue. Aqua remains a full venue, with the same router path and the same
+Extruction call:
+[`0x6852…af13`](https://sepolia.etherscan.io/tx/0x6852ce4bd70229df8e92e591b88b1176e0f93a29abbc5f036b4c2b00370aaf13)
+is a fresh Mumbai trade through the SwapVM router after the upgrade (position NFT #5).
+
 ## How one trade executes
 
 Traced from the live transaction

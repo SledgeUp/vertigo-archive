@@ -35,7 +35,8 @@ const manifest = JSON.parse(
 assert(process.env.RPC_URL, "RPC_URL is needed for fork reads.");
 const upstream = createEngineReadClient(process.env.RPC_URL);
 assert.equal(await upstream.getChainId(), 11155111);
-const forkBlock = await upstream.getBlockNumber();
+// Pinned before the live Mumbai event slots filled. Never rewrite live event criteria.
+const forkBlock = BigInt(process.env.VOTING_FORK_BLOCK || "12077552");
 const local = "http://127.0.0.1:18545"; // All transaction transports are this literal loopback URL.
 const anvil = spawn(
   process.env.ANVIL_BIN || "anvil",
@@ -106,6 +107,12 @@ try {
     started,
     `The isolated Anvil node did not start. ${startupError.slice(0, 1500)}`,
   );
+  const forkTime = (await client.getBlock()).timestamp;
+  const wallTime = BigInt(Math.floor(Date.now() / 1000));
+  if (wallTime > forkTime) {
+    await rpc("evm_setNextBlockTimestamp", [Number(wallTime)]);
+    await rpc("evm_mine");
+  }
   async function send(who: Address, tx: any) {
     assert.equal(local, "http://127.0.0.1:18545");
     await rpc("anvil_impersonateAccount", [who]);
@@ -115,10 +122,19 @@ try {
       transport: http(local),
       account: who,
     });
+    const call = {
+      account: who,
+      to: tx.to,
+      data: tx.data,
+      value: BigInt(tx.value || 0),
+    };
+    await client.call(call);
+    const gas = await client.estimateGas(call);
     const hash = await wallet.sendTransaction({
       to: tx.to,
       data: tx.data,
       value: BigInt(tx.value || 0),
+      gas: (gas * 13n) / 10n,
     });
     assert.equal(
       (await client.waitForTransactionReceipt({ hash, pollingInterval: 10 }))
@@ -150,7 +166,12 @@ try {
     mode: "live",
     origin: "http://127.0.0.1:3000",
     rpcUrl: local,
-    liveManifest: { ...manifest, capacitySigner: proposer.address },
+    // Only index NFTs created by this isolated rehearsal, not historical live trades.
+    liveManifest: {
+      ...manifest,
+      capacitySigner: proposer.address,
+      deployedAtBlock: Number(forkBlock) + 1,
+    },
     world: testConfig,
   });
   function cookie(who: Address) {
@@ -222,7 +243,7 @@ try {
       args: [engine, members],
     }),
   });
-  const close = Number((await client.getBlock()).timestamp) + 120;
+  const close = Number((await client.getBlock()).timestamp) + 3600;
   for (const id of [6, 7]) {
     const [info] = await client.readContract({
       address: engine,
@@ -262,6 +283,14 @@ try {
   const positions: any[] = [];
   for (let i = 0; i < 2; i++) {
     const who = [owner, member][i]!;
+    await send(admin, {
+      to: engine,
+      data: encodeFunctionData({
+        abi: lopmmEngineAbi,
+        functionName: "setVenue",
+        args: [i === 0 ? 0 : 1, manifest.uniswap.hook],
+      }),
+    });
     store.set("wallet", who.toLowerCase(), {
       humanId: humans[i + 1],
       environment: "sandbox",
@@ -274,7 +303,6 @@ try {
       engineId: "mumbai",
       legs: [{ eventId: 6, yes: i === 0 }],
       budget: "1",
-      venue: i === 0 ? "oneinch" : "uniswap",
     });
     assert.equal(q.venue, i === 0 ? "oneinch" : "uniswap");
     if (q.venue === "uniswap") {
