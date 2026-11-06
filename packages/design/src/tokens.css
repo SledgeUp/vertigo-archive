@@ -29,6 +29,8 @@
   --accent: var(--ice-300);
   --accent-strong: var(--ice-100);
   --accent-ink: #08101e;
+  /* Chart line: validated (lightness band, chroma floor, 3:1) against the dark surface. */
+  --chart-line: #5b8fe0;
 
   /* Outcomes and status (desaturated) */
   --yes: #8fc4b7;

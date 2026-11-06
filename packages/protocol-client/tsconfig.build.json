@@ -12,6 +12,7 @@
     "src/abi.ts",
     "src/amount.ts",
     "src/voting.ts",
-    "src/activity.ts"
+    "src/activity.ts",
+    "src/history.ts"
   ]
 }
