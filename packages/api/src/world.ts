@@ -9,7 +9,7 @@ import {
   type Address,
   type CapacityVoucher,
 } from "@vertigo/interfaces";
-import { Store } from "./store";
+import type { DocumentStore } from "./store";
 import type { Session } from "./auth";
 export interface WorldConfig {
   appId: string;
@@ -30,13 +30,13 @@ interface Pending {
 }
 export class WorldService {
   constructor(
-    readonly store: Store,
+    readonly store: DocumentStore,
     readonly config: WorldConfig,
     readonly fetcher: typeof fetch = fetch,
     readonly now = () => Math.floor(Date.now() / 1000),
   ) {}
-  status(session: Session) {
-    const binding = this.store.get<{
+  async status(session: Session) {
+    const binding = await this.store.get<{
       humanId: Address;
       environment?: string;
       rpId?: string;
@@ -54,7 +54,7 @@ export class WorldService {
       verifiedAt: matches ? (binding.verifiedAt ?? null) : null,
     };
   }
-  request(session: Session) {
+  async request(session: Session) {
     const c = this.config;
     if (
       !c.appId.startsWith("app_") ||
@@ -73,7 +73,7 @@ export class WorldService {
         ttl: 300,
       }),
       signal = session.wallet.toLowerCase();
-    this.store.set("rp", r.nonce, {
+    await this.store.set("rp", r.nonce, {
       session: session.id,
       wallet: session.wallet,
       expiresAt: r.expiresAt,
@@ -108,7 +108,7 @@ export class WorldService {
         "INVALID_PROOF",
         "Unexpected proof protocol, action or environment.",
       );
-    const pending = this.store.get<Pending>("rp", p.nonce);
+    const pending = await this.store.get<Pending>("rp", p.nonce);
     if (
       !pending ||
       pending.session !== session.id ||
@@ -171,15 +171,15 @@ export class WorldService {
           c.rpId + ":" + c.action + ":" + BigInt(response.nullifier).toString(),
         )
         .digest("hex")) as Address;
-    this.store.transaction(() => {
-      const bound = this.store.get<{ wallet: Address }>("human", humanId);
+    await this.store.transaction(async () => {
+      const bound = await this.store.get<{ wallet: Address }>("human", humanId);
       if (bound && bound.wallet.toLowerCase() !== session.wallet.toLowerCase())
         throw new VertigoError(
           "IDENTITY_ALREADY_BOUND",
           "This person is already bound to another wallet.",
           409,
         );
-      const walletBound = this.store.get<{ humanId: Address }>(
+      const walletBound = await this.store.get<{ humanId: Address }>(
         "wallet",
         session.wallet.toLowerCase(),
       );
@@ -189,13 +189,22 @@ export class WorldService {
           "This wallet is already bound to another verified person.",
           409,
         );
-      if (!this.store.delete("rp", p.nonce as string))
+      // Single-key atomic steps, so concurrent function instances cannot double-bind.
+      if (!(await this.store.delete("rp", p.nonce as string)))
         throw new VertigoError(
           "INVALID_PROOF",
           "Proof request already consumed.",
         );
-      this.store.set("human", humanId, { wallet: session.wallet });
-      this.store.set("wallet", session.wallet.toLowerCase(), {
+      if (!(await this.store.setIfAbsent("human", humanId, { wallet: session.wallet }))) {
+        const current = await this.store.get<{ wallet: Address }>("human", humanId);
+        if (current && current.wallet.toLowerCase() !== session.wallet.toLowerCase())
+          throw new VertigoError(
+            "IDENTITY_ALREADY_BOUND",
+            "This person is already bound to another wallet.",
+            409,
+          );
+      }
+      await this.store.set("wallet", session.wallet.toLowerCase(), {
         humanId,
         environment: c.environment,
         rpId: c.rpId,
@@ -216,9 +225,9 @@ export class WorldService {
     return this.issueCapacity(session, c.engine);
   }
   // Server-only identity lookup; keep the same proof freshness rules for quotes and vouchers.
-  verifiedBinding(session: Session) {
+  async verifiedBinding(session: Session) {
     const c = this.config;
-    const binding = this.store.get<{
+    const binding = await this.store.get<{
       humanId: Address;
       environment?: string;
       rpId?: string;
@@ -242,7 +251,7 @@ export class WorldService {
   }
   async issueCapacity(session: Session, engine: Address) {
     const c = this.config;
-    const binding = this.verifiedBinding(session);
+    const binding = await this.verifiedBinding(session);
     if (!c.capacityKey || !c.gate || !isAddress(c.gate) || !isAddress(engine))
       throw new VertigoError(
         "INVALID_CONFIG",

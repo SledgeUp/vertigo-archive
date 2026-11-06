@@ -69,7 +69,7 @@ function preparedState(service: VotingService, s: any) {
       async (_e, _i, w) => ({ ...s, actions: votingActions(s, w) }) as any,
     );
 }
-it("checks admin rights, distinct eligibility and the opening deadline", () => {
+it("checks admin rights, distinct eligibility and the opening deadline", async () => {
   const s = state();
   expect(votingActions(s, a).open).toBe(true);
   s.admin = false;
@@ -81,7 +81,7 @@ it("checks admin rights, distinct eligibility and the opening deadline", () => {
   s.now = 1000n;
   expect(votingActions(s, a).open).toBe(false);
 });
-it("only permits the designated proposer within the inclusive proposal window", () => {
+it("only permits the designated proposer within the inclusive proposal window", async () => {
   const s = state();
   s.vote.phase = "open";
   s.now = 1000n;
@@ -90,7 +90,7 @@ it("only permits the designated proposer within the inclusive proposal window", 
   s.now = 1601n;
   expect(votingActions(s, a).propose).toBe(false);
 });
-it("guards frozen-elector challenges, one vote, deadlines and finalization", () => {
+it("guards frozen-elector challenges, one vote, deadlines and finalization", async () => {
   const s = state();
   s.now = 1200n;
   s.vote.phase = "proposed";
@@ -110,7 +110,7 @@ it("guards frozen-elector challenges, one vote, deadlines and finalization", () 
   s.info.resolved = true;
   expect(Object.values(votingActions(s, a)).some(Boolean)).toBe(false);
 });
-it("does not grant an anonymous wallet any action", () => {
+it("does not grant an anonymous wallet any action", async () => {
   const s = state();
   s.vote.finalizable = true;
   expect(Object.values(votingActions(s)).some(Boolean)).toBe(false);
@@ -161,7 +161,7 @@ it("rejects stale proposal reviews before constructing or persisting a vote", as
     }),
   ).rejects.toMatchObject({ code: "PROPOSAL_CHANGED" });
   expect(client.call).not.toHaveBeenCalled();
-  expect(store.list("vote-action")).toHaveLength(0);
+  expect(await store.list("vote-action")).toHaveLength(0);
 });
 it.each(["open", "propose", "challenge", "vote", "finalize"])(
   "prepares %s from the authenticated sender and confirms exact receipt calldata",
@@ -203,7 +203,7 @@ it.each(["open", "propose", "challenge", "vote", "finalize"])(
     });
     const hash = ("0x" + "ab".repeat(32)) as `0x${string}`;
     await service.confirm(session, p.id, hash);
-    expect(store.list("vote-receipt")).toHaveLength(1);
+    expect(await store.list("vote-receipt")).toHaveLength(1);
     await expect(
       service.confirm({ ...session, wallet: b }, p.id, hash),
     ).rejects.toMatchObject({ code: "ACTION_NOT_FOUND" });
@@ -225,7 +225,7 @@ it("does not save a prepared action if the real contract simulation rejects it",
       proposer: a,
     }),
   ).rejects.toThrow("Contract reverted");
-  expect(store.list("vote-action")).toHaveLength(0);
+  expect(await store.list("vote-action")).toHaveLength(0);
 });
 it("rejects replayed votes before preparing another wallet request", async () => {
   const { service } = setup();
@@ -265,7 +265,7 @@ it("distinguishes a reverted matching receipt from an unrelated receipt", async 
   await expect(service.confirm(session, p.id, hash)).rejects.toMatchObject({
     code: "VOTE_TRANSACTION_REVERTED",
   });
-  expect(store.list("vote-receipt")).toHaveLength(0);
+  expect(await store.list("vote-receipt")).toHaveLength(0);
   client.getTransaction.mockResolvedValue({
     from: c,
     to: b,

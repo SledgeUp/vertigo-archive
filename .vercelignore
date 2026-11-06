@@ -1,0 +1,27 @@
+# Never upload secrets or local state.
+.env
+.env.*
+!.env.example
+.data/
+*.sqlite
+# Build output and caches (Vercel installs and builds from source).
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+dist/
+coverage/
+*.tsbuildinfo
+.cache/
+.pnpm-store/
+playwright-report/
+test-results/
+# Contracts toolchain (the apps read the committed deployment manifests only).
+packages/contracts/lib/
+packages/contracts/out/
+packages/contracts/cache/
+packages/contracts/broadcast/
+packages/contracts/test/fixtures/generated/
+# Local-only material.
+/design/
+deployments/local-*.json

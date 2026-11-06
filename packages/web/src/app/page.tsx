@@ -283,7 +283,14 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [refresh]);
   useEffect(() => {
-    const ws = new WebSocket("ws://127.0.0.1:4000/ws");
+    // Live push only exists next to the standalone API server; hosted builds rely on polling.
+    const wsUrl =
+      process.env.NEXT_PUBLIC_WS_URL ||
+      (["127.0.0.1", "localhost"].includes(window.location.hostname)
+        ? "ws://127.0.0.1:4000/ws"
+        : "");
+    if (!wsUrl) return;
+    const ws = new WebSocket(wsUrl);
     ws.onmessage = () => {
       setQuote(null);
       void refresh().catch(() => {});

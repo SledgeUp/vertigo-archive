@@ -1,42 +1,12 @@
 import { serve } from "@hono/node-server";
 import { WebSocketServer } from "ws";
-import { createApp } from "./app";
-import { Store } from "./store";
-import type { Address } from "@vertigo/interfaces";
-import manifest from "../../../deployments/11155111.json";
+import { createConfiguredApp } from "./factory";
 const env = process.env,
   port = Number(env.API_PORT ?? 4000);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error("Invalid API_PORT.");
-if (
-  env.WORLD_EXPECTED_ENVIRONMENT &&
-  !["staging", "sandbox", "production"].includes(env.WORLD_EXPECTED_ENVIRONMENT)
-)
-  throw new Error("Invalid World environment.");
-const origin = env.WEB_ORIGIN ?? "http://127.0.0.1:3000";
 const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
-const { app, store } = createApp({
-  store: new Store(env.DATABASE_PATH ?? ".data/vertigo.sqlite"),
-  mode: env.VERTIGO_MODE ?? "fixture",
-  liveManifest: manifest,
-  origin,
-  rpcUrl: env.RPC_URL,
-  resolver: env.ENS_RESOLVER_ADDRESS as Address | undefined,
-  parent: env.ENS_PARENT_NAME,
-  world: {
-    appId: env.WORLD_APP_ID ?? "",
-    rpId: env.WORLD_RP_ID ?? "",
-    signingKey: env.WORLD_RP_SIGNING_KEY ?? "",
-    action: env.WORLD_ACTION ?? "vertigo-capacity-v1",
-    environment: (env.WORLD_EXPECTED_ENVIRONMENT ?? "sandbox") as
-      | "staging"
-      | "sandbox"
-      | "production",
-    humanSalt: env.HUMAN_ID_SALT ?? "",
-    capacityKey: env.CAPACITY_SIGNER_PRIVATE_KEY as Address | undefined,
-    gate: env.CAPACITY_GATE_ADDRESS as Address | undefined,
-    engine: env.ENGINE_ADDRESS as Address | undefined,
-  },
+const { app, store, origin } = createConfiguredApp(env, {
   broadcast: (value) => {
     for (const client of wss.clients)
       if (client.readyState === 1) client.send(JSON.stringify(value));

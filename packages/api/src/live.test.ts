@@ -130,14 +130,14 @@ it("requires a real World binding before preparing a wallet transaction", async 
   ).rejects.toThrow(/World ID again/);
   expect(mocks.quoteByAmount).not.toHaveBeenCalled();
 });
-it("rejects cross-wallet quote access but retains successful receipt lookup after quote expiry", () => {
+it("rejects cross-wallet quote access but retains successful receipt lookup after quote expiry", async () => {
   const { live, store } = setup();
   store.set("live-quote", "q", { owner: a, expiresAt: 1 });
-  expect(() =>
+  await expect(
     live.saved({ id: "s", wallet: b, expiresAt: 9999999999 }, "q"),
-  ).toThrow(/belong/);
+  ).rejects.toThrow(/belong/);
   expect(
-    live.saved({ id: "s", wallet: a, expiresAt: 9999999999 }, "q").owner,
+    (await live.saved({ id: "s", wallet: a, expiresAt: 9999999999 }, "q")).owner,
   ).toBe(a);
 });
 
@@ -166,7 +166,7 @@ it("enforces the displayed payment cap before persisting a live quote", async ()
       },
     ),
   ).rejects.toThrow(/maximum payment/);
-  expect(store.list("live-quote")).toHaveLength(0);
+  expect(await store.list("live-quote")).toHaveLength(0);
 });
 
 it("does not persist a purchase when a receipt targets different calldata", async () => {
@@ -193,7 +193,7 @@ it("does not persist a purchase when a receipt targets different calldata", asyn
       ("0x" + "12".repeat(32)) as `0x${string}`,
     ),
   ).rejects.toThrow(/does not match/);
-  expect(store.list("live-trade")).toHaveLength(0);
+  expect(await store.list("live-trade")).toHaveLength(0);
 });
 
 function bind(store: Store) {
@@ -283,7 +283,7 @@ it("quotes the typed amount for the verified human and preserves router/receipt 
     transaction: { to: b, data: "0xbbbb" },
     rows: [{ scenario: "Y", payout: "7", net: "2.01" }],
   });
-  expect(store.list("live-quote")).toHaveLength(1);
+  expect(await store.list("live-quote")).toHaveLength(1);
   expect(q.humanId).toBeUndefined();
 });
 it.each(["AMOUNT_TOO_SMALL", "NO_FEASIBLE_TARGET", "ALLOWANCE_EXHAUSTED"])(
@@ -301,7 +301,7 @@ it.each(["AMOUNT_TOO_SMALL", "NO_FEASIBLE_TARGET", "ALLOWANCE_EXHAUSTED"])(
       code: reason,
     });
     expect(mocks.buildAmountTrade).not.toHaveBeenCalled();
-    expect(store.list("live-quote")).toHaveLength(0);
+    expect(await store.list("live-quote")).toHaveLength(0);
   },
 );
 it.each(["0", "-1", "1.0000001", "1e2", "", "NaN"])(
@@ -331,7 +331,7 @@ it("does not persist a quote rejected by the live router", async () => {
   mocks.buildQuoteCall.mockReturnValue({ to: b, data: "0xcccc" });
   mocks.client.call.mockRejectedValue(new Error("State changed"));
   await expect(live.quote(session, request)).rejects.toThrow("State changed");
-  expect(store.list("live-quote")).toHaveLength(0);
+  expect(await store.list("live-quote")).toHaveLength(0);
 });
 it("reads current NFT holdings and enables settlement for payable and zero-payout positions", async () => {
   const { live } = setup();

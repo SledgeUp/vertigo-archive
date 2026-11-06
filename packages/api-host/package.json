@@ -1,0 +1,22 @@
+{
+  "name": "@vertigo/api-host",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 -p 4100",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1 -p 4100",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@vertigo/api": "workspace:*",
+    "hono": "4.13.16",
+    "next": "16.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2"
+  }
+}

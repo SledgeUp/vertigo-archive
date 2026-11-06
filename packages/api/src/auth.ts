@@ -1,7 +1,7 @@
 import { randomBytes, createHash } from "node:crypto";
 import { getAddress, verifyMessage } from "viem";
 import { VertigoError, type Address } from "@vertigo/interfaces";
-import { Store } from "./store";
+import type { DocumentStore } from "./store";
 export const tokenHash = (v: string) =>
   createHash("sha256").update(v).digest("hex");
 export interface Session {
@@ -11,11 +11,11 @@ export interface Session {
 }
 export class Auth {
   constructor(
-    readonly store: Store,
+    readonly store: DocumentStore,
     readonly domain: string,
     readonly now = () => Math.floor(Date.now() / 1000),
   ) {}
-  challenge(wallet: string) {
+  async challenge(wallet: string) {
     let address: Address;
     try {
       address = getAddress(wallet);
@@ -31,11 +31,11 @@ Chain: 11155111
 Nonce: ${id}
 Expires: ${expiresAt}
 This signature does not authorize a token transfer.`;
-    this.store.set("challenge", id, { wallet: address, message, expiresAt });
+    await this.store.set("challenge", id, { wallet: address, message, expiresAt });
     return { id, message, expiresAt };
   }
   async verify(id: string, signature: `0x${string}`) {
-    const c = this.store.get<{
+    const c = await this.store.get<{
       wallet: Address;
       message: string;
       expiresAt: number;
@@ -60,7 +60,7 @@ This signature does not authorize a token transfer.`;
         "Wallet signature is invalid.",
         401,
       );
-    if (!this.store.delete("challenge", id))
+    if (!(await this.store.delete("challenge", id)))
       throw new VertigoError(
         "INVALID_CHALLENGE",
         "Challenge already used.",
@@ -72,12 +72,12 @@ This signature does not authorize a token transfer.`;
         wallet: c.wallet,
         expiresAt: this.now() + 3600,
       };
-    this.store.set("session", session.id, session);
+    await this.store.set("session", session.id, session);
     return { token, session };
   }
-  session(token: string | undefined) {
+  async session(token: string | undefined) {
     const s = token
-      ? this.store.get<Session>("session", tokenHash(token))
+      ? await this.store.get<Session>("session", tokenHash(token))
       : undefined;
     if (!s || s.expiresAt <= this.now())
       throw new VertigoError(

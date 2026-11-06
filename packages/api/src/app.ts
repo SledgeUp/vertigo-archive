@@ -22,13 +22,14 @@ import {
   checkWrite,
   verifyPermissionReceipt,
 } from "@vertigo/ens";
-import { Store } from "./store";
+import { Store, type DocumentStore } from "./store";
 import { FixtureProvider, DEMO_WALLET } from "./fixture-provider";
 import { Auth } from "./auth";
 import { wire, LiveService, type LiveManifest } from "./live";
 import { WorldService, type WorldConfig } from "./world";
+import { mountRpcProxy } from "./rpc-proxy";
 export interface AppOptions {
-  store?: Store;
+  store?: DocumentStore;
   mode?: string;
   origin?: string;
   world?: WorldConfig;
@@ -37,6 +38,8 @@ export interface AppOptions {
   parent?: string;
   liveManifest?: LiveManifest;
   broadcast?: (value: unknown) => void;
+  /** Extra sites (e.g. the admin portal) allowed to call the read-only /api/rpc proxy. */
+  rpcProxyOrigins?: string[];
 }
 export function createApp(options: AppOptions = {}) {
   const store = options.store ?? new Store(),
@@ -62,6 +65,11 @@ export function createApp(options: AppOptions = {}) {
     return live;
   }
   const app = new Hono();
+  mountRpcProxy(
+    app,
+    (options.rpcUrl ?? "").split(",").map((u) => u.trim()).filter(Boolean),
+    [origin, ...(options.rpcProxyOrigins ?? [])],
+  );
   app.use("*", secureHeaders());
   app.use("*", cors({ origin, credentials: true }));
   app.use(
@@ -141,7 +149,7 @@ export function createApp(options: AppOptions = {}) {
     });
   const session = (c: Parameters<typeof getCookie>[0]) =>
     auth.session(getCookie(c, "vertigo_session"));
-  app.get("/health", (c) =>
+  app.get("/health", async (c) =>
     c.json({
       ok: true,
       mode,
@@ -150,13 +158,13 @@ export function createApp(options: AppOptions = {}) {
       schemaVersion: SCHEMA_VERSION,
     }),
   );
-  app.get("/api/config", (c) => {
+  app.get("/api/config", async (c) => {
     const w = options.world;
     return c.json({
       mode,
       schemaVersion: SCHEMA_VERSION,
       publicChainId: 11155111,
-      engines: live?.engines() ?? provider?.engines() ?? [],
+      engines: live ? await live.engines() : provider ? await provider.engines() : [],
       world: {
         configured: !!(
           w?.appId &&
@@ -197,7 +205,7 @@ export function createApp(options: AppOptions = {}) {
   app.post("/api/live/vote/prepare", async (c) =>
     c.json(
       await new VotingService(liveService()).prepare(
-        session(c),
+        (await session(c)),
         await c.req.json(),
       ),
     ),
@@ -205,7 +213,7 @@ export function createApp(options: AppOptions = {}) {
   app.post("/api/live/vote/confirm", async (c) => {
     const b = await c.req.json();
     return c.json(
-      await new VotingService(liveService()).confirm(session(c), b.id, b.hash),
+      await new VotingService(liveService()).confirm((await session(c)), b.id, b.hash),
     );
   });
   app.get("/api/live/ens-vote", async (c) =>
@@ -221,7 +229,7 @@ export function createApp(options: AppOptions = {}) {
   app.post("/api/live/ens-vote/prepare", async (c) =>
     c.json(
       await new EnsOutcomes(liveService()).prepare(
-        session(c),
+        (await session(c)),
         await c.req.json(),
       ),
     ),
@@ -229,7 +237,7 @@ export function createApp(options: AppOptions = {}) {
   app.post("/api/live/ens-vote/submit", async (c) =>
     c.json(
       await new EnsOutcomes(liveService()).submit(
-        session(c),
+        (await session(c)),
         await c.req.json(),
       ),
     ),
@@ -250,18 +258,18 @@ export function createApp(options: AppOptions = {}) {
     return c.json(await liveService().selection(b.engineId, b.legs));
   });
   app.post("/api/live/quote", async (c) =>
-    c.json(await liveService().quote(session(c), await c.req.json())),
+    c.json(await liveService().quote((await session(c)), await c.req.json())),
   );
   app.post("/api/live/confirm", async (c) => {
-    const s = session(c),
+    const s = (await session(c)),
       b = await c.req.json();
     return c.json(await liveService().confirm(s, b.quoteId, b.hash));
   });
   app.post("/api/live/sell", async (c) =>
-    c.json(await liveService().sell(session(c), await c.req.json())),
+    c.json(await liveService().sell((await session(c)), await c.req.json())),
   );
   app.get("/api/live/positions", async (c) => {
-    const s = session(c),
+    const s = (await session(c)),
       cursor = Number(c.req.query("cursor") ?? 1);
     if (!Number.isSafeInteger(cursor) || cursor < 1)
       throw new VertigoError("INVALID_CURSOR", "Invalid position cursor.");
@@ -274,20 +282,20 @@ export function createApp(options: AppOptions = {}) {
     );
   });
   app.post("/api/live/mint", async (c) => {
-    const s = session(c);
+    const s = (await session(c));
     await liveService().ready(c.req.query("engine") ?? "mumbai");
     return c.json(await liveService().mint(s.wallet));
   });
-  app.get("/api/markets", (c) =>
+  app.get("/api/markets", async (c) =>
     c.json(
-      fixture().markets(
+      await fixture().markets(
         c.req.query("engine") && c.req.query("engine") !== "mumbai"
           ? c.req.query("engine")!
-          : fixture().activeEngineId(),
+          : await fixture().activeEngineId(),
       ),
     ),
   );
-  app.get("/api/squads/:id", (c) => {
+  app.get("/api/squads/:id", async (c) => {
     if (c.req.param("id") !== "mumbai")
       throw new VertigoError("SQUAD_NOT_FOUND", "Squad not found.", 404);
     requireDemo();
@@ -295,7 +303,7 @@ export function createApp(options: AppOptions = {}) {
       id: "mumbai",
       name: "Mumbai builders",
       ensName: null,
-      engineId: fixture().activeEngineId(),
+      engineId: await fixture().activeEngineId(),
       members: [
         { name: "You", role: "App & identity" },
         { name: "Engineer A", role: "Protocol & math" },
@@ -307,23 +315,23 @@ export function createApp(options: AppOptions = {}) {
   app.post("/api/quote", async (c) => {
     const b = await c.req.json();
     return c.json(
-      fixture().quote(
-        b.engineId === "mumbai" ? fixture().activeEngineId() : b.engineId,
+      await fixture().quote(
+        b.engineId === "mumbai" ? await fixture().activeEngineId() : b.engineId,
         b.legs,
         b.budget,
       ),
     );
   });
-  app.get("/api/quote", (c) => {
+  app.get("/api/quote", async (c) => {
     const legs = (c.req.query("legs") ?? "").split(",").map(Number),
       side = Number(c.req.query("side"));
     if (!Number.isInteger(side) || side < 0 || side >= 1 << legs.length)
       throw new VertigoError("INVALID_LEGS", "Invalid side pattern.");
     return c.json(
-      fixture().quote(
+      await fixture().quote(
         c.req.query("engine") && c.req.query("engine") !== "mumbai"
           ? c.req.query("engine")!
-          : fixture().activeEngineId(),
+          : await fixture().activeEngineId(),
         legs.map((eventId, i) => ({
           eventId,
           yes: !!((side >> (legs.length - 1 - i)) & 1),
@@ -332,19 +340,19 @@ export function createApp(options: AppOptions = {}) {
       ),
     );
   });
-  app.get("/api/positions/:address", (c) => {
+  app.get("/api/positions/:address", async (c) => {
     const address = c.req.param("address");
     if (!isAddress(address))
       throw new VertigoError("INVALID_WALLET", "Invalid wallet address.");
-    return c.json(fixture().positions(getAddress(address)));
+    return c.json(await fixture().positions(getAddress(address)));
   });
-  app.get("/api/auth/session", (c) => {
-    const s = session(c);
+  app.get("/api/auth/session", async (c) => {
+    const s = (await session(c));
     return c.json({ wallet: s.wallet, expiresAt: s.expiresAt });
   });
   app.post("/api/auth/challenge", async (c) => {
     const b = await c.req.json();
-    return c.json(auth.challenge(b.wallet));
+    return c.json(await auth.challenge(b.wallet));
   });
   app.post("/api/auth/verify", async (c) => {
     const b = await c.req.json();
@@ -358,34 +366,34 @@ export function createApp(options: AppOptions = {}) {
     });
     return c.json({ wallet: session.wallet, expiresAt: session.expiresAt });
   });
-  app.post("/api/auth/logout", (c) => {
+  app.post("/api/auth/logout", async (c) => {
     const token = getCookie(c, "vertigo_session");
     if (token) {
       try {
-        store.delete("session", auth.session(token).id);
+        await store.delete("session", (await auth.session(token)).id);
       } catch {}
     }
     setCookie(c, "vertigo_session", "", { maxAge: 0, path: "/api" });
     return c.json({ ok: true });
   });
-  app.get("/api/idkit/status", (c) => {
-    const s = session(c);
+  app.get("/api/idkit/status", async (c) => {
+    const s = (await session(c));
     return c.json(
-      world?.status(s) ?? {
+      (await world?.status(s)) ?? {
         verified: false,
         environment: null,
         verifiedAt: null,
       },
     );
   });
-  app.post("/api/idkit/rp-signature", (c) => {
+  app.post("/api/idkit/rp-signature", async (c) => {
     if (!world)
       throw new VertigoError(
         "WORLD_NOT_CONFIGURED",
         "World credentials are not configured.",
         503,
       );
-    return c.json(world.request(session(c)));
+    return c.json(await world.request(await session(c)));
   });
   app.post("/api/idkit/verify", async (c) => {
     if (!world)
@@ -394,20 +402,20 @@ export function createApp(options: AppOptions = {}) {
         "World credentials are not configured.",
         503,
       );
-    const s = session(c),
+    const s = (await session(c)),
       b = await c.req.json();
     return c.json(await world.verify(s, b));
   });
-  app.get("/api/demo/status", (c) => {
+  app.get("/api/demo/status", async (c) => {
     requireDemo();
     return c.json({
-      enabled: !!store.get("demo-identity", DEMO_WALLET),
+      enabled: !!(await store.get("demo-identity", DEMO_WALLET)),
       mode: "fixture",
     });
   });
-  app.post("/api/demo/identity", (c) => {
+  app.post("/api/demo/identity", async (c) => {
     requireDemo();
-    store.set("demo-identity", DEMO_WALLET, { verified: true });
+    await store.set("demo-identity", DEMO_WALLET, { verified: true });
     return c.json({
       wallet: DEMO_WALLET,
       verified: true,
@@ -415,8 +423,8 @@ export function createApp(options: AppOptions = {}) {
       notice: "Sample identity only; no World proof was requested.",
     });
   });
-  const demoOwner = () => {
-    if (!store.get("demo-identity", DEMO_WALLET))
+  const demoOwner = async () => {
+    if (!(await store.get("demo-identity", DEMO_WALLET)))
       throw new VertigoError(
         "VERIFICATION_REQUIRED",
         "Enable the sample demo identity first.",
@@ -426,17 +434,17 @@ export function createApp(options: AppOptions = {}) {
   };
   app.post("/api/demo/trade", async (c) => {
     const p = requireDemo(),
-      owner = demoOwner(),
+      owner = await demoOwner(),
       b = await c.req.json();
-    const result = p.trade(owner, b.quoteId);
+    const result = await p.trade(owner, b.quoteId);
     changed();
     return c.json(result, 201);
   });
-  app.post("/api/demo/resolve", (c) => {
+  app.post("/api/demo/resolve", async (c) => {
     const p = requireDemo();
-    demoOwner();
-    const engineId = p.activeEngineId();
-    const markets = p.markets(engineId);
+    await demoOwner();
+    const engineId = await p.activeEngineId();
+    const markets = await p.markets(engineId);
     const outcomes = Object.fromEntries(
       markets
         .filter((m) => m.state !== 2)
@@ -447,7 +455,7 @@ export function createApp(options: AppOptions = {}) {
         "ALREADY_RESOLVED",
         "Demo round already resolved.",
       );
-    p.resolve(engineId, outcomes);
+    await p.resolve(engineId, outcomes);
     changed();
     return c.json({
       mode: "fixture",
@@ -455,18 +463,18 @@ export function createApp(options: AppOptions = {}) {
       notice: "Controlled fixture outcome; not CRE or a human vote.",
     });
   });
-  app.post("/api/demo/new-round", (c) => {
+  app.post("/api/demo/new-round", async (c) => {
     const p = requireDemo();
-    demoOwner();
-    const round = p.newRound();
+    await demoOwner();
+    const round = await p.newRound();
     changed();
     return c.json(round, 201);
   });
   app.post("/api/demo/claim", async (c) => {
     const p = requireDemo(),
-      owner = demoOwner(),
+      owner = await demoOwner(),
       b = await c.req.json();
-    const result = p.claim(owner, b.positionId);
+    const result = await p.claim(owner, b.positionId);
     changed();
     return c.json(result);
   });
@@ -486,7 +494,7 @@ export function createApp(options: AppOptions = {}) {
     );
   });
   app.post("/api/ens/prepare-write", async (c) => {
-    session(c);
+    (await session(c));
     if (!options.resolver)
       throw new VertigoError(
         "ENS_NOT_CONFIGURED",
@@ -511,7 +519,7 @@ export function createApp(options: AppOptions = {}) {
     };
   }
   app.get("/api/ens/permissions", async (c) => {
-    const actor = session(c).wallet,
+    const actor = (await session(c)).wallet,
       e = ensSettings();
     return c.json(
       await readPermission(
@@ -526,7 +534,7 @@ export function createApp(options: AppOptions = {}) {
     );
   });
   app.post("/api/ens/permissions/:operation", async (c) => {
-    const actor = session(c).wallet,
+    const actor = (await session(c)).wallet,
       e = ensSettings(),
       b = await c.req.json();
     const state = await readPermission(
@@ -549,7 +557,7 @@ export function createApp(options: AppOptions = {}) {
         b.key,
         b.value,
       );
-      store.set("ens-permission-check", crypto.randomUUID(), {
+      await store.set("ens-permission-check", crypto.randomUUID(), {
         ...result,
         name: state.name,
         key: b.key,
@@ -634,38 +642,34 @@ export function createApp(options: AppOptions = {}) {
         permissionAfter: state,
         ...(b.action === "write" ? { value: b.value } : {}),
       };
-      store.set("ens-permission-evidence", receipt.hash, evidence);
+      await store.set("ens-permission-evidence", receipt.hash, evidence);
       return c.json(evidence);
     }
     throw new VertigoError("NOT_FOUND", "Unknown permission operation.", 404);
   });
-  app.get("/api/ens/permission-checks", (c) => {
-    session(c);
+  app.get("/api/ens/permission-checks", async (c) => {
+    (await session(c));
     const e = ensSettings();
     return c.json(
-      store
-        .list<{ resolver: string }>("ens-permission-check")
-        .filter((r) => r.resolver.toLowerCase() === e.resolver.toLowerCase()),
+      (await store.list<{ resolver: string }>("ens-permission-check")).filter((r) => r.resolver.toLowerCase() === e.resolver.toLowerCase()),
     );
   });
-  app.get("/api/ens/permission-evidence", (c) => {
-    session(c);
+  app.get("/api/ens/permission-evidence", async (c) => {
+    (await session(c));
     const e = ensSettings();
     return c.json(
-      store
-        .list<{ resolver: string }>("ens-permission-evidence")
-        .filter((r) => r.resolver.toLowerCase() === e.resolver.toLowerCase()),
+      (await store.list<{ resolver: string }>("ens-permission-evidence")).filter((r) => r.resolver.toLowerCase() === e.resolver.toLowerCase()),
     );
   });
-  app.post("/api/events", (c) => {
-    session(c);
+  app.post("/api/events", async (c) => {
+    (await session(c));
     throw new VertigoError(
       "PROTOCOL_NOT_CONFIGURED",
       "Event creation needs the deployed registry client.",
       503,
     );
   });
-  app.post("/api/demo/replay", (c) => {
+  app.post("/api/demo/replay", async (c) => {
     throw new VertigoError(
       "NOT_IMPLEMENTED",
       "Replay is not implemented yet.",

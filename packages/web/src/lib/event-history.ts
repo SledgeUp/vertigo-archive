@@ -1,4 +1,4 @@
-import { createPublicClient, http, type Address } from "viem";
+import { createPublicClient, type Address } from "viem";
 import { sepolia } from "viem/chains";
 import {
   readEngineHistory,
@@ -6,13 +6,11 @@ import {
 } from "@vertigo/protocol-client/history";
 import community from "../../../../deployments/community-events.json";
 import manifest from "../../../../deployments/11155111.json";
+import { readTransport } from "./rpc";
 
 const client = createPublicClient({
   chain: sepolia,
-  transport: http("https://ethereum-sepolia-rpc.publicnode.com", {
-    batch: { wait: 16 },
-    retryCount: 3,
-  }),
+  transport: readTransport(),
   batch: { multicall: { wait: 16 } },
 });
 
