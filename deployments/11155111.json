@@ -645,5 +645,40 @@
       }
     },
     "hook": "0xDeC8924f6668e00bFa6114823F13f9B9F42AE888"
+  },
+  "venueSplit": {
+    "date": "2026-11-07",
+    "note": "Operator setVenue(1, hook): these squads trade on Uniswap v4 only. Mumbai stays dual (2); the rest stay 1inch-only (0).",
+    "uniswapOnly": {
+      "Tokyo Squad": {
+        "engine": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+        "tx": "0xbd2133ff4f5598e1e33192b37e2f822ba2d20df321c1f06b6ff19dba57e25219"
+      },
+      "Bengaluru Squad": {
+        "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+        "tx": "0x556bbb176b33d4e1621b55c657a03ae67481678e3b7bf30af8669da1db340500"
+      },
+      "Singapore Squad": {
+        "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+        "tx": "0x56289a6a2195bde356777b2d410edaab0c18cab69600bd9cbfeb3653b7e536fd"
+      },
+      "Dubai Squad": {
+        "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786",
+        "tx": "0xa5dca18c6e524675f59704fe1b91638d4221a83ede5a20dacbd92e00d3963589"
+      }
+    }
+  },
+  "demoActivity2": {
+    "date": "2026-11-07",
+    "note": "Second seeding round via scripts/seed-activity.mjs: 73 buys (42 1inch Aqua, 31 Uniswap v4, each on the engine's operator-selected venue; Mumbai alternates) and 15 sells on the same venues, by the same 10 labelled demo wallets with synthetic human IDs keccak256('vertigo-demo-trader:<i>'), not World ID verifications. Vouchers were signed with the backend capacity signer key directly; the gate signer was not rotated.",
+    "sampleTrades": [
+      "Internet Pulse 1inch 0x2d6e8fc97070383c0bf064ec5003ace2e94eddc96380eaeaf20dd83137077b71",
+      "Culture Club 1inch 0x81c8f66842a853c9dc81c4e811b467d4a228e4d51b9f4f58cbc7592460199399"
+    ],
+    "sampleSales": [
+      "Singapore Squad uniswap #8 0x31a3754784d7685e9b41a557f503ae5b753ff6ce4b937b486921e412e088ee78",
+      "Tokyo Squad uniswap #9 0x04557263e99953aeff70c8981c2d008dbdbae64f0fd4f5f11ed240b25617116e",
+      "New York Squad 1inch #8 0x2d543853f3d44f614c24f13b768c4030844e30a4ae365699fe76b5cd31fd0ca8"
+    ]
   }
 }
