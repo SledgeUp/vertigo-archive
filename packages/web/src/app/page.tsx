@@ -26,18 +26,15 @@ import {
 import { discoverWallets, type BrowserWallet } from "../lib/wallets";
 import { LiveTrading } from "../features/live-trading";
 import { EnsPermissions } from "../features/ens-permissions";
+import dynamic from "next/dynamic";
+import { formatCoord, orbit, placeFor, type GlobeMarker } from "@vertigo/design";
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
-const coords = [
-  [100, 100],
-  [260, 72],
-  [199, 204],
-  [373, 160],
-  [452, 77],
-  [435, 287],
-  [294, 337],
-  [90, 302],
-];
+const MUMBAI = placeFor("Mumbai", "mumbai");
+const Globe = dynamic(() => import("@vertigo/design/globe"), {
+  ssr: false,
+  loading: () => <div className="v-globe" />,
+});
 const short = [
   "ETH ↑",
   "BTC ↑",
@@ -275,6 +272,33 @@ export default function Home() {
     (m) => filter === "All events" || m.cluster === filter,
   );
   const chainCorrect = config?.mode === "fixture";
+  const fixtureMarkers: GlobeMarker[] = [
+    {
+      id: "fx:squad",
+      lat: MUMBAI.lat,
+      lng: MUMBAI.lng,
+      label: "Mumbai builders",
+      detail: "Sample squad",
+      kind: "squad",
+      weight: 0.8,
+      pinned: true,
+    },
+    ...markets.map((m, i) => {
+      const at = orbit(MUMBAI, i, markets.length, 6);
+      return {
+        id: `fx:${m.id}`,
+        lat: at.lat,
+        lng: at.lng,
+        label: short[m.id] ?? m.question,
+        detail: m.state === 2 ? "Final" : "Yes 50%",
+        kind: "event" as const,
+        tone: legs.some((l) => l.eventId === m.id)
+          ? ("accent" as const)
+          : ("silver" as const),
+        pinned: legs.some((l) => l.eventId === m.id),
+      };
+    }),
+  ];
   return (
     <main>
       <dialog
@@ -338,8 +362,8 @@ export default function Home() {
       </dialog>
       <header className="topbar">
         <a className="brand" href="/" aria-label="Vertigo home">
-          <span className="brand-mark">v</span>vertigo
-          <span className="beta">BUILD 01</span>
+          <span className="brand-word">VERTIGO</span>
+          <span className="beta">Sepolia</span>
         </a>
         <nav aria-label="Main navigation">
           {["Explore", "Positions", "Squad"].map((t) => (
@@ -394,37 +418,31 @@ export default function Home() {
       <div className="shell">
         <section className="heading">
           <div>
-            <div className="eyebrow">
-              PREDICT TOGETHER. SEE THE CONNECTIONS.
-            </div>
             <h1>
-              Your circle.
+              Survey every market.
               <br />
-              <span>Every possibility.</span>
+              <span>Commit where you see the edge.</span>
             </h1>
             <p>
-              Pick a few things you believe. Explore how they connect.
-              <br className="desktop" /> Know what every outcome pays before you
-              commit.
+              Squads around the world run their own prediction pools. Choose
+              one, combine up to three events and see what every outcome pays
+              before you commit.
             </p>
           </div>
-          <div className="squad-chip">
-            <span className="avatars">
-              <i>A</i>
-              <i>Y</i>
-            </span>
+          <dl className="heading-facts">
             <div>
-              <strong>
-                {config?.mode === "live" ? "Sepolia squads" : "Mumbai builders"}
-              </strong>
-              <small>
-                {config?.mode === "live"
-                  ? "Create, join and trade with friends"
-                  : "Sample squad · 2 members"}
-              </small>
+              <dt>Network</dt>
+              <dd>Ethereum Sepolia</dd>
             </div>
-            <span>⌄</span>
-          </div>
+            <div>
+              <dt>Settlement</dt>
+              <dd>1inch Aqua · SwapVM</dd>
+            </div>
+            <div>
+              <dt>Identity</dt>
+              <dd>World ID · ENS</dd>
+            </div>
+          </dl>
         </section>
         {error && (
           <div role="alert" className="message error">
@@ -457,110 +475,33 @@ export default function Home() {
                   <section className="constellation">
                     <div className="panel-title">
                       <div>
-                        <span className="mini-label">THE BIG PICTURE</span>
-                        <h2>A constellation of outcomes</h2>
+                        <span className="mini-label">Sample squad · Mumbai</span>
+                        <h2>Every event, on the map</h2>
                       </div>
-                      <span className="subtle-tag">8 sample events</span>
+                      <span className="subtle-tag">{markets.length} fixture events</span>
                     </div>
-                    <svg
-                      viewBox="0 0 540 390"
-                      role="img"
-                      aria-label="Illustrative event constellation. All fresh-book probabilities are 50 percent. Select events using the list below."
-                    >
-                      <defs>
-                        <radialGradient id="glow">
-                          <stop stopColor="#a8e6cc" stopOpacity=".17" />
-                          <stop
-                            offset="1"
-                            stopColor="#a8e6cc"
-                            stopOpacity="0"
-                          />
-                        </radialGradient>
-                      </defs>
-                      <g className="grid-stars">
-                        {Array.from({ length: 55 }, (_, i) => (
-                          <circle
-                            key={i}
-                            cx={(i * 113 + 19) % 530}
-                            cy={(i * 71 + 31) % 380}
-                            r={i % 4 === 0 ? 1.4 : 0.7}
-                          />
-                        ))}
-                      </g>
-                      {[
-                        [0, 1],
-                        [0, 2],
-                        [1, 2],
-                        [2, 3],
-                        [3, 4],
-                        [3, 5],
-                        [5, 6],
-                        [6, 7],
-                        [7, 0],
-                      ].map(([a, b]) => (
-                        <line
-                          key={a + ":" + b}
-                          x1={coords[a!]![0]}
-                          y1={coords[a!]![1]}
-                          x2={coords[b!]![0]}
-                          y2={coords[b!]![1]}
-                          className={
-                            legs.some((l) => l.eventId === a) &&
-                            legs.some((l) => l.eventId === b)
-                              ? "edge selected"
-                              : "edge"
-                          }
-                        />
-                      ))}
-                      {coords.map(([x, y], i) => (
-                        <g key={i}>
-                          <circle
-                            cx={x}
-                            cy={y}
-                            r={legs.some((l) => l.eventId === i) ? 55 : 34}
-                            fill="url(#glow)"
-                          />
-                          <circle
-                            cx={x}
-                            cy={y}
-                            r={legs.some((l) => l.eventId === i) ? 10 : 6}
-                            className={
-                              i < 3
-                                ? "node price"
-                                : i < 5
-                                  ? "node chain"
-                                  : "node squad-node"
-                            }
-                          />
-                          <text
-                            x={x}
-                            y={y! - 20}
-                            textAnchor="middle"
-                            className="node-label"
-                          >
-                            {short[i]}
-                          </text>
-                          <text
-                            x={x}
-                            y={y! + 29}
-                            textAnchor="middle"
-                            className="node-prob"
-                          >
-                            50%
-                          </text>
-                        </g>
-                      ))}
-                    </svg>
+                    <div className="constellation-stage v-survey">
+                      <Globe
+                        markers={fixtureMarkers}
+                        arcs={legs.slice(1).map((l, i) => ({
+                          from: `fx:${legs[i]!.eventId}`,
+                          to: `fx:${l.eventId}`,
+                        }))}
+                        selectedId="fx:squad"
+                        distance={3.8}
+                        onSelect={(id) => {
+                          if (!id?.startsWith("fx:") || id === "fx:squad") return;
+                          document
+                            .getElementById(`event-${id.slice(3)}`)
+                            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        }}
+                        ariaLabel="Globe of sample events around the Mumbai squad. Select events using the list below."
+                        fallback={<span className="fine">3D view unavailable</span>}
+                      />
+                    </div>
                     <div className="graph-caption">
-                      <span>
-                        <i className="legend price" />
-                        Prices <i className="legend chain" />
-                        Ethereum <i className="legend squad-node" />
-                        Squad
-                      </span>
-                      <span>
-                        Illustrative links · not measured correlations
-                      </span>
+                      <span>Fixture data · fresh books at 50%</span>
+                      <span className="v-coord">{formatCoord(MUMBAI)}</span>
                     </div>
                   </section>
                   <section className="events-section">
@@ -589,7 +530,7 @@ export default function Home() {
                     </div>
                     <div className="events-grid">
                       {filtered.map((m) => (
-                        <article className="event-card" key={m.id}>
+                        <article className="event-card" key={m.id} id={`event-${m.id}`}>
                           <div className="card-meta">
                             <span
                               className={"category " + m.cluster.toLowerCase()}
@@ -918,11 +859,8 @@ export default function Home() {
                   })}
                 </div>
               )}
-              <label htmlFor="budget">
-                Maximum budget <span>TEST TOKENS</span>
-              </label>
+              <label htmlFor="budget">Maximum budget</label>
               <div className="budget">
-                <span>◈</span>
                 <input
                   id="budget"
                   disabled={!!busy}
@@ -934,7 +872,7 @@ export default function Home() {
                   }}
                   aria-describedby="budget-note"
                 />
-                <span>test USD</span>
+                <span>vTEST</span>
               </div>
               <p id="budget-note" className="fine">
                 Only the quoted cost is used. Sample prices are fixed reference
@@ -1085,9 +1023,9 @@ export default function Home() {
         )}
         <footer>
           <span className="brand-mini">
-            v <strong>vertigo</strong>
+            <strong>VERTIGO</strong>
           </span>
-          <span>Built for the connections between things.</span>
+          <span>Prediction markets for every squad.</span>
           <span>ETHGlobal Mumbai · testnet prototype</span>
         </footer>
       </div>

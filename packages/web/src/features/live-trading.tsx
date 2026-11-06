@@ -12,9 +12,21 @@ import {
 } from "viem";
 import { sepolia } from "viem/chains";
 import { createClient } from "@vertigo/protocol-client";
+import dynamic from "next/dynamic";
+import {
+  displayName,
+  formatCoord,
+  orbit,
+  placeFor,
+  type GlobeMarker,
+} from "@vertigo/design";
 import { Squads } from "./squads";
 import { EnsPermissions } from "./ens-permissions";
 const api = createClient();
+const Globe = dynamic(() => import("@vertigo/design/globe"), {
+  ssr: false,
+  loading: () => <div className="v-globe" />,
+});
 type Tx = { to: Address; data: Hex; value?: string };
 export function LiveTrading({
   wallet,
@@ -159,369 +171,585 @@ export function LiveTrading({
       ].sort((a, b) => a.eventId - b.eventId);
     });
   }
+  async function mint() {
+    await send(await api.request<Tx>(`/api/live/mint?engine=${engine}`, {}));
+    await load();
+    setNotice("20 valueless test tokens minted to your wallet.");
+  }
+  function applySharedSlip(p: any) {
+    const eventIds = Array.from({ length: 8 }, (_, id) => id).filter(
+      (id) => (p.mask & (1 << id)) !== 0,
+    );
+    if (
+      !eventIds.length ||
+      eventIds.length > 3 ||
+      eventIds.some(
+        (id: number) =>
+          market.events.find((e: any) => e.id === id)?.state !== 0,
+      )
+    ) {
+      setError(
+        "This shared slip includes unavailable events. Choose open events instead.",
+      );
+      return;
+    }
+    setQuote(null);
+    setLegs(
+      eventIds.map((eventId: number, i: number) => ({
+        eventId,
+        yes: ((p.side >> (eventIds.length - 1 - i)) & 1) === 1,
+      })),
+    );
+  }
+  async function getQuote() {
+    setQuote(null);
+    setQuote(
+      await api.request("/api/live/quote", {
+        engineId: engine,
+        legs,
+        budget: budget.trim(),
+      }),
+    );
+  }
+  async function buy() {
+    if (Date.now() / 1000 >= quote.expiresAt)
+      throw new Error("Quote expired. Review a fresh quote.");
+    const { pc } = clients();
+    await pc.call({
+      account: wallet!,
+      to: quote.quote.to,
+      data: quote.quote.data,
+    });
+    const allowance = await pc.readContract({
+      address: market.collateral,
+      abi: erc20Abi,
+      functionName: "allowance",
+      args: [wallet!, market.router],
+    });
+    if (allowance < BigInt(quote.totalPaymentUsdc)) {
+      await send(quote.approve);
+    }
+    if (Date.now() / 1000 >= quote.expiresAt)
+      throw new Error(
+        "Approval succeeded but quote expired. Get a fresh quote; approval remains onchain.",
+      );
+    await pc.call({
+      account: wallet!,
+      to: quote.quote.to,
+      data: quote.quote.data,
+    });
+    const h = await send(quote.transaction);
+    setConfirmedTrade({ quoteId: quote.id, hash: h });
+    setQuote(null);
+    await api.request("/api/live/confirm", {
+      quoteId: quote.id,
+      hash: h,
+    });
+    setQuote(null);
+    await load();
+    await list(true);
+    setNotice("Purchase confirmed. Position NFT is held by your wallet.");
+  }
+  async function verifyConfirmed() {
+    await api.request("/api/live/confirm", confirmedTrade);
+    await load();
+    await list(true);
+    setNotice("Confirmed purchase verified and positions refreshed.");
+  }
+  async function claim(p: any) {
+    await send(p.claim);
+    await list(true);
+    await load();
+    setNotice("Claim confirmed and position refreshed.");
+  }
+
+  const engines: any[] = squadData?.engines || [
+    { id: "mumbai", name: "Mumbai squad", address: "mumbai" },
+    { id: "public", name: "Public market", address: "public" },
+  ];
+  const current = engines.find((e) => e.id === engine);
+  const center = placeFor(
+    current?.name ?? engine,
+    current?.address ?? engine,
+    engine === "public",
+  );
+  const openEvents: any[] = market?.events ?? [];
+  const markers: GlobeMarker[] = [
+    ...engines.map((e) => {
+      const at = placeFor(e.name, e.address ?? e.id, e.id === "public");
+      return {
+        id: e.id,
+        lat: at.lat,
+        lng: at.lng,
+        label: displayName(e.ensName || e.name),
+        kind: e.id === "public" ? ("public" as const) : ("squad" as const),
+        tone: e.id === engine ? ("accent" as const) : ("silver" as const),
+        weight: e.id === engine ? 0.9 : 0.4,
+        pinned: true,
+      };
+    }),
+    ...openEvents.map((e, i) => {
+      const at = orbit(center, i, openEvents.length);
+      return {
+        id: `event:${e.id}`,
+        lat: at.lat,
+        lng: at.lng,
+        label: (e.publishedText || e.question || `Event ${e.id}`).slice(0, 44),
+        detail: `Yes ${(Number(e.probability) * 100).toFixed(1)}%`,
+        kind: "event" as const,
+        tone: legs.some((l) => l.eventId === e.id)
+          ? ("accent" as const)
+          : ("silver" as const),
+      };
+    }),
+  ];
+  const arcs = legs
+    .slice(1)
+    .map((l, i) => ({ from: `event:${legs[i]!.eventId}`, to: `event:${l.eventId}` }));
+  const eventName = (id: number) => {
+    const e = openEvents.find((x) => x.id === id);
+    return e ? e.publishedText || e.question : `Event ${id}`;
+  };
+  const stateOf = (e: any) =>
+    e.resolved
+      ? "Resolved"
+      : Date.now() / 1000 >= Number(e.closesAt)
+        ? "Closed"
+        : "Open";
+
   return (
     <section className="live-trading">
-      <div hidden={activeTab === "Squad"}>
-        {!market && !error && (
-          <p role="status">Loading contract state from Sepolia…</p>
-        )}
-        <h2>Live Sepolia prediction market</h2>
-        <p>
-          Real contract quotes and wallet transactions using valueless test
-          tokens. World verification is a test proof; event outcomes are
-          controlled by their onchain resolvers.
-        </p>
-        <label>
-          Market
-          <select
-            value={engine}
-            disabled={busy}
-            onChange={(e) => {
-              setError("");
-              setEngine(e.target.value);
-            }}
-          >
-            {(
-              squadData?.engines || [
-                { id: "mumbai", name: "Mumbai squad" },
-                { id: "public", name: "Public market" },
-              ]
-            ).map((e: any) => (
-              <option key={e.id} value={e.id}>
-                {e.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          className="secondary"
-          disabled={busy}
-          onClick={() => void run(load)}
-        >
-          Refresh market
-        </button>
-        <button
-          className="secondary"
-          disabled={busy || !wallet}
-          onClick={onVerify}
-        >
-          Verify with World ID
-        </button>
-        {market && (
-          <>
-            <p>
-              Engine: {market.engine} · Wallet balance:{" "}
-              {market.balance === null
-                ? "Connect wallet"
-                : formatUnits(BigInt(market.balance), 6) + " test tokens"}
+      {(busy || error || notice || hash) && (
+        <div className="lt-messages">
+          {busy && (
+            <p role="status" className="message">
+              Waiting for the RPC or your wallet…
             </p>
+          )}
+          {error && (
+            <p role="alert" className="message error">
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p role="status" className="message success">
+              {notice}
+            </p>
+          )}
+          {hash && (
+            <a
+              className="lt-tx"
+              href={`https://sepolia.etherscan.io/tx/${hash}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View latest transaction ↗
+            </a>
+          )}
+        </div>
+      )}
+
+      <div className="lt-explore" hidden={activeTab !== "Explore"}>
+        <div className="lt-main">
+          <div className="lt-stage v-survey">
+            <Globe
+              markers={markers}
+              arcs={arcs}
+              selectedId={engine}
+              distance={3.8}
+              onSelect={(id) => {
+                if (!id || busy) return;
+                if (id.startsWith("event:")) {
+                  document
+                    .getElementById(`live-${id.replace(":", "-")}`)
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  return;
+                }
+                setError("");
+                setEngine(id);
+              }}
+              ariaLabel="Globe of live markets. Select a squad to trade its events."
+              fallback={<span className="fine">3D view unavailable</span>}
+            />
+            <div className="lt-hud" aria-hidden="true">
+              <div>
+                <span className="v-index">Market</span>
+                <strong>{displayName(current?.ensName || current?.name || engine)}</strong>
+                <span className="v-coord">{formatCoord(center)}</span>
+              </div>
+              <div className="lt-hud-right">
+                <span className="v-index">Open events</span>
+                <strong className="num">
+                  {openEvents.filter((e) => e.state === 0).length}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="lt-toolbar">
+            <label className="lt-market">
+              <span>Market</span>
+              <select
+                value={engine}
+                disabled={busy}
+                onChange={(e) => {
+                  setError("");
+                  setEngine(e.target.value);
+                }}
+              >
+                {engines.map((e: any) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => void run(load)}
+            >
+              Refresh
+            </button>
             <button
               className="secondary"
               disabled={busy || !wallet}
-              onClick={() =>
-                void run(async () => {
-                  await send(
-                    await api.request<Tx>(
-                      `/api/live/mint?engine=${engine}`,
-                      {},
-                    ),
-                  );
-                  await load();
-                  setNotice("20 valueless test tokens minted to your wallet.");
-                })
-              }
+              onClick={onVerify}
             >
-              Get 20 test tokens
+              Verify with World ID
             </button>
-            {market.squad && (
-              <p>
-                {market.squad.members.length} squad members ·{" "}
-                {market.squad.parlays.length} shared slips
-              </p>
-            )}
-            {market.squad?.parlays.map((p: any) => (
+            {market && (
               <button
-                key={p.index}
                 className="secondary"
-                disabled={busy}
-                onClick={() => {
-                  const eventIds = Array.from(
-                    { length: 8 },
-                    (_, id) => id,
-                  ).filter((id) => (p.mask & (1 << id)) !== 0);
-                  if (
-                    !eventIds.length ||
-                    eventIds.length > 3 ||
-                    eventIds.some(
-                      (id: number) =>
-                        market.events.find((e: any) => e.id === id)?.state !==
-                        0,
-                    )
-                  ) {
-                    setError(
-                      "This shared slip includes unavailable events. Choose open events instead.",
-                    );
-                    return;
-                  }
-                  setQuote(null);
-                  setLegs(
-                    eventIds.map((eventId: number, i: number) => ({
-                      eventId,
-                      yes: ((p.side >> (eventIds.length - 1 - i)) & 1) === 1,
-                    })),
-                  );
-                }}
+                disabled={busy || !wallet}
+                onClick={() => void run(mint)}
               >
-                Use shared slip: {p.title}
+                Get 20 test tokens
               </button>
-            ))}
-            <div className="live-events">
-              {market.events.map((e: any) => (
-                <article key={e.id}>
-                  <h3>{e.publishedText || e.question}</h3>
-                  {e.publishedText && (
-                    <p className="fine">
-                      Published squad description. Frozen criteria: {e.question}
-                    </p>
-                  )}
-                  <p>
-                    Yes: {(Number(e.probability) * 100).toFixed(2)}% ·{" "}
-                    {e.resolved
-                      ? "Resolved"
-                      : Date.now() / 1000 >= Number(e.closesAt)
-                        ? "Closed"
-                        : "Open"}{" "}
-                    · Closes{" "}
-                    {new Date(Number(e.closesAt) * 1000).toLocaleString()}
-                  </p>
-                  <p className="fine">
-                    Criteria: {e.criteriaHash} · Resolver: {e.resolver}
-                  </p>
-                  {[true, false].map((yes) => (
-                    <button
-                      key={String(yes)}
-                      className="secondary"
-                      aria-pressed={legs.some(
-                        (l) => l.eventId === e.id && l.yes === yes,
-                      )}
-                      disabled={busy || e.state !== 0}
-                      onClick={() => select(e.id, yes)}
-                    >
-                      {yes ? "Yes" : "No"}
-                      {legs.some((l) => l.eventId === e.id && l.yes === yes)
-                        ? " ✓"
-                        : ""}
-                    </button>
-                  ))}
-                </article>
-              ))}
-            </div>
-          </>
-        )}
-        <p>
-          Select one to three events and enter an amount. Review what each
-          outcome pays before buying. The amount includes fees; any unused
-          tokens stay in your wallet.
-        </p>
-        <label>
-          Amount to spend (test tokens)
-          <input
-            value={budget}
-            inputMode="decimal"
-            disabled={busy}
-            onChange={(e) => {
-              setBudget(e.target.value);
-              setQuote(null);
-            }}
-          />
-        </label>
-        <button
-          className="primary"
-          disabled={busy || !wallet || !legs.length}
-          onClick={() =>
-            void run(async () => {
-              setQuote(null);
-              setQuote(
-                await api.request("/api/live/quote", {
-                  engineId: engine,
-                  legs,
-                  budget: budget.trim(),
-                }),
-              );
-            })
-          }
-        >
-          Get real quote and payouts
-        </button>
-        {quote && (
-          <div>
-            <h3>Total: {quote.total} test tokens</h3>
-            <p>
-              Amount entered: {quote.budget} · Price: {quote.premium} · Fee:{" "}
-              {quote.fee}
-            </p>
-            {quote.warnings?.map((warning: string) => (
-              <p key={warning}>{warning}</p>
-            ))}
-            <p>
-              Expires {new Date(quote.expiresAt * 1000).toLocaleTimeString()} ·
-              World environment: {quote.authorizationEnvironment}
-            </p>
-            <table>
-              <thead>
-                <tr>
-                  <th>Outcome</th>
-                  <th>Payout</th>
-                  <th>Net</th>
-                </tr>
-              </thead>
-              <tbody>
-                {quote.rows.map((r: any) => (
-                  <tr key={r.scenario}>
-                    <td>{r.scenario}</td>
-                    <td>{r.payout}</td>
-                    <td>{r.net}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <button
-              className="primary"
-              disabled={
-                busy || quote.owner.toLowerCase() !== wallet?.toLowerCase()
-              }
-              onClick={() =>
-                void run(async () => {
-                  if (Date.now() / 1000 >= quote.expiresAt)
-                    throw new Error("Quote expired. Review a fresh quote.");
-                  const { pc } = clients();
-                  await pc.call({
-                    account: wallet!,
-                    to: quote.quote.to,
-                    data: quote.quote.data,
-                  });
-                  const allowance = await pc.readContract({
-                    address: market.collateral,
-                    abi: erc20Abi,
-                    functionName: "allowance",
-                    args: [wallet!, market.router],
-                  });
-                  if (allowance < BigInt(quote.totalPaymentUsdc)) {
-                    await send(quote.approve);
-                  }
-                  if (Date.now() / 1000 >= quote.expiresAt)
-                    throw new Error(
-                      "Approval succeeded but quote expired. Get a fresh quote; approval remains onchain.",
-                    );
-                  await pc.call({
-                    account: wallet!,
-                    to: quote.quote.to,
-                    data: quote.quote.data,
-                  });
-                  const h = await send(quote.transaction);
-                  setConfirmedTrade({ quoteId: quote.id, hash: h });
-                  setQuote(null);
-                  await api.request("/api/live/confirm", {
-                    quoteId: quote.id,
-                    hash: h,
-                  });
-                  setQuote(null);
-                  await load();
-                  await list(true);
-                  setNotice(
-                    "Purchase confirmed. Position NFT is held by your wallet.",
-                  );
-                })
-              }
-            >
-              Approve if needed, then buy position
-            </button>
+            )}
           </div>
-        )}
-        {confirmedTrade && (
-          <button
-            className="secondary"
-            disabled={busy || !wallet}
-            onClick={() =>
-              void run(async () => {
-                await api.request("/api/live/confirm", confirmedTrade);
-                await load();
-                await list(true);
-                setNotice(
-                  "Confirmed purchase verified and positions refreshed.",
+
+          {!market && !error && (
+            <p role="status" className="lt-loading">
+              Loading contract state from Sepolia…
+            </p>
+          )}
+
+          {market?.squad && market.squad.parlays.length > 0 && (
+            <div className="lt-shared">
+              <span className="mini-label">
+                Shared slips · {market.squad.members.length} members
+              </span>
+              <div className="lt-chips">
+                {market.squad.parlays.map((p: any) => (
+                  <button
+                    key={p.index}
+                    className="chip"
+                    disabled={busy}
+                    onClick={() => applySharedSlip(p)}
+                  >
+                    {p.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {market && (
+            <div className="live-events">
+              {market.events.map((e: any, index: number) => {
+                const prob = Number(e.probability) * 100;
+                const chosen = legs.find((l) => l.eventId === e.id);
+                return (
+                  <article
+                    key={e.id}
+                    id={`live-event-${e.id}`}
+                    className={chosen ? "is-chosen" : undefined}
+                  >
+                    <header>
+                      <span className="v-index">
+                        {String(index + 1).padStart(3, "0")}
+                      </span>
+                      <span className={`state state-${stateOf(e).toLowerCase()}`}>
+                        {stateOf(e)}
+                      </span>
+                    </header>
+                    <h3>{e.publishedText || e.question}</h3>
+                    {e.publishedText && (
+                      <p className="fine">Frozen criteria: {e.question}</p>
+                    )}
+                    <div className="prob">
+                      <span className="num">{prob.toFixed(1)}</span>
+                      <small>% Yes</small>
+                      <span className="prob-bar">
+                        <i style={{ width: `${Math.min(100, prob)}%` }} />
+                      </span>
+                    </div>
+                    <div className="sides">
+                      {[true, false].map((yes) => (
+                        <button
+                          key={String(yes)}
+                          className={`side ${yes ? "yes" : "no"}`}
+                          aria-pressed={legs.some(
+                            (l) => l.eventId === e.id && l.yes === yes,
+                          )}
+                          disabled={busy || e.state !== 0}
+                          onClick={() => select(e.id, yes)}
+                        >
+                          {yes ? "Yes" : "No"}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="fine meta">
+                      Closes {new Date(Number(e.closesAt) * 1000).toLocaleString()}
+                      <br />
+                      <span className="mono">
+                        Resolver {String(e.resolver).slice(0, 10)}… · criteria{" "}
+                        {String(e.criteriaHash).slice(0, 10)}…
+                      </span>
+                    </p>
+                  </article>
                 );
-              })
-            }
-          >
-            Verify confirmed purchase
-          </button>
-        )}
-        <h3>Your onchain positions</h3>
-        <button
-          className="secondary"
-          disabled={busy || !wallet}
-          onClick={() => void run(() => list(true))}
-        >
-          Refresh owned positions
-        </button>
-        {cursor !== null && (
+              })}
+            </div>
+          )}
+        </div>
+
+        <aside className="lt-console" aria-label="Funds console">
+          <div className="lt-console-head">
+            <span className="mini-label">Funds console</span>
+            <span className="slip-count">
+              {legs.length}
+              <small>/3</small>
+            </span>
+          </div>
+          <div className="lt-balance">
+            <span className="fine">Wallet balance</span>
+            <strong className="num">
+              {market?.balance == null
+                ? "—"
+                : formatUnits(BigInt(market.balance), 6)}
+            </strong>
+            <span className="fine">
+              {wallet ? "test tokens" : "Connect a wallet to trade"} ·{" "}
+              {displayName(current?.ensName || current?.name || engine)}
+            </span>
+          </div>
+
+          <div className="lt-legs">
+            {legs.length === 0 ? (
+              <p className="slip-empty">
+                Select one to three events. Every outcome's payout is shown
+                before you buy.
+              </p>
+            ) : (
+              legs.map((l, i) => (
+                <div className="lt-leg" key={l.eventId}>
+                  <span className="v-index">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="lt-leg-name">{eventName(l.eventId)}</span>
+                  <button
+                    className={`side-pill ${l.yes ? "yes" : "no"}`}
+                    disabled={busy}
+                    onClick={() => select(l.eventId, !l.yes)}
+                    title="Switch side"
+                  >
+                    {l.yes ? "Yes" : "No"}
+                  </button>
+                  <button
+                    className="text-button"
+                    aria-label="Remove leg"
+                    disabled={busy}
+                    onClick={() => select(l.eventId, l.yes)}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+
+          <label className="lt-amount">
+            <span>Amount to spend</span>
+            <div className="lt-amount-field">
+              <input
+                value={budget}
+                inputMode="decimal"
+                disabled={busy}
+                onChange={(e) => {
+                  setBudget(e.target.value);
+                  setQuote(null);
+                }}
+              />
+              <span>vTEST</span>
+            </div>
+          </label>
+          <p className="fine">
+            Includes fees. Any unused tokens stay in your wallet.
+          </p>
           <button
-            className="secondary"
-            disabled={busy || !wallet}
-            onClick={() => void run(() => list())}
+            className="primary full"
+            disabled={busy || !wallet || !legs.length}
+            onClick={() => void run(getQuote)}
           >
-            Scan next positions
+            Get real quote and payouts
           </button>
-        )}
-        {positions.map((p) => (
-          <article key={p.positionId}>
-            <h3>Position #{p.positionId}</h3>
-            <p>
-              Owner: {p.owner} · Status: {p.status} · Payouts (test tokens):{" "}
-              {p.payoutsWad
-                .map((v: string) => formatUnits(BigInt(v), 18))
-                .join(", ")}
-            </p>
-            <p>
-              {p.payoutUsdc === null
-                ? "Exact payout will be known when all selected events resolve."
-                : `${p.status === "claimed" ? "Paid" : "Final payout"}: ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens`}
-            </p>
+
+          {quote && (
+            <div className="lt-quote">
+              <div className="lt-total">
+                <span className="fine">Total</span>
+                <strong className="num">{quote.total}</strong>
+                <span className="fine">test tokens</span>
+              </div>
+              <dl className="lt-breakdown">
+                <div>
+                  <dt>Entered</dt>
+                  <dd className="num">{quote.budget}</dd>
+                </div>
+                <div>
+                  <dt>Price</dt>
+                  <dd className="num">{quote.premium}</dd>
+                </div>
+                <div>
+                  <dt>Fee</dt>
+                  <dd className="num">{quote.fee}</dd>
+                </div>
+              </dl>
+              {quote.warnings?.map((warning: string) => (
+                <p key={warning} className="message">
+                  {warning}
+                </p>
+              ))}
+              <div className="payout-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Outcome</th>
+                      <th>Payout</th>
+                      <th>Net</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {quote.rows.map((r: any) => (
+                      <tr key={r.scenario}>
+                        <td>{r.scenario}</td>
+                        <td className="num">{r.payout}</td>
+                        <td
+                          className={`num ${String(r.net).startsWith("-") ? "neg" : "pos"}`}
+                        >
+                          {r.net}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="fine">
+                Expires {new Date(quote.expiresAt * 1000).toLocaleTimeString()}{" "}
+                · World {quote.authorizationEnvironment}
+              </p>
+              <button
+                className="primary full"
+                disabled={
+                  busy || quote.owner.toLowerCase() !== wallet?.toLowerCase()
+                }
+                onClick={() => void run(buy)}
+              >
+                Approve if needed, then buy position
+              </button>
+            </div>
+          )}
+          {confirmedTrade && (
+            <button
+              className="secondary full"
+              disabled={busy || !wallet}
+              onClick={() => void run(verifyConfirmed)}
+            >
+              Verify confirmed purchase
+            </button>
+          )}
+          <p className="slip-disclaimer">
+            Valueless Sepolia test tokens. World verification is a test proof;
+            outcomes are set by each event's onchain resolver.
+          </p>
+        </aside>
+      </div>
+
+      <div className="lt-positions" hidden={activeTab !== "Positions"}>
+        <div className="lt-section-head">
+          <div>
+            <span className="mini-label">Portfolio</span>
+            <h2>Your onchain positions</h2>
+          </div>
+          <div className="lt-toolbar">
             <button
               className="secondary"
-              disabled={busy || !p.canClaim}
-              onClick={() =>
-                void run(async () => {
-                  await send(p.claim);
-                  await list(true);
-                  await load();
-                  setNotice("Claim confirmed and position refreshed.");
-                })
-              }
+              disabled={busy || !wallet}
+              onClick={() => void run(() => list(true))}
             >
-              Simulate and claim
+              Refresh owned positions
             </button>
-            <p className="fine">
-              Claims require every selected event to be resolved and the
-              connected wallet to hold this NFT.
-            </p>
-          </article>
-        ))}
+            {cursor !== null && (
+              <button
+                className="secondary"
+                disabled={busy || !wallet}
+                onClick={() => void run(() => list())}
+              >
+                Scan next positions
+              </button>
+            )}
+          </div>
+        </div>
+        {positions.length === 0 && (
+          <div className="empty-state">
+            {wallet
+              ? "No positions loaded yet. Refresh to scan this market."
+              : "Connect a wallet to see its positions."}
+          </div>
+        )}
+        <div className="lt-position-grid">
+          {positions.map((p) => (
+            <article key={p.positionId} className="position">
+              <header>
+                <span className="v-index">Position</span>
+                <span className={`state state-${String(p.status).toLowerCase()}`}>
+                  {p.status}
+                </span>
+              </header>
+              <h3 className="num">#{p.positionId}</h3>
+              <p className="fine mono">Owner {String(p.owner).slice(0, 10)}…</p>
+              <div className="lt-payouts">
+                {p.payoutsWad.map((v: string, i: number) => (
+                  <span key={i} className="num">
+                    {Number(formatUnits(BigInt(v), 18)).toLocaleString(undefined, {
+                      maximumFractionDigits: 4,
+                    })}
+                  </span>
+                ))}
+              </div>
+              <p>
+                {p.payoutUsdc === null
+                  ? "Exact payout will be known when all selected events resolve."
+                  : `${p.status === "claimed" ? "Paid" : "Final payout"}: ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens`}
+              </p>
+              <button
+                className={p.canClaim ? "primary full" : "secondary full"}
+                disabled={busy || !p.canClaim}
+                onClick={() => void run(() => claim(p))}
+              >
+                Simulate and claim
+              </button>
+              <p className="fine">
+                Claims need every selected event resolved and this wallet to
+                hold the NFT.
+              </p>
+            </article>
+          ))}
+        </div>
       </div>
-      {busy && <p role="status">Waiting for the RPC or your wallet…</p>}
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {hash && (
-        <a
-          href={`https://sepolia.etherscan.io/tx/${hash}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          View latest transaction
-        </a>
-      )}
-      <div hidden={activeTab !== "Squad" && !joinMode}>
-        <button disabled={busy} onClick={onTrade}>
+
+      <div className="lt-squad" hidden={activeTab !== "Squad" && !joinMode}>
+        <button className="secondary" disabled={busy} onClick={onTrade}>
           Trade the selected squad
         </button>
         <Squads

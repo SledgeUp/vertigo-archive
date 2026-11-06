@@ -63,6 +63,8 @@ export interface GlobeProps {
   /** Rendered when WebGL is unavailable. */
   fallback?: ReactNode;
   ariaLabel?: string;
+  /** Camera distance in globe radii (default 4.3). Smaller frames the selection more tightly. */
+  distance?: number;
 }
 
 const TONES: Record<GlobeTone, string> = {
@@ -230,11 +232,12 @@ export function Globe({
   className,
   fallback,
   ariaLabel = "Interactive globe of markets",
+  distance = 4.3,
 }: GlobeProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Stage | null>(null);
   const labelRefs = useRef(new Map<string, HTMLDivElement>());
-  const view = useRef({ yaw: -1.2, pitch: 0.35, targetYaw: null as number | null, targetPitch: 0.35, distance: 4.3 });
+  const view = useRef({ yaw: -1.2, pitch: 0.35, targetYaw: null as number | null, targetPitch: 0.35, distance });
   const selectRef = useRef(onSelect);
   const selectedRef = useRef(selectedId);
   const zoomRef = useRef(zoom);
