@@ -557,6 +557,32 @@
         }
       ]
     },
-    "note": "Venue mode per engine: 0 = 1inch only, 1 = Uniswap only, 2 = both. Mumbai set to 2 at rollout; others stay 0. Hook address carries flags 0x2888 (beforeInitialize, beforeAddLiquidity, beforeSwap, beforeSwapReturnDelta)."
+    "note": "Venue mode per engine: 0 = 1inch only, 1 = Uniswap only, 2 = both. Mumbai set to 2 at rollout; others stay 0. Hook address carries flags 0x2888 (beforeInitialize, beforeAddLiquidity, beforeSwap, beforeSwapReturnDelta).",
+    "liveTrades": [
+      {
+        "venue": "1inch Aqua (after venue upgrade)",
+        "hash": "0x6852ce4bd70229df8e92e591b88b1176e0f93a29abbc5f036b4c2b00370aaf13",
+        "block": 12077634,
+        "to": "0xf24f3ddF08e8B7aE13cC58f1210065eCa95179b0",
+        "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+        "positionId": 5,
+        "stateVersion": 4,
+        "trader": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+        "premiumUsdc": "1.992154",
+        "feeUsdc": "0.005977"
+      },
+      {
+        "venue": "Uniswap v4 (Universal Router + VertigoUniswapHook)",
+        "hash": "0xfe4e8b7d750a6e9d2d1b0e4f1b0fa003d6387e54ba9f5620252c65d4f5679f09",
+        "block": 12077656,
+        "to": "0x3A9D48AB9751398BbFa63ad67599Bb04e4BdF98b",
+        "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+        "positionId": 6,
+        "stateVersion": 5,
+        "trader": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+        "premiumUsdc": "1.990467",
+        "feeUsdc": "0.005972"
+      }
+    ]
   }
 }
