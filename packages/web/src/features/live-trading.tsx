@@ -15,6 +15,7 @@ import { sepolia } from "viem/chains";
 import { createClient } from "@vertigo/protocol-client";
 import { displayName } from "@vertigo/design";
 import { SquadGlobe } from "../components/SquadGlobe";
+import { SquadPicker } from "../components/SquadPicker";
 import { LiveMarketGrid } from "../components/LiveMarketGrid";
 import { LIVE_ENGINES, loadEngineHistory } from "../lib/event-history";
 import { addMarketLeg } from "../lib/trading-selection";
@@ -937,18 +938,16 @@ export function LiveTrading({
           busy={busy}
           onTrade={onTrade}
           picker={
-            <select
-              aria-label="Selected squad"
+            <SquadPicker
               value={engine}
               disabled={busy}
-              onChange={(e) => setEngine(e.target.value)}
-            >
-              {engines.map((e: any) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                </option>
-              ))}
-            </select>
+              onChange={setEngine}
+              options={engines.map((e: any) => ({
+                id: e.id,
+                name: e.name,
+                note: e.id === "public" ? "Public pool" : undefined,
+              }))}
+            />
           }
         >
           <Squads
