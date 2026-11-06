@@ -29,9 +29,28 @@ import { LiveTrading } from "../features/live-trading";
 import { EnsPermissions } from "../features/ens-permissions";
 import dynamic from "next/dynamic";
 import { formatCoord, orbit, placeFor, type GlobeMarker } from "@vertigo/design";
+import manifest from "../../../../deployments/11155111.json";
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
 const MUMBAI = placeFor("Mumbai", "mumbai");
+/** Squads deployed on Sepolia, shown as context around the fixture sample (trade them in live mode). */
+const DEPLOYED_SQUADS: GlobeMarker[] = [
+  { name: "Public market", engine: manifest.engine, isPublic: true },
+  ...manifest.hackathonSquads.squads.map((s) => ({ name: s.name, engine: s.engine, isPublic: false })),
+].map(({ name, engine, isPublic }) => {
+  const at = placeFor(name, engine, isPublic);
+  return {
+    id: `live:${engine}`,
+    lat: at.lat,
+    lng: at.lng,
+    label: name,
+    detail: "Live on Sepolia",
+    kind: isPublic ? "public" : "squad",
+    tone: "muted",
+    weight: 0.35,
+    pinned: true,
+  };
+});
 const Globe = dynamic(() => import("@vertigo/design/globe"), {
   ssr: false,
   loading: () => <div className="v-globe" />,
@@ -282,6 +301,7 @@ export default function Home() {
   );
   const chainCorrect = config?.mode === "fixture";
   const fixtureMarkers: GlobeMarker[] = [
+    ...DEPLOYED_SQUADS,
     {
       id: "fx:squad",
       lat: MUMBAI.lat,
@@ -485,7 +505,7 @@ export default function Home() {
                     <div className="panel-title">
                       <div>
                         <span className="mini-label">Sample squad · Mumbai</span>
-                        <h2>Every event, on the map</h2>
+                        <h2>Every squad, on the map</h2>
                       </div>
                       <span className="subtle-tag">{markets.length} fixture events</span>
                     </div>
@@ -496,8 +516,6 @@ export default function Home() {
                           from: `fx:${legs[i]!.eventId}`,
                           to: `fx:${l.eventId}`,
                         }))}
-                        selectedId="fx:squad"
-                        distance={3.8}
                         onSelect={(id) => {
                           if (!id?.startsWith("fx:") || id === "fx:squad") return;
                           document
@@ -509,7 +527,9 @@ export default function Home() {
                       />
                     </div>
                     <div className="graph-caption">
-                      <span>Fixture data · fresh books at 50%</span>
+                      <span>
+                        Mumbai sample in fixture mode · grey squads trade in live mode
+                      </span>
                       <span className="v-coord">{formatCoord(MUMBAI)}</span>
                     </div>
                   </section>
