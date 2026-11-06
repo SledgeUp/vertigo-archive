@@ -410,6 +410,7 @@ export function LiveTrading({
               arcs={arcs}
               selectedId={engine}
               distance={3.8}
+              zoom
               onSelect={(id) => {
                 if (!id || busy) return;
                 if (id.startsWith("event:")) {
