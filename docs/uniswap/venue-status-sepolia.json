@@ -1,0 +1,55 @@
+{
+  "checkedAt": "2026-11-06T15:47:35.265Z",
+  "mumbai": {
+    "mode": 2,
+    "venues": [
+      "oneinch",
+      "uniswap"
+    ],
+    "hook": "0x00470d494f07f0fc339fBf602273A179d914E888",
+    "poolKey": {
+      "currency0": "0x2452bD8af693A629475aEdA81C22d4DeE69F893d",
+      "currency1": "0x824DB28622219c5eC8537fDd71993833590408d3",
+      "fee": 0,
+      "tickSpacing": 1,
+      "hooks": "0x00470d494f07f0fc339fBf602273A179d914E888"
+    }
+  },
+  "publicVenue": {
+    "mode": 0,
+    "venues": [
+      "oneinch"
+    ],
+    "hook": null,
+    "poolKey": null
+  },
+  "signer": "0x38BCD55282726c1f85579484C546a37e12dd9e8a",
+  "events": [
+    {
+      "id": 0,
+      "state": 2,
+      "closesAt": "1793913816"
+    },
+    {
+      "id": 1,
+      "state": 0,
+      "closesAt": "1794079212"
+    },
+    {
+      "id": 2,
+      "state": 0,
+      "closesAt": "1794079212"
+    },
+    {
+      "id": 3,
+      "state": 1,
+      "closesAt": "1793971788"
+    },
+    {
+      "id": 4,
+      "state": 0,
+      "closesAt": "1793980908"
+    }
+  ],
+  "chainTime": "1793980044"
+}

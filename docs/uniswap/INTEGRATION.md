@@ -1,5 +1,19 @@
 # Vertigo on Uniswap v4
 
+## Public main-app purchases confirmed — 6 November 2026
+
+Both venue checks passed on Mumbai, trading event 2 Yes from
+`0x860eA021187e82547C84D71EA8a02Fd21B0e03d2`:
+
+- [1inch purchase](https://sepolia.etherscan.io/tx/0x6852ce4bd70229df8e92e591b88b1176e0f93a29abbc5f036b4c2b00370aaf13): position #5, 1.998131 test tokens, block 12077634.
+- [Uniswap v4 purchase](https://sepolia.etherscan.io/tx/0xfe4e8b7d750a6e9d2d1b0e4f1b0fa003d6387e54ba9f5620252c65d4f5679f09): position #6, 1.996439 test tokens, block 12077656.
+
+Successful receipts, correct venue destinations, Mumbai TradeExecuted logs,
+matching wallet collateral debits and current NFT ownership were independently
+checked. Engine state versions advanced to 4 and 5. Saved evidence:
+`docs/uniswap/public-venue-trades-sepolia.json`. These are public transactions,
+separate from the local fork tests below.
+
 Vertigo's prediction engines now take trades through **Uniswap v4** as well as 1inch Aqua/SwapVM.
 A swap on a Vertigo v4 pool *is* a prediction trade. A custom-accounting hook hands the payment to
 the squad's engine, the engine prices the bet and mints the position NFT to the trader, and the

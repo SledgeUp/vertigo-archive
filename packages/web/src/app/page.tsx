@@ -24,11 +24,23 @@ import {
   type Address,
 } from "@vertigo/interfaces";
 import { discoverWallets, type BrowserWallet } from "../lib/wallets";
+import {
+  WALLET_PREFERENCE,
+  selectedWallet,
+  restoreWallet,
+  type WalletSession,
+  type WalletPreference,
+} from "../lib/wallet-session";
 import { worldVerificationFailure } from "../lib/world-errors";
 import { LiveTrading } from "../features/live-trading";
 import { EnsPermissions } from "../features/ens-permissions";
 import dynamic from "next/dynamic";
-import { formatCoord, orbit, placeFor, type GlobeMarker } from "@vertigo/design";
+import {
+  formatCoord,
+  orbit,
+  placeFor,
+  type GlobeMarker,
+} from "@vertigo/design";
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
 const MUMBAI = placeFor("Mumbai", "mumbai");
@@ -106,13 +118,112 @@ export default function Home() {
   const [connectedWallet, setConnectedWallet] = useState<BrowserWallet | null>(
     null,
   );
+  const [connectedAccount, setConnectedAccount] = useState<Address | null>(
+    null,
+  );
+  const [sessionExpiry, setSessionExpiry] = useState<number | null>(null);
+  const [restoringWallet, setRestoringWallet] = useState(false);
+  const connectionAttempt = useRef(0);
+  const pendingLogout = useRef<Promise<unknown>>(Promise.resolve());
+  async function readSession(): Promise<WalletSession | null> {
+    try {
+      return await api.request<WalletSession>("/api/auth/session");
+    } catch (e: any) {
+      if (e.status === 401) return null;
+      throw e;
+    }
+  }
+  function rememberWallet(chosen: BrowserWallet) {
+    try {
+      localStorage.setItem(
+        WALLET_PREFERENCE,
+        JSON.stringify({ name: chosen.name, rdns: chosen.rdns }),
+      );
+    } catch {}
+  }
+  function forgetWallet() {
+    try {
+      localStorage.removeItem(WALLET_PREFERENCE);
+    } catch {}
+  }
+  useEffect(() => {
+    if (connectedWallet || wallet) return;
+    let preference: WalletPreference | null = null;
+    try {
+      preference = JSON.parse(
+        localStorage.getItem(WALLET_PREFERENCE) || "null",
+      );
+    } catch {}
+    const chosen = selectedWallet(wallets, preference);
+    if (!chosen) return;
+    let active = true;
+    const attempt = connectionAttempt.current;
+    setRestoringWallet(true);
+    void restoreWallet(chosen, readSession)
+      .then((result) => {
+        if (!active || connectionAttempt.current !== attempt || !result) return;
+        setConnectedWallet(chosen);
+        setConnectedAccount(result.account);
+        setWallet(result.authenticated ? result.account : null);
+        setSessionExpiry(result.expiresAt);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setRestoringWallet(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [wallets, connectedWallet, wallet]);
+  useEffect(() => {
+    if (!wallet || !sessionExpiry) return;
+    const timer = setTimeout(
+      () => {
+        setWallet(null);
+        setSessionExpiry(null);
+      },
+      Math.max(0, sessionExpiry * 1000 - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [wallet, sessionExpiry]);
+  useEffect(() => {
+    if (!connectedWallet) return;
+    let active = true;
+    async function check() {
+      const attempt = connectionAttempt.current;
+      try {
+        const result = await restoreWallet(connectedWallet!, readSession);
+        if (!active || connectionAttempt.current !== attempt) return;
+        if (!result) {
+          setWallet(null);
+          setConnectedAccount(null);
+          setConnectedWallet(null);
+          return;
+        }
+        setConnectedAccount(result.account);
+        setWallet(result.authenticated ? result.account : null);
+        setSessionExpiry(result.expiresAt);
+      } catch {} // Keep the connection through a temporary backend or RPC outage.
+    }
+    window.addEventListener("focus", check);
+    const timer = setInterval(() => void check(), 60000);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", check);
+      clearInterval(timer);
+    };
+  }, [connectedWallet]);
   const [walletPickerOpen, setWalletPickerOpen] = useState(false);
   const walletDialog = useRef<HTMLDialogElement>(null);
   const discovery = useRef<ReturnType<typeof discoverWallets> | null>(null);
   useEffect(() => {
     const observer = discoverWallets(window, setWallets);
     discovery.current = observer;
+    window.addEventListener("focus", observer.refresh);
+    window.addEventListener("online", observer.refresh);
     return () => {
+      window.removeEventListener("focus", observer.refresh);
+      window.removeEventListener("online", observer.refresh);
       observer.destroy();
       discovery.current = null;
     };
@@ -124,27 +235,40 @@ export default function Home() {
   }, [walletPickerOpen]);
   useEffect(() => {
     const provider = connectedWallet?.provider;
-    if (!provider?.on || !wallet) return;
-    const invalidate = () => {
+    if (!provider?.on || !connectedAccount) return;
+    const invalidate = (accounts: string[] = []) => {
+      connectionAttempt.current++;
       setWallet(null);
-      setConnectedWallet(null);
-      void run("wallet-change", async () => {
-        await api.request("/api/auth/logout", {});
-        setNotice(
-          "Wallet account changed or disconnected. Choose a wallet and sign in again.",
-        );
-      });
+      setSessionExpiry(null);
+      try {
+        setConnectedAccount(accounts[0] ? getAddress(accounts[0]) : null);
+      } catch {
+        setConnectedAccount(null);
+      }
+      if (!accounts[0]) {
+        setConnectedWallet(null);
+      }
+      pendingLogout.current = api
+        .request("/api/auth/logout", {})
+        .catch(() => {});
+      setNotice(
+        accounts[0]
+          ? "Account changed. Sign in to continue."
+          : "Wallet disconnected.",
+      );
     };
     const accountsChanged = (accounts: string[]) => {
-      if (accounts[0]?.toLowerCase() !== wallet.toLowerCase()) invalidate();
+      if (accounts[0]?.toLowerCase() !== connectedAccount.toLowerCase())
+        invalidate(accounts);
     };
+    const disconnected = () => invalidate();
     provider.on("accountsChanged", accountsChanged);
-    provider.on("disconnect", invalidate);
+    provider.on("disconnect", disconnected);
     return () => {
       provider.removeListener?.("accountsChanged", accountsChanged);
-      provider.removeListener?.("disconnect", invalidate);
+      provider.removeListener?.("disconnect", disconnected);
     };
-  }, [connectedWallet, wallet]);
+  }, [connectedWallet, connectedAccount]);
   const refresh = useCallback(async () => {
     const c = await api.config();
     setConfig(c);
@@ -204,26 +328,59 @@ export default function Home() {
     });
   };
   async function connect(chosen: BrowserWallet) {
+    const attempt = ++connectionAttempt.current;
+    setRestoringWallet(false);
     const client = createWalletClient({
       chain: sepolia,
       transport: custom(chosen.provider),
     });
-    const [address] = await client.requestAddresses();
-    if (!address) throw new Error("Wallet connection was cancelled.");
+    await pendingLogout.current;
+    const authorized = await client.getAddresses();
+    const [address] = authorized.length
+      ? authorized
+      : await client.requestAddresses();
+    if (!address) throw Error("Wallet connection was cancelled.");
     const account = getAddress(address);
-    const challenge = await api.request<{ id: string; message: string }>(
-      "/api/auth/challenge",
-      { wallet: account },
-    );
-    const signature = await client.signMessage({
-      account,
-      message: challenge.message,
-    });
-    await api.request("/api/auth/verify", { id: challenge.id, signature });
+    let session = await readSession();
+    if (!session || session.wallet.toLowerCase() !== account.toLowerCase()) {
+      const challenge = await api.request<{ id: string; message: string }>(
+        "/api/auth/challenge",
+        { wallet: account },
+      );
+      const signature = await client.signMessage({
+        account,
+        message: challenge.message,
+      });
+      session = await api.request<WalletSession>("/api/auth/verify", {
+        id: challenge.id,
+        signature,
+      });
+    }
+    const current = await client.getAddresses();
+    if (
+      attempt !== connectionAttempt.current ||
+      current[0]?.toLowerCase() !== account.toLowerCase()
+    )
+      throw Error("Account changed while signing in. Please try again.");
     setWallet(account);
+    setConnectedAccount(account);
     setConnectedWallet(chosen);
+    setSessionExpiry(session.expiresAt);
+    rememberWallet(chosen);
     setWalletPickerOpen(false);
-    setNotice(`${chosen.name} authenticated. No token transfer was requested.`);
+    setNotice("");
+  }
+  async function disconnectWallet() {
+    ++connectionAttempt.current;
+    forgetWallet();
+    setWallet(null);
+    setConnectedAccount(null);
+    setConnectedWallet(null);
+    setSessionExpiry(null);
+    setWalletPickerOpen(false);
+    setRestoringWallet(false);
+    pendingLogout.current = api.request("/api/auth/logout", {});
+    await pendingLogout.current;
   }
   async function startWorld() {
     worldFailure.current = "";
@@ -342,7 +499,9 @@ export default function Home() {
               <span>{option.name}</span>
               <span>
                 {connectedWallet?.provider === option.provider
-                  ? "Connected"
+                  ? wallet
+                    ? "Connected"
+                    : "Sign in"
                   : "Connect ↗"}
               </span>
             </button>
@@ -358,6 +517,14 @@ export default function Home() {
           <p role="status">
             Complete the connection and sign-in request in your selected wallet.
           </p>
+        )}
+        {connectedWallet && (
+          <button
+            disabled={!!busy}
+            onClick={() => void run("wallet", disconnectWallet)}
+          >
+            Disconnect wallet
+          </button>
         )}
         {error && <p role="alert">{error}</p>}
         <button
@@ -402,56 +569,54 @@ export default function Home() {
           }}
         >
           <span className="wallet-dot" />
-          {wallet
-            ? wallet.slice(0, 6) + "…" + wallet.slice(-4)
-            : "Connect wallet"}
+          {restoringWallet
+            ? "Restoring wallet…"
+            : wallet || connectedAccount
+              ? (wallet || connectedAccount)!.slice(0, 6) +
+                "…" +
+                (wallet || connectedAccount)!.slice(-4)
+              : "Connect wallet"}
           <span>↗</span>
         </button>
       </header>
-      <div className="mode-banner">
-        <span className="status-dot" />
-        <strong>
-          {config?.mode === "live"
-            ? "LIVE SEPOLIA · TEST TOKENS"
-            : chainCorrect
-              ? "REFERENCE FIXTURE MODE"
-              : "CONNECTING"}
-        </strong>
-        <span>
-          {config?.mode === "live"
-            ? "Onchain purchases and position NFTs · valueless collateral"
-            : "Valueless demo · no wallet payments or onchain positions"}
-        </span>
-        <span className="banner-right">Sepolia is the live target</span>
-      </div>
+      {config?.mode !== "live" && (
+        <div className="mode-banner">
+          <span className="status-dot" />
+          <strong>{config ? "Sample preview" : "Connecting…"}</strong>
+          <span>
+            {config
+              ? "Sample data. Wallet transactions are disabled."
+              : "Loading markets"}
+          </span>
+        </div>
+      )}
+      {connectedAccount && !wallet && (
+        <div className="session-notice" role="status">
+          <span>Your wallet is connected. Sign in to continue.</span>
+          <button
+            disabled={!!busy}
+            onClick={() =>
+              connectedWallet &&
+              void run("wallet", () => connect(connectedWallet))
+            }
+          >
+            Sign in
+          </button>
+        </div>
+      )}
       <div className="shell">
         <section className="heading">
           <div>
             <h1>
-              Survey every market.
+              Pick a market.
               <br />
-              <span>Commit where you see the edge.</span>
+              <span>Back your prediction.</span>
             </h1>
             <p>
-              Squads around the world run their own prediction pools. Choose
-              one, combine up to three events and see what every outcome pays
-              before you commit.
+              Choose a pool, pick up to three outcomes, and review the payouts
+              before you buy.
             </p>
           </div>
-          <dl className="heading-facts">
-            <div>
-              <dt>Network</dt>
-              <dd>Ethereum Sepolia</dd>
-            </div>
-            <div>
-              <dt>Settlement</dt>
-              <dd>1inch Aqua · SwapVM</dd>
-            </div>
-            <div>
-              <dt>Identity</dt>
-              <dd>World ID · ENS</dd>
-            </div>
-          </dl>
         </section>
         {error && (
           <div role="alert" className="message error">
@@ -476,7 +641,7 @@ export default function Home() {
             parent={config.ens.parentName}
           />
         )}
-        {config?.mode !== "live" && (
+        {config?.mode === "fixture" && (
           <div className="workspace">
             <div className="content">
               {tab === "Explore" && (
@@ -484,10 +649,14 @@ export default function Home() {
                   <section className="constellation">
                     <div className="panel-title">
                       <div>
-                        <span className="mini-label">Sample squad · Mumbai</span>
+                        <span className="mini-label">
+                          Sample squad · Mumbai
+                        </span>
                         <h2>Every event, on the map</h2>
                       </div>
-                      <span className="subtle-tag">{markets.length} fixture events</span>
+                      <span className="subtle-tag">
+                        {markets.length} fixture events
+                      </span>
                     </div>
                     <div className="constellation-stage v-survey">
                       <Globe
@@ -499,13 +668,19 @@ export default function Home() {
                         selectedId="fx:squad"
                         distance={3.8}
                         onSelect={(id) => {
-                          if (!id?.startsWith("fx:") || id === "fx:squad") return;
+                          if (!id?.startsWith("fx:") || id === "fx:squad")
+                            return;
                           document
                             .getElementById(`event-${id.slice(3)}`)
-                            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                            ?.scrollIntoView({
+                              behavior: "smooth",
+                              block: "center",
+                            });
                         }}
                         ariaLabel="Globe of sample events around the Mumbai squad. Select events using the list below."
-                        fallback={<span className="fine">3D view unavailable</span>}
+                        fallback={
+                          <span className="fine">3D view unavailable</span>
+                        }
                       />
                     </div>
                     <div className="graph-caption">
@@ -539,7 +714,11 @@ export default function Home() {
                     </div>
                     <div className="events-grid">
                       {filtered.map((m) => (
-                        <article className="event-card" key={m.id} id={`event-${m.id}`}>
+                        <article
+                          className="event-card"
+                          key={m.id}
+                          id={`event-${m.id}`}
+                        >
                           <div className="card-meta">
                             <span
                               className={"category " + m.cluster.toLowerCase()}
@@ -827,7 +1006,7 @@ export default function Home() {
             <aside className="slip">
               <div className="slip-top">
                 <div>
-                  <span className="mini-label">YOUR NEXT MOVE</span>
+                  <span className="mini-label">Your prediction</span>
                   <h2>Build a slip</h2>
                 </div>
                 <span className="slip-count">
@@ -841,7 +1020,7 @@ export default function Home() {
               {legs.length === 0 ? (
                 <div className="slip-empty">
                   <span>↖</span>
-                  <p>Find your angle.</p>
+                  <p>Choose an event to start.</p>
                   <small>Pick Yes or No on an event to start.</small>
                 </div>
               ) : (
@@ -977,11 +1156,10 @@ export default function Home() {
               <div className="capacity">
                 <div className="capacity-heading">
                   <span>◉</span>
-                  <strong>A fair share for every human</strong>
+                  <strong>Verify to trade</strong>
                 </div>
                 <p>
-                  Verified people get one allowance. More wallets should not
-                  mean more capacity.
+                  Verify with World ID to unlock your daily trading allowance.
                 </p>
                 <button
                   className="text-button"

@@ -52,8 +52,12 @@ const anvil = spawn(
     "127.0.0.1",
     "--quiet",
   ],
-  { stdio: "ignore" },
+  { stdio: ["ignore", "ignore", "pipe"] },
 );
+let startupError = "";
+anvil.stderr?.on("data", (data) => {
+  startupError += String(data).replace(/https?:\/\/\S+/g, "[RPC]");
+});
 anvil.on("error", () => {
   console.error("Could not start Anvil. Set ANVIL_BIN.");
 });
@@ -89,6 +93,7 @@ const evidence: any = {
 try {
   let started = false;
   for (let i = 0; i < 80; i++) {
+    if (anvil.exitCode !== null) break;
     try {
       assert.match(await rpc("web3_clientVersion"), /anvil/i);
       started = true;
@@ -97,7 +102,10 @@ try {
       await new Promise((r) => setTimeout(r, 250));
     }
   }
-  assert(started, "The isolated Anvil node did not start.");
+  assert(
+    started,
+    `The isolated Anvil node did not start. ${startupError.slice(0, 1500)}`,
+  );
   async function send(who: Address, tx: any) {
     assert.equal(local, "http://127.0.0.1:18545");
     await rpc("anvil_impersonateAccount", [who]);
@@ -266,14 +274,19 @@ try {
       engineId: "mumbai",
       legs: [{ eventId: 6, yes: i === 0 }],
       budget: "1",
+      venue: i === 0 ? "oneinch" : "uniswap",
     });
-    await send(who, q.approve);
+    assert.equal(q.venue, i === 0 ? "oneinch" : "uniswap");
+    if (q.venue === "uniswap") {
+      assert.equal(q.approvals.length, 2);
+      for (const approval of q.approvals) await send(who, approval.tx);
+    } else await send(who, q.approve);
     const hash = await send(who, q.transaction);
     await req("/api/live/confirm", who, { quoteId: q.id, hash });
     positions.push({ who, id: q.positionId });
   }
   evidence.checks.push(
-    "HTTP amount quote, test-signed capacity, approve, trade and exact purchase receipt",
+    "HTTP amount quotes on both 1inch and Uniswap, test-signed capacity, venue approvals, trades and exact purchase receipts",
   );
   // Signed ENS publication uses the real shared resolver with permissions granted only on this fork.
   for (const key of ["org.vertigo.outcome", "org.vertigo.outcome.signature"]) {

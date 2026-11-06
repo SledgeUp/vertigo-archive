@@ -35,6 +35,7 @@ import {
 } from "@vertigo/protocol-client/engine";
 import { VertigoError, type Engine, type Leg } from "@vertigo/interfaces";
 import { Store } from "./store";
+import communityEvents from "../../../deployments/community-events.json";
 import { WorldService } from "./world";
 import type { Session } from "./auth";
 export interface LiveManifest {
@@ -90,6 +91,14 @@ export class LiveService {
       collateral: this.manifest.collateral,
       squads,
       engines: this.engines(),
+      featuredPools: communityEvents.pools
+        .filter((p) => p.engine && this.discovered.has(p.engine.toLowerCase()))
+        .map((p) => ({
+          name: p.name,
+          engine: p.engine,
+          count: communityEvents.events.filter((e) => e.engine === p.engine)
+            .length,
+        })),
     });
   }
   engines(): Engine[] {
@@ -267,8 +276,18 @@ export class LiveService {
           functionName: "quote",
           args: [1 << eventId],
         });
+        const featured = communityEvents.events.find(
+          (e) =>
+            e.engine &&
+            eq(e.engine, engine) &&
+            e.eventId === eventId &&
+            keccak256(stringToHex(e.criteria)) === info.criteriaHash,
+        );
         return {
           ...wire(info),
+          title: featured?.title ?? null,
+          category: featured?.category ?? null,
+          measurementDate: featured ? communityEvents.measurementDate : null,
           id: eventId,
           state,
           publishedText: squad.eventText[eventId] || null,
@@ -373,15 +392,26 @@ export class LiveService {
     const authorization = { voucher: auth.voucher, signature: auth.signature };
     if (venue === "uniswap") {
       if (!venueInfo.poolKey)
-        throw new VertigoError("VENUE_DISABLED", "This squad has no Uniswap pool.", 409);
-      const uni = buildUniswapTrade(result, authorization, { poolKey: venueInfo.poolKey });
+        throw new VertigoError(
+          "VENUE_DISABLED",
+          "This squad has no Uniswap pool.",
+          409,
+        );
+      const uni = buildUniswapTrade(result, authorization, {
+        poolKey: venueInfo.poolKey,
+      });
       // The engine runs the same voucher and capacity checks in the hook; check them now
       // without a transaction (the router call itself needs the Permit2 approvals first).
       await this.client.readContract({
         address: result.snapshot.gate,
         abi: capacityGateAbi,
         functionName: "check",
-        args: [engine, s.wallet, result.totalPaymentUsdc, encodeCapacityAuth(authorization)],
+        args: [
+          engine,
+          s.wallet,
+          result.totalPaymentUsdc,
+          encodeCapacityAuth(authorization),
+        ],
       });
       const quote = wire({
         ...result.quote,

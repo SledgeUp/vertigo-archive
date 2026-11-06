@@ -335,6 +335,10 @@ export function createApp(options: AppOptions = {}) {
       throw new VertigoError("INVALID_WALLET", "Invalid wallet address.");
     return c.json(fixture().positions(getAddress(address)));
   });
+  app.get("/api/auth/session", (c) => {
+    const s = session(c);
+    return c.json({ wallet: s.wallet, expiresAt: s.expiresAt });
+  });
   app.post("/api/auth/challenge", async (c) => {
     const b = await c.req.json();
     return c.json(auth.challenge(b.wallet));

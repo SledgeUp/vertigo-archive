@@ -1,16 +1,16 @@
 {
   "mode": "local-sepolia-fork",
   "publicTransactionsSent": false,
-  "forkBlock": "12076712",
+  "forkBlock": "12077552",
   "identity": "Existing gate bindings; World proof freshness is an isolated in-memory fixture. No World verification performed.",
   "checks": [
     "HTTP open: admin only; three real existing gate bindings frozen for both events",
-    "HTTP amount quote, test-signed capacity, approve, trade and exact purchase receipt",
+    "HTTP amount quotes on both 1inch and Uniswap, test-signed capacity, venue approvals, trades and exact purchase receipts",
     "Signed ENS records → preview → import → challenge → two distinct Yes votes → finalize Yes; duplicate vote rejected",
     "Winning NFT claim pays exact displayed amount; losing NFT settles at zero; both become claimed",
     "Unchallenged direct fallback finalizes No after its challenge deadline",
     "Challenged proposal without strict majority finalizes Void after vote deadline",
     "Missing proposal finalizes Void after proposal deadline"
   ],
-  "checkedAt": "2026-11-06T13:00:25.635Z"
+  "checkedAt": "2026-11-06T15:52:18.662Z"
 }

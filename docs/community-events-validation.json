@@ -1,0 +1,34 @@
+{
+  "checkedAt": "2026-11-06T16:36:21.399Z",
+  "total": 15,
+  "pools": [
+    {
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "name": "Internet Pulse",
+      "events": 8,
+      "categories": [
+        "Crypto",
+        "Technology",
+        "Space"
+      ],
+      "venue": [
+        "oneinch"
+      ],
+      "quoteRead": true
+    },
+    {
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "name": "Culture Club",
+      "events": 7,
+      "categories": [
+        "Space",
+        "Sport",
+        "Film"
+      ],
+      "venue": [
+        "oneinch"
+      ],
+      "quoteRead": true
+    }
+  ]
+}

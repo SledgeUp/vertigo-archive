@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "measurementDate": "2026-11-08",
+  "closesAt": 1794096000,
+  "pools": [
+    {
+      "name": "Internet Pulse",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "positions": "0xFC1F019Dca6447327aCd5033437255475ec6C7Bb",
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E"
+    },
+    {
+      "name": "Culture Club",
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "positions": "0xf590e53c68ab2E314339D304445457DB94a46c80",
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E"
+    }
+  ],
+  "events": [
+    {
+      "pool": 0,
+      "eventId": 0,
+      "title": "Will Bitcoin draw more readers than Ethereum?",
+      "category": "Crypto",
+      "articleA": "Bitcoin",
+      "articleB": "Ethereum",
+      "criteria": "Will Bitcoin draw more readers than Ethereum? Resolve YES if English Wikipedia daily pageviews for article Bitcoin are strictly greater than Ethereum on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "criteriaHash": "0x0a16f6cf1a530d9c341d86bccb2a99f139a27a5278ab647555034d394bc7783d"
+    },
+    {
+      "pool": 0,
+      "eventId": 1,
+      "title": "Can Dogecoin beat Solana for attention?",
+      "category": "Crypto",
+      "articleA": "Dogecoin",
+      "articleB": "Solana_(blockchain)",
+      "criteria": "Can Dogecoin beat Solana for attention? Resolve YES if English Wikipedia daily pageviews for article Dogecoin are strictly greater than Solana_(blockchain) on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "criteriaHash": "0x98637de96555d81d0fea39e1a661d9ecb6d0796a744d61305380079f541e4792"
+    },
+    {
+      "pool": 0,
+      "eventId": 2,
+      "title": "Will Ethereum outrank Dogecoin?",
+      "category": "Crypto",
+      "articleA": "Ethereum",
+      "articleB": "Dogecoin",
+      "criteria": "Will Ethereum outrank Dogecoin? Resolve YES if English Wikipedia daily pageviews for article Ethereum are strictly greater than Dogecoin on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "criteriaHash": "0xee91110f66880fa3cca33597a151502137fd56900b6464e297349f9bf65b9944"
+    },
+    {
+      "pool": 0,
+      "eventId": 3,
+      "title": "Will ChatGPT outdraw Google Gemini?",
+      "category": "Technology",
+      "articleA": "ChatGPT",
+      "articleB": "Gemini_(chatbot)",
+      "criteria": "Will ChatGPT outdraw Google Gemini? Resolve YES if English Wikipedia daily pageviews for article ChatGPT are strictly greater than Gemini_(chatbot) on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "criteriaHash": "0x41bd7556d3a8211b5cf2852c9af06a649b0b851e51522037b597849b11c39a33"
+    },
+    {
+      "pool": 0,
+      "eventId": 4,
+      "title": "Will Python beat JavaScript?",
+      "category": "Technology",
+      "articleA": "Python_(programming_language)",
+      "articleB": "JavaScript",
+      "criteria": "Will Python beat JavaScript? Resolve YES if English Wikipedia daily pageviews for article Python_(programming_language) are strictly greater than JavaScript on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "criteriaHash": "0xda870a6a39dfaa145c091abff6d98080139cf15c03b811da39ac6e7748bb0ec4"
+    },
+    {
+      "pool": 0,
+      "eventId": 5,
+      "title": "Will AI get more readers than Bitcoin?",
+      "category": "Technology",
+      "articleA": "Artificial_intelligence",
+      "articleB": "Bitcoin",
+      "criteria": "Will AI get more readers than Bitcoin? Resolve YES if English Wikipedia daily pageviews for article Artificial_intelligence are strictly greater than Bitcoin on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "criteriaHash": "0x6499ab72f86ca3a4fa1d5a127919bb70630ba7d23ebd35e01ef34e27a6d8dde4"
+    },
+    {
+      "pool": 0,
+      "eventId": 6,
+      "title": "Will SpaceX outdraw NASA?",
+      "category": "Space",
+      "articleA": "SpaceX",
+      "articleB": "NASA",
+      "criteria": "Will SpaceX outdraw NASA? Resolve YES if English Wikipedia daily pageviews for article SpaceX are strictly greater than NASA on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "criteriaHash": "0xfb4d4c5e63ce2129b09fcbf4e3287a51c9d95f4391785f81c33c18d4b98d7c21"
+    },
+    {
+      "pool": 0,
+      "eventId": 7,
+      "title": "Will Mars beat the Moon?",
+      "category": "Space",
+      "articleA": "Mars",
+      "articleB": "Moon",
+      "criteria": "Will Mars beat the Moon? Resolve YES if English Wikipedia daily pageviews for article Mars are strictly greater than Moon on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "criteriaHash": "0xb58fd009d8c56d4d7df1732c94798170379e6fd1cc8e9385e52eab2976c8255f"
+    },
+    {
+      "pool": 1,
+      "eventId": 0,
+      "title": "Will Webb outdraw the space station?",
+      "category": "Space",
+      "articleA": "James_Webb_Space_Telescope",
+      "articleB": "International_Space_Station",
+      "criteria": "Will Webb outdraw the space station? Resolve YES if English Wikipedia daily pageviews for article James_Webb_Space_Telescope are strictly greater than International_Space_Station on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "criteriaHash": "0x8385731cc29f54608a7b5c0e46dfb5a0e42294df1e5436c247333ed4b39cd7f2"
+    },
+    {
+      "pool": 1,
+      "eventId": 1,
+      "title": "Will Messi beat Ronaldo for attention?",
+      "category": "Sport",
+      "articleA": "Lionel_Messi",
+      "articleB": "Cristiano_Ronaldo",
+      "criteria": "Will Messi beat Ronaldo for attention? Resolve YES if English Wikipedia daily pageviews for article Lionel_Messi are strictly greater than Cristiano_Ronaldo on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "criteriaHash": "0xbf04ffc5faa45b72fd70db0d87e8bf48674859f2c7fb27000672d9565d16a963"
+    },
+    {
+      "pool": 1,
+      "eventId": 2,
+      "title": "Will cricket outdraw football?",
+      "category": "Sport",
+      "articleA": "Cricket",
+      "articleB": "Association_football",
+      "criteria": "Will cricket outdraw football? Resolve YES if English Wikipedia daily pageviews for article Cricket are strictly greater than Association_football on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "criteriaHash": "0x0a184ed570221375168566cfa88e9fc9a6e19d414f199662d106c90b160e90a0"
+    },
+    {
+      "pool": 1,
+      "eventId": 3,
+      "title": "Will Hamilton beat Verstappen?",
+      "category": "Sport",
+      "articleA": "Lewis_Hamilton",
+      "articleB": "Max_Verstappen",
+      "criteria": "Will Hamilton beat Verstappen? Resolve YES if English Wikipedia daily pageviews for article Lewis_Hamilton are strictly greater than Max_Verstappen on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "criteriaHash": "0x194d89ad13836fa844ed69ed93d4a43bc9b35cb9922b7bc6155157907336f8d4"
+    },
+    {
+      "pool": 1,
+      "eventId": 4,
+      "title": "Will Interstellar outdraw Dune?",
+      "category": "Film",
+      "articleA": "Interstellar_(film)",
+      "articleB": "Dune_(2021_film)",
+      "criteria": "Will Interstellar outdraw Dune? Resolve YES if English Wikipedia daily pageviews for article Interstellar_(film) are strictly greater than Dune_(2021_film) on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "criteriaHash": "0x61ae5b0fb5e69cb01a8c5b444b469e1490ee596052d08a9a0cac51b6c9e60983"
+    },
+    {
+      "pool": 1,
+      "eventId": 5,
+      "title": "Will Barbie beat Oppenheimer?",
+      "category": "Film",
+      "articleA": "Barbie_(film)",
+      "articleB": "Oppenheimer_(film)",
+      "criteria": "Will Barbie beat Oppenheimer? Resolve YES if English Wikipedia daily pageviews for article Barbie_(film) are strictly greater than Oppenheimer_(film) on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "criteriaHash": "0x7d8882d7ea577a4443c198b14fac44d872ba6eff230a86a481b01586dfc23cab"
+    },
+    {
+      "pool": 1,
+      "eventId": 6,
+      "title": "Will Batman beat Spider-Man?",
+      "category": "Film",
+      "articleA": "Batman",
+      "articleB": "Spider-Man",
+      "criteria": "Will Batman beat Spider-Man? Resolve YES if English Wikipedia daily pageviews for article Batman are strictly greater than Spider-Man on 2026-11-08 UTC. Source: Wikimedia Analytics API /metrics/pageviews/per-article/en.wikipedia.org/all-access/user/<article>/daily/2026110800/2026110800 (URL-encode article titles, exact titles only, no redirect aggregation). Resolve NO if less or equal, including a tie. Resolve VOID if either daily count is unavailable by 2026-11-10 12:00 UTC. Manual resolution by the pool creator after both counts are published; evidence must include both API responses. Trading closes 2026-11-08 00:00 UTC, before the measured day begins.",
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "criteriaHash": "0xde7a496351c43a6e48da96a377a3963d8c35a39cf49e5c31ccb8c767ad654fb1"
+    }
+  ],
+  "transactions": [
+    {
+      "label": "Approve Internet Pulse funding",
+      "hash": "0xfad1167331244d803a7768234f8223cc1ab07d2dedf3a7320e5a4a3c37966e08",
+      "block": "12077742"
+    },
+    {
+      "label": "Create Internet Pulse",
+      "hash": "0x8cfb61d26343f7ffbebf4fbcd56dc000b92294b96e87aa85559a7a90c5ac3e4b",
+      "block": "12077743"
+    },
+    {
+      "label": "Publish Internet Pulse event 0",
+      "hash": "0xfd8f9bf86d2140ebd4abd5635f1d46ae8d00e67d1121e7037e28f97810e45403",
+      "block": "12077744"
+    },
+    {
+      "label": "Publish Internet Pulse event 1",
+      "hash": "0x35cd38d17b60426c717c386399786b254f133091ba83d0fd6f875085c631fb7f",
+      "block": "12077745"
+    },
+    {
+      "label": "Publish Internet Pulse event 2",
+      "hash": "0xa16799612d3a9163d5d5e2a992af768acf05f0660553513783d064a3035186b3",
+      "block": "12077746"
+    },
+    {
+      "label": "Publish Internet Pulse event 3",
+      "hash": "0xbf485ceaa929f02aabe11fa3175e134135d5934361cfc78ad77a64ccda637663",
+      "block": "12077747"
+    },
+    {
+      "label": "Publish Internet Pulse event 4",
+      "hash": "0x81ac021f266a633d8e8a69582e38f0d560ee6702ec0b768643c84f74cde14592",
+      "block": "12077748"
+    },
+    {
+      "label": "Publish Internet Pulse event 5",
+      "hash": "0xd6c40aa8ce65475434c1eca705b2a76fdbf978a1a1c837e62636b5a32c6d2118",
+      "block": "12077749"
+    },
+    {
+      "label": "Publish Internet Pulse event 6",
+      "hash": "0x0f03aa4ec5c745fb2210df6a12c699fe5b155a22405502cbee2a702318c469e2",
+      "block": "12077750"
+    },
+    {
+      "label": "Publish Internet Pulse event 7",
+      "hash": "0x7c30d10e81e9e695f97dbbe36ce6a27f09bd4326fd48d6ee72d3615ac4492441",
+      "block": "12077752"
+    },
+    {
+      "label": "Add Internet Pulse creator",
+      "hash": "0xe85ec03681b18f91f01194e9324adb28130fa76db3e1b8137ad52dd6b3ba4d20",
+      "block": "12077753"
+    },
+    {
+      "label": "Approve Culture Club funding",
+      "hash": "0xc08ae1d6a9ccca8fb631b47f44f1d41b9eeb6d3ad37859c018ae513ff9031309",
+      "block": "12077754"
+    },
+    {
+      "label": "Create Culture Club",
+      "hash": "0x73c3e29c9694306cd35308b83db6cd1325824e042080826d42f1c80fbac1fbd4",
+      "block": "12077755"
+    },
+    {
+      "label": "Publish Culture Club event 0",
+      "hash": "0x00f9ef5e6acd6c36e0f5b0caa7ca3ed8735dc253fdbde3b24ce7121f3387757b",
+      "block": "12077757"
+    },
+    {
+      "label": "Publish Culture Club event 1",
+      "hash": "0x9883782a92ca80f93fdf47a2d41609e408c886725886cfd9f0cf9b3d751f424a",
+      "block": "12077758"
+    },
+    {
+      "label": "Publish Culture Club event 2",
+      "hash": "0x2c87f16550250dc091ecb47a67d4d5a7d9dae635a363b2473a03d01152e2db2a",
+      "block": "12077759"
+    },
+    {
+      "label": "Publish Culture Club event 3",
+      "hash": "0x4c92eb930ae0d4b3acf0c4a70f3196982920ec32606a3d92e58cc154c0ab887b",
+      "block": "12077760"
+    },
+    {
+      "label": "Publish Culture Club event 4",
+      "hash": "0xfb8f2bbcf6e2ec94d52a3337a15185e0237cd914c4307b6ea72148a72774eb60",
+      "block": "12077763"
+    },
+    {
+      "label": "Publish Culture Club event 5",
+      "hash": "0xc9c51a9907ac52a4e23740b7d488a7bddfd072fe289c0585069edc832c2ca3fc",
+      "block": "12077764"
+    },
+    {
+      "label": "Publish Culture Club event 6",
+      "hash": "0x33e3d35de9225a328dfb8f42ee46916d788a4279cb8c49f8f6047c65ed66de92",
+      "block": "12077766"
+    },
+    {
+      "label": "Add Culture Club creator",
+      "hash": "0x88959c03ac771060705685594d2d12352073c4bab7052b4a23118fb5c2ddebb0",
+      "block": "12077767"
+    }
+  ],
+  "verifiedAt": "2026-11-06T16:33:50.049Z"
+}

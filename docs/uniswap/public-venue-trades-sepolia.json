@@ -1,0 +1,52 @@
+{
+  "checkedAt": "2026-11-06T16:15:23.488Z",
+  "chainId": 11155111,
+  "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "results": [
+    {
+      "venue": "oneinch",
+      "hash": "0x6852ce4bd70229df8e92e591b88b1176e0f93a29abbc5f036b4c2b00370aaf13",
+      "status": "success",
+      "block": "12077634",
+      "sender": "0x860ea021187e82547c84d71ea8a02fd21b0e03d2",
+      "router": "0xf24f3ddf08e8b7ae13cc58f1210065eca95179b0",
+      "positionId": "5",
+      "eventIds": [
+        2
+      ],
+      "paidUsdc": "1998131",
+      "paidTestTokens": "1.998131",
+      "walletDebitMatches": true,
+      "owner": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+      "mask": 4,
+      "side": 1,
+      "stateVersion": "4"
+    },
+    {
+      "venue": "uniswap",
+      "hash": "0xfe4e8b7d750a6e9d2d1b0e4f1b0fa003d6387e54ba9f5620252c65d4f5679f09",
+      "status": "success",
+      "block": "12077656",
+      "sender": "0x860ea021187e82547c84d71ea8a02fd21b0e03d2",
+      "router": "0x3a9d48ab9751398bbfa63ad67599bb04e4bdf98b",
+      "positionId": "6",
+      "eventIds": [
+        2
+      ],
+      "paidUsdc": "1996439",
+      "paidTestTokens": "1.996439",
+      "walletDebitMatches": true,
+      "owner": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+      "mask": 4,
+      "side": 1,
+      "stateVersion": "5"
+    }
+  ],
+  "event4": {
+    "phase": "open",
+    "proposeBy": 1793981508,
+    "now": "1793981712",
+    "finalizable": true,
+    "outcome": null
+  }
+}

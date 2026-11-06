@@ -1,7 +1,8 @@
 /* Vertigo app. Builds on @vertigo/design tokens.css and base.css. */
 :root {
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono:
+    var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --console: 384px;
   --bar: 60px;
 }
@@ -1655,4 +1656,142 @@ footer {
 
 .lt-venue-note {
   margin-top: calc(var(--s-2) * -1);
+}
+
+/* Market discovery: compact labels, readable criteria and keyboard-friendly filters. */
+.market-browser {
+  margin: 26px 0 18px;
+}
+.market-browser-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.market-browser h2 {
+  margin: 6px 0;
+  font-size: 24px;
+  letter-spacing: -0.6px;
+}
+.market-browser h2 small {
+  font-size: 13px;
+  color: var(--muted, #8b8f97);
+  font-weight: 400;
+  margin-left: 8px;
+}
+.market-search {
+  min-width: 200px;
+  max-width: 280px;
+  width: 42%;
+}
+.market-search input {
+  width: 100%;
+  border-radius: 999px;
+  padding: 12px 18px;
+  background: #111317;
+  border: 1px solid #30333b;
+}
+.category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.category-filters button {
+  border: 1px solid #30333b;
+  border-radius: 999px;
+  background: transparent;
+  padding: 7px 15px;
+  font-size: 12px;
+  color: #aeb2bc;
+}
+.category-filters button[aria-pressed="true"] {
+  color: #111;
+  background: #c4f19d;
+  border-color: #c4f19d;
+}
+.event-rules {
+  margin: 12px 0;
+  font-size: 12px;
+  color: #aeb2bc;
+}
+.event-rules summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.event-rules p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.live-events article h3 {
+  text-wrap: balance;
+}
+.category-filters button:focus-visible,
+.market-search input:focus-visible {
+  outline: 2px solid #c4f19d;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .market-browser-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .market-search {
+    max-width: none;
+    width: 100%;
+  }
+}
+.featured-pools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.featured-pools button {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  gap: 9px;
+  padding: 20px;
+  background: linear-gradient(130deg, #1b2420, #111418);
+  border: 1px solid #34453b;
+  border-radius: 12px;
+}
+.featured-pools strong {
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.4px;
+}
+.featured-pools button > span:last-child {
+  color: #c4f19d;
+  font-size: 12px;
+}
+.featured-pools button[aria-pressed="true"] {
+  border-color: #c4f19d;
+}
+@media (max-width: 600px) {
+  .featured-pools {
+    grid-template-columns: 1fr;
+  }
+}
+.session-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: #171d19;
+  border-bottom: 1px solid #34453b;
+  font-size: 13px;
+}
+.session-notice button {
+  border: 1px solid #809b6f;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+@media (max-width: 600px) {
+  .session-notice {
+    justify-content: space-between;
+  }
 }

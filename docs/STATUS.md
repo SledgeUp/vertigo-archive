@@ -1,5 +1,82 @@
 # Vertigo implementation status
 
+## Wallet reload recovery and cleaner header — 6 November 2026
+
+Removed the Network/Settlement/Identity block. Wallet selection is remembered
+by EIP-6963 reverse-domain identity (or an unambiguous legacy wallet name),
+not discovery order. Reload uses only eth_accounts and the new authenticated
+GET /api/auth/session to restore a matching, unexpired sign-in. Tokens remain
+in HTTP-only cookies; only wallet preference, pool and venue are saved locally.
+Expired or mismatched sessions keep the selected wallet visible with an explicit
+Sign in action. Added Disconnect, account-change invalidation, session-expiry
+handling and focus/online recovery without automatic permission/signature prompts.
+Manual reconnect also reuses existing permissions and a valid matching session.
+An existing user must choose their wallet once to establish the new preference.
+
+The selected pool and venue survive reload. Browser checks verify the header
+removal and pool recovery. Wallet recovery is covered with mocked providers and
+real HTTP session-route tests; no real extension signature was performed in the
+agent browser. Full checks passed: 367 tests (107 app/helpers, 210 contracts,
+17 pricing, 33 SDK), both production builds; six optional fork cases skipped.
+Final frontend types/build also passed after preference handling changes.
+
+## Fifteen community events and market discovery refresh — 6 November 2026
+
+Created and verified 15 new events in Internet Pulse (8) and Culture Club (7),
+covering Crypto, Technology, Space, Sport and Film. Both pools are funded with
+500 vTEST, use manual creator resolution and the factory default 1inch venue.
+All event hashes, close times, resolvers and published criteria were checked
+against Sepolia. Full rules and receipts: `deployments/community-events.json`;
+guide: `docs/COMMUNITY_EVENTS.md`. Trading closes 8 November, 00:00 UTC.
+
+The main app now has collection shortcuts, search, category filters, short
+verified titles and expandable settlement rules. Removed the large network
+banner and repeated jargon; kept compact network/token labels. Fixed the sample
+UI flash during initial loading. Full checks passed (358 tests and both builds).
+Existing ENS records, Mumbai events, venue settings and capacity signer were
+preserved. These additions do not complete the pending public ENS import cycle.
+
+## Public venue trades confirmed — 6 November 2026, 21:45 IST
+
+Verified successful Mumbai purchases by `0x860e…03d2` through both actual routers,
+with matching collateral debits and NFT ownership. Both selected event 2 Yes:
+1inch tx `0x6852ce4bd70229df8e92e591b88b1176e0f93a29abbc5f036b4c2b00370aaf13`
+minted position #5 for 1.998131 test tokens; Uniswap tx
+`0xfe4e8b7d750a6e9d2d1b0e4f1b0fa003d6387e54ba9f5620252c65d4f5679f09`
+minted #6 for 1.996439. Engine state versions advanced to 4 and 5 respectively.
+Evidence: `docs/uniswap/public-venue-trades-sepolia.json`. The earlier pending
+public venue checks are complete. No claim of the suggested one-token/event-1
+selection is made: these are the actual onchain selections and costs.
+
+At the same check, event 4 remained Open with no imported proposal after its
+21:41:48 IST deadline. Its signed records were published before close, but public
+ENS import/settlement was not completed. The vote resolver now permits
+missing-proposal Void finalization, not a late import. No finalization was
+sent. A fresh event is needed for another public signed-import demonstration.
+
+## Uniswap app integration checks — 6 November 2026
+
+Updated main to merged PR #15 (`486a4dc`), preserving the local ENS one-pager
+and event-4 evidence. Initialized the pinned v4-core dependency. Live read-only
+checks confirm Mumbai mode Both, the expected hook/pool, public engine 1inch-only
+and unchanged capacity signer. The browser shows both venue choices. Existing
+World Sandbox credentials and ENS routing were retained. Evidence:
+`docs/uniswap/venue-status-sepolia.json`.
+
+A separate local Sepolia fork at block 12077552 passed the actual HTTP API
+through both venues: 1inch purchase, Uniswap two-approval purchase, exact receipt
+confirmation, ENS import, challenged voting/finalization and positive/zero
+settlement. It used a fork-only signer and isolated identity fixtures; no public
+transaction or new World proof is claimed. Reproduction and full evidence:
+`packages/api/scripts/check-voting-fork.mts`,
+`docs/ens/main-app-voting-fork.json`.
+
+Full `pnpm check` passed: 358 tests (98 app/helpers, 210 contracts, 17 pricing,
+33 SDK), both builds and workspace checks. Six optional network/fork cases were
+skipped. Public user-signed purchases through each venue remain pending; no
+public trade was sent by the agent. The user has been asked to use the existing
+Sandbox-bound second wallet and an open Mumbai event, and provide both hashes.
+
 ## Uniswap v4 venue (2026-11-06)
 
 Engines trade through Uniswap v4 as well as 1inch Aqua/SwapVM.
@@ -16,6 +93,31 @@ Engines trade through Uniswap v4 as well as 1inch Aqua/SwapVM.
 
 Pending: a live Uniswap trade from the app, which needs B's World ID voucher signer. See
 [docs/uniswap/INTEGRATION.md](uniswap/INTEGRATION.md).
+
+## Event 4 ENS publication confirmed — 6 November 2026, 20:13 IST
+
+Both current event-4 records were published successfully by the designated ENS
+owner/proposer before close. Two matching publication rounds were found; latest
+outcome tx `0x7d3b2c23070db20a629c49f94ab293af468e93949d645b3db9c00b2385c9deac`
+and signature tx `0x415d526fc217a618cf600e60a574352f59983ae1ad140904804d382204b3b188`.
+Current payload is YES for the correct Mumbai engine/event. Signature verifies
+against the proposer and matches the live contract's typed-data digest. Its
+deadline is 1793981508, the full import deadline. Vote remains open; preview
+returns OutsideWindow before close as expected. Import window remains
+21:31:48–21:41:48 IST. No import or finalization is claimed. Saved public receipts,
+record values and checks: `docs/ens/mumbai-event4-publication-validation.json`.
+
+## Corrected Mumbai event 4 verified — 6 November 2026, 19:33 IST
+
+Read-only Sepolia checks verified all three setup receipts, the exact corrected
+criteria hash, voting resolver, ENS owner proposer and frozen three-wallet
+electorate. Event 4 is open, with both ENS outcome records empty at the check.
+Close: 21:31:48 IST (16:01:48 UTC); import deadline: 21:41:48 IST (16:11:48 UTC).
+The app's ENS preview returns OutsideWindow before close, as intended.
+Publication may proceed before close; no user signature or public write was
+performed by this check. Evidence: `docs/ens/mumbai-event4-setup-validation.json`.
+The earlier replacement-event setup request is fulfilled. Public publication,
+import, challenge/voting/finalization and the new event's claim remain pending.
 
 ## Main-app activity feed — 6 November 2026
 

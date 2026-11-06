@@ -91,6 +91,27 @@ export function LiveTrading({
       quoteId: string;
       hash: Hex;
     } | null>(null);
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  useEffect(() => {
+    try {
+      const savedVenue = localStorage.getItem("vertigo:selected-venue");
+      if (savedVenue === "uniswap" || savedVenue === "oneinch")
+        setVenue(savedVenue);
+      const saved = localStorage.getItem("vertigo:selected-pool");
+      if (saved && /^(mumbai|public|0x[0-9a-fA-F]{40})$/.test(saved))
+        setEngine(saved);
+    } catch {}
+    setPreferencesReady(true);
+  }, []);
+  useEffect(() => {
+    if (preferencesReady) {
+      try {
+        localStorage.setItem("vertigo:selected-pool", engine);
+        localStorage.setItem("vertigo:selected-venue", venue);
+      } catch {}
+    }
+  }, [engine, venue, preferencesReady]);
+
   async function load() {
     setMarket(
       await api.request(
@@ -196,7 +217,7 @@ export function LiveTrading({
   async function mint() {
     await send(await api.request<Tx>(`/api/live/mint?engine=${engine}`, {}));
     await load();
-    setNotice("20 valueless test tokens minted to your wallet.");
+    setNotice("20 vTEST added to your wallet.");
   }
   function applySharedSlip(p: any) {
     const eventIds = Array.from({ length: 8 }, (_, id) => id).filter(
@@ -324,7 +345,27 @@ export function LiveTrading({
     { id: "public", name: "Public market", address: "public" },
   ];
   const current = engines.find((e) => e.id === engine);
-  const venues: ("oneinch" | "uniswap")[] = market?.venue?.venues ?? ["oneinch"];
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
+  useEffect(() => {
+    setSearch("");
+    setCategory("All");
+  }, [engine]);
+  const categories = [
+    ...new Set<string>(
+      (market?.events || []).map((e: any) => e.category).filter(Boolean),
+    ),
+  ];
+  const shownEvents = (market?.events || []).filter(
+    (e: any) =>
+      (category === "All" || e.category === category) &&
+      `${e.title || e.title || e.publishedText || e.question}`
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+  );
+  const venues: ("oneinch" | "uniswap")[] = market?.venue?.venues ?? [
+    "oneinch",
+  ];
   const activeVenue = venues.includes(venue) ? venue : venues[0]!;
   const center = placeFor(
     current?.name ?? engine,
@@ -352,7 +393,12 @@ export function LiveTrading({
         id: `event:${e.id}`,
         lat: at.lat,
         lng: at.lng,
-        label: (e.publishedText || e.question || `Event ${e.id}`).slice(0, 44),
+        label: (
+          e.title ||
+          e.publishedText ||
+          e.question ||
+          `Event ${e.id}`
+        ).slice(0, 44),
         detail: `Yes ${(Number(e.probability) * 100).toFixed(1)}%`,
         kind: "event" as const,
         tone: legs.some((l) => l.eventId === e.id)
@@ -367,7 +413,7 @@ export function LiveTrading({
   }));
   const eventName = (id: number) => {
     const e = openEvents.find((x) => x.id === id);
-    return e ? e.publishedText || e.question : `Event ${id}`;
+    return e ? e.title || e.publishedText || e.question : `Event ${id}`;
   };
   const stateOf = (e: any) =>
     e.resolved
@@ -458,6 +504,9 @@ export function LiveTrading({
                   setEngine(e.target.value);
                 }}
               >
+                {!engines.some((e: any) => e.id === engine) && (
+                  <option value={engine}>Loading saved pool…</option>
+                )}
                 {engines.map((e: any) => (
                   <option key={e.id} value={e.id}>
                     {e.name}
@@ -485,11 +534,29 @@ export function LiveTrading({
                 disabled={busy || !wallet}
                 onClick={() => void run(mint)}
               >
-                Get 20 test tokens
+                Get 20 vTEST
               </button>
             )}
           </div>
 
+          {squadData?.featuredPools?.length > 0 && (
+            <div className="featured-pools" aria-label="New event collections">
+              {squadData.featuredPools.map((p: any) => (
+                <button
+                  key={p.engine}
+                  disabled={busy}
+                  aria-pressed={engine.toLowerCase() === p.engine.toLowerCase()}
+                  onClick={() => setEngine(p.engine.toLowerCase())}
+                >
+                  <span className="mini-label">
+                    New collection · {p.count} events
+                  </span>
+                  <strong>{p.name}</strong>
+                  <span>Explore →</span>
+                </button>
+              ))}
+            </div>
+          )}
           {!market && !error && (
             <p role="status" className="lt-loading">
               Loading contract state from Sepolia…
@@ -517,8 +584,49 @@ export function LiveTrading({
           )}
 
           {market && (
+            <div className="market-browser">
+              <div className="market-browser-head">
+                <div>
+                  <span className="mini-label">
+                    {current?.name || "Markets"}
+                  </span>
+                  <h2>
+                    Explore events <small>{market.events.length}</small>
+                  </h2>
+                </div>
+                <label className="market-search">
+                  <span className="sr-only">Search this pool</span>
+                  <input
+                    type="search"
+                    placeholder="Search this pool…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </label>
+              </div>
+              {categories.length > 0 && (
+                <div className="category-filters" aria-label="Event categories">
+                  {["All", ...categories].map((c) => (
+                    <button
+                      key={c}
+                      aria-pressed={category === c}
+                      onClick={() => setCategory(c)}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!shownEvents.length && (
+                <p role="status">
+                  No matching events. Try another search or category.
+                </p>
+              )}
+            </div>
+          )}
+          {market && (
             <div className="live-events">
-              {market.events.map((e: any, index: number) => {
+              {shownEvents.map((e: any, index: number) => {
                 const prob = Number(e.probability) * 100;
                 const chosen = legs.find((l) => l.eventId === e.id);
                 return (
@@ -529,7 +637,7 @@ export function LiveTrading({
                   >
                     <header>
                       <span className="v-index">
-                        {String(index + 1).padStart(3, "0")}
+                        {e.category || `Event ${e.id}`}
                       </span>
                       <span
                         className={`state state-${stateOf(e).toLowerCase()}`}
@@ -537,10 +645,27 @@ export function LiveTrading({
                         {stateOf(e)}
                       </span>
                     </header>
-                    <h3>{e.publishedText || e.question}</h3>
-                    {e.publishedText && (
-                      <p className="fine">Frozen criteria: {e.question}</p>
+                    <h3>{e.title || e.publishedText || e.question}</h3>
+                    {e.measurementDate && (
+                      <p className="fine">
+                        English Wikipedia views ·{" "}
+                        {new Date(
+                          `${e.measurementDate}T00:00:00Z`,
+                        ).toLocaleDateString(undefined, {
+                          day: "numeric",
+                          month: "short",
+                          timeZone: "UTC",
+                        })}{" "}
+                        UTC
+                      </p>
                     )}
+                    <details className="event-rules">
+                      <summary>How this resolves</summary>
+                      <p>{e.publishedText || e.question}</p>
+                      <p className="mono">
+                        Resolver {e.resolver} · Criteria {e.criteriaHash}
+                      </p>
+                    </details>
                     <div className="prob">
                       <span className="num">{prob.toFixed(1)}</span>
                       <small>% Yes</small>
@@ -566,11 +691,6 @@ export function LiveTrading({
                     <p className="fine meta">
                       Closes{" "}
                       {new Date(Number(e.closesAt) * 1000).toLocaleString()}
-                      <br />
-                      <span className="mono">
-                        Resolver {String(e.resolver).slice(0, 10)}… · criteria{" "}
-                        {String(e.criteriaHash).slice(0, 10)}…
-                      </span>
                     </p>
                   </article>
                 );
@@ -581,7 +701,7 @@ export function LiveTrading({
 
         <aside className="lt-console" aria-label="Funds console">
           <div className="lt-console-head">
-            <span className="mini-label">Funds console</span>
+            <span className="mini-label">Your prediction</span>
             <span className="slip-count">
               {legs.length}
               <small>/3</small>
@@ -595,7 +715,7 @@ export function LiveTrading({
                 : formatUnits(BigInt(market.balance), 6)}
             </strong>
             <span className="fine">
-              {wallet ? "test tokens" : "Connect a wallet to trade"} ·{" "}
+              {wallet ? "vTEST" : "Connect a wallet to trade"} ·{" "}
               {displayName(current?.ensName || current?.name || engine)}
             </span>
           </div>
@@ -653,7 +773,11 @@ export function LiveTrading({
             Includes fees. Any unused tokens stay in your wallet.
           </p>
           {venues.length > 1 ? (
-            <div className="lt-venue" role="radiogroup" aria-label="Settlement venue">
+            <div
+              className="lt-venue"
+              role="radiogroup"
+              aria-label="Settlement venue"
+            >
               {venues.map((v) => (
                 <button
                   key={v}
@@ -666,14 +790,20 @@ export function LiveTrading({
                   }}
                 >
                   <b>{v === "uniswap" ? "Uniswap v4" : "1inch Aqua"}</b>
-                  <span>{v === "uniswap" ? "Universal Router · hook" : "SwapVM router"}</span>
+                  <span>
+                    {v === "uniswap"
+                      ? "Universal Router · hook"
+                      : "SwapVM router"}
+                  </span>
                 </button>
               ))}
             </div>
           ) : (
             <p className="fine lt-venue-note">
               Settles via{" "}
-              {activeVenue === "uniswap" ? "Uniswap v4 (hook)" : "1inch Aqua · SwapVM"}
+              {activeVenue === "uniswap"
+                ? "Uniswap v4 (hook)"
+                : "1inch Aqua · SwapVM"}
             </p>
           )}
           <button
@@ -760,10 +890,7 @@ export function LiveTrading({
               Verify confirmed purchase
             </button>
           )}
-          <p className="slip-disclaimer">
-            Valueless Sepolia test tokens. World verification is a test proof;
-            outcomes are set by each event's onchain resolver.
-          </p>
+          <p className="slip-disclaimer">Sepolia · vTEST has no cash value.</p>
         </aside>
       </div>
 
@@ -771,7 +898,7 @@ export function LiveTrading({
         <div className="lt-section-head">
           <div>
             <span className="mini-label">Portfolio</span>
-            <h2>Your onchain positions</h2>
+            <h2>Your positions</h2>
           </div>
           <div className="lt-toolbar">
             <button

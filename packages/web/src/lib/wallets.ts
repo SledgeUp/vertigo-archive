@@ -2,6 +2,7 @@ import type { EIP1193Provider } from "viem";
 export interface BrowserWallet {
   id: string;
   name: string;
+  rdns?: string;
   provider: EIP1193Provider;
 }
 type LegacyProvider = EIP1193Provider & {
@@ -66,6 +67,8 @@ export function discoverWallets(
       announced.push({
         id: `announced-${nextId++}`,
         name: detail.info.name.trim().slice(0, 80),
+        rdns:
+          typeof detail.info.rdns === "string" ? detail.info.rdns : undefined,
         provider: detail.provider,
       });
     publish();

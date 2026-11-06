@@ -1,12 +1,42 @@
 import { it, expect, afterEach } from "vitest";
 import { createApp } from "./app";
 import { Store } from "./store";
+import { tokenHash } from "./auth";
 const stores: Store[] = [];
 afterEach(() => stores.splice(0).forEach((s) => s.close()));
 const json = (value: unknown) => ({
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify(value),
+});
+it("exposes only the current authenticated wallet and expiry for reload recovery", async () => {
+  const store = new Store();
+  stores.push(store);
+  const { app } = createApp({ store });
+  expect((await app.request("/api/auth/session")).status).toBe(401);
+  const token = "test-reload-session",
+    wallet = "0x0000000000000000000000000000000000000001";
+  const expiresAt = Math.floor(Date.now() / 1000) + 100;
+  store.set("session", tokenHash(token), {
+    id: tokenHash(token),
+    wallet,
+    expiresAt,
+  });
+  const headers = { cookie: `vertigo_session=${token}` };
+  const r = await app.request("/api/auth/session", { headers });
+  expect(await r.json()).toEqual({ wallet, expiresAt });
+  await app.request("/api/auth/logout", { method: "POST", headers });
+  expect((await app.request("/api/auth/session", { headers })).status).toBe(
+    401,
+  );
+  store.set("session", tokenHash(token), {
+    id: tokenHash(token),
+    wallet,
+    expiresAt: 1,
+  });
+  expect((await app.request("/api/auth/session", { headers })).status).toBe(
+    401,
+  );
 });
 it("completes a labeled HTTP fixture trade and claim with no fabricated chain receipt", async () => {
   const store = new Store();

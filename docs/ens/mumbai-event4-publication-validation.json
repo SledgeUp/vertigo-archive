@@ -1,0 +1,58 @@
+{
+  "checkedAtUtc": "2026-11-06T14:43:14.106Z",
+  "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "eventId": 4,
+  "eventName": "event4.mumbai.vertigo-mumbai-2026.eth",
+  "criteriaHash": "0xe78155ad7774f7f42a23c01cdd6b33d759dcc61698ab17253ebdb21ed3c87795",
+  "outcome": "YES",
+  "evidenceUri": "https://www.youtube.com/watch?v=ckKi01gqW7A",
+  "signatureValid": true,
+  "digestMatchesContract": true,
+  "signatureDeadline": "1793981508",
+  "closesAt": "1793980908",
+  "now": "1793976180",
+  "phase": "open",
+  "preview": {
+    "ok": false,
+    "reason": "OutsideWindow"
+  },
+  "publications": [
+    {
+      "key": "org.vertigo.outcome",
+      "value": "v1;engine=0xe527fe4c9c0a3967f613aa80b7861a366da54338;event=4;outcome=YES;evidence=https://www.youtube.com/watch?v=ckKi01gqW7A",
+      "hash": "0x4b6fed6b086df1dea00e23c53e7dcfbd7165c7fe104d6bead351f821eaf033f4",
+      "block": "12077199",
+      "timestamp": "1793975880",
+      "sender": "0x034501ca001dcd286d9705adafba21416c7734a0",
+      "status": "success"
+    },
+    {
+      "key": "org.vertigo.outcome.signature",
+      "value": "v1;deadline=1793981508;signature=0x8c14666999a9fdd905c19582acb3c9adcf7db3bff84f38adece8a3702384d4581ba3b62c21df8cafbd9d2dce2af47fda0b3d7996f2dd4fffa38c9567bf8aaf931c",
+      "hash": "0x717975492cc1a11018e3c10ceb152d7cbbfa635642db74eedd11c7c7873ea835",
+      "block": "12077202",
+      "timestamp": "1793975916",
+      "sender": "0x034501ca001dcd286d9705adafba21416c7734a0",
+      "status": "success"
+    },
+    {
+      "key": "org.vertigo.outcome",
+      "value": "v1;engine=0xe527fe4c9c0a3967f613aa80b7861a366da54338;event=4;outcome=YES;evidence=https://www.youtube.com/watch?v=ckKi01gqW7A",
+      "hash": "0x7d3b2c23070db20a629c49f94ab293af468e93949d645b3db9c00b2385c9deac",
+      "block": "12077210",
+      "timestamp": "1793976012",
+      "sender": "0x034501ca001dcd286d9705adafba21416c7734a0",
+      "status": "success"
+    },
+    {
+      "key": "org.vertigo.outcome.signature",
+      "value": "v1;deadline=1793981508;signature=0x8c14666999a9fdd905c19582acb3c9adcf7db3bff84f38adece8a3702384d4581ba3b62c21df8cafbd9d2dce2af47fda0b3d7996f2dd4fffa38c9567bf8aaf931c",
+      "hash": "0x415d526fc217a618cf600e60a574352f59983ae1ad140904804d382204b3b188",
+      "block": "12077212",
+      "timestamp": "1793976048",
+      "sender": "0x034501ca001dcd286d9705adafba21416c7734a0",
+      "status": "success"
+    }
+  ],
+  "note": "Both current records match successful proposer-wallet transactions mined before close. Import and settlement not yet completed. Read-only verification."
+}

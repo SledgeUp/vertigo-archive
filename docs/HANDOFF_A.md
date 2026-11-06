@@ -1,5 +1,12 @@
 # Engineer A handoff
 
+Event-4 setup received and independently verified on 6 November at 19:33 IST.
+The corrected criterion, close 1793980908, proposer, three electors and setup
+receipts match. The earlier request to create a replacement event is fulfilled.
+B's next action is user-signed ENS publication before close, then import from
+21:31:48 to 21:41:48 IST and a main-app voting/claim demonstration. No additional
+deployment or member setup is requested. See `docs/ens/mumbai-event4-setup-validation.json`.
+
 ## Main-app voting integration — 6 November 2026
 
 B has implemented open/propose/challenge/vote/finalize in the main Squad tab,
