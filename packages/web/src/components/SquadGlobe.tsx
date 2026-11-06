@@ -151,6 +151,7 @@ export function SquadGlobe({
           arcs={chosen.slice(1).map((id, i) => ({ from: `fx:${chosen[i]}`, to: `fx:${id}` }))}
           selectedId={selected}
           onSelect={select}
+          zoom
           ariaLabel="Globe of squads. Select a squad name to zoom in and see its events."
           fallback={<span className="fine">3D view unavailable</span>}
         />

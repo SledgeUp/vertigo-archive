@@ -216,6 +216,10 @@ interface Stage {
   arcs: Array<{ line: Line; total: number; born: number }>;
 }
 
+const MIN_DISTANCE = 1.8;
+const MAX_DISTANCE = 6;
+const clampDistance = (d: number) => Math.max(MIN_DISTANCE, Math.min(MAX_DISTANCE, d));
+
 const shortestTurn = (from: number, to: number) => {
   let d = (to - from) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;
@@ -345,7 +349,19 @@ export function Globe({
       return world.normalize().dot(camera.position.clone().normalize()) > 0.1 ? node.marker.id : null;
     };
 
+    const touches = new Map<number, { x: number; y: number }>();
+    let pinchStart = 0;
+    let pinchDistance = 0;
+    const spread = () => {
+      const [a, b] = [...touches.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
     const onDown = (e: PointerEvent) => {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2 && zoomRef.current) {
+        pinchStart = spread();
+        pinchDistance = view.current.distance;
+      }
       dragging = true;
       moved = 0;
       lastX = e.clientX;
@@ -354,6 +370,12 @@ export function Globe({
       renderer.domElement.setPointerCapture(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
+      if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2 && pinchStart > 0) {
+        view.current.distance = clampDistance(pinchDistance * (pinchStart / Math.max(1, spread())));
+        moved += 10;
+        return;
+      }
       if (dragging) {
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
@@ -372,6 +394,8 @@ export function Globe({
       }
     };
     const onUp = (e: PointerEvent) => {
+      touches.delete(e.pointerId);
+      if (touches.size < 2) pinchStart = 0;
       dragging = false;
       renderer.domElement.releasePointerCapture(e.pointerId);
       idleSince = performance.now();
@@ -381,7 +405,9 @@ export function Globe({
     const onWheel = (e: WheelEvent) => {
       if (!zoomRef.current) return;
       e.preventDefault();
-      view.current.distance = Math.max(2.4, Math.min(6, view.current.distance + e.deltaY * 0.0016));
+      // Trackpad pinch arrives as ctrl+wheel with small deltas; scale it up so it feels the same.
+      const step = e.ctrlKey ? e.deltaY * 0.012 : e.deltaY * 0.0016;
+      view.current.distance = clampDistance(view.current.distance + step);
     };
     const canvas = renderer.domElement;
     canvas.style.cursor = "grab";
@@ -569,6 +595,26 @@ export function Globe({
 
   return (
     <div ref={hostRef} className={`v-globe ${className ?? ""}`} role="application" aria-label={ariaLabel}>
+      {zoom && (
+        <div className="v-globe__zoom" role="group" aria-label="Zoom">
+          <button type="button" aria-label="Zoom in" onClick={() => (view.current.distance = clampDistance(view.current.distance * 0.8))}>
+            +
+          </button>
+          <button type="button" aria-label="Zoom out" onClick={() => (view.current.distance = clampDistance(view.current.distance * 1.25))}>
+            −
+          </button>
+          <button
+            type="button"
+            aria-label="Reset view"
+            className="v-globe__reset"
+            onClick={() => {
+              view.current.distance = selectedId ? (focusDistance ?? distance * 0.62) : distance;
+            }}
+          >
+            ⟲
+          </button>
+        </div>
+      )}
       <div className="v-globe__labels">
         {markers.map((marker) => {
           const focus = marker.id === selectedId || marker.id === hoverId;
