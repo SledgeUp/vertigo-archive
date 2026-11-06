@@ -1,5 +1,16 @@
 # Vertigo implementation status
 
+## Seeded demo activity (2026-11-06)
+
+There are 62 real trades across 10 engines from **10 labelled demo wallets**, using the normal 1inch
+Aqua trade path.
+- **Demo identities:** the wallets have synthetic human IDs, not World ID verifications.
+- **Voucher signing:** a script key signed the vouchers during a short gate-signer rotation. The
+  backend signer `0x38BC…9e8a` was restored afterwards.
+
+Details are under `demoActivity` in `deployments/11155111.json`. The app's market sheets and squad
+activity panel read this history from the position NFTs.
+
 ## Reconciliation with operator-only venue selection — 6 November 2026
 
 Also integrated PR #18: A's expanded deployment manifest, city squads and

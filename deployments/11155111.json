@@ -601,5 +601,11 @@
         "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786"
       }
     ]
+  },
+  "demoActivity": {
+    "date": "2026-11-06",
+    "note": "Seeded demo trading activity via packages/protocol-client/scripts/seed-activity.mjs: 62 real trades (1inch Aqua path, quoteByAmount + buildAmountTrade) by 10 demo wallets across Public, Mumbai, the five hackathon squads and the three city squads. Demo traders are labelled: deterministic wallets with synthetic human IDs keccak256('vertigo-demo-trader:<i>'), not World ID verifications. Vouchers were signed by a script key during a short gate-signer rotation; the signer was restored to the backend signer 0x38BCD55282726c1f85579484C546a37e12dd9e8a (manual restore after a rate-limited first pass: 0x21452b94b331f38f0267d72aabb15d08b77a886ccaa1ad06e25ff0227f587e54). Demo wallets were also added as squad members.",
+    "trades": 62,
+    "wallets": 10
   }
 }
