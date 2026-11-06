@@ -223,3 +223,20 @@ test("token boundary rounding is exact and independent of display formatting", (
       }),
   );
 });
+
+test("single-event sale is the exact inverse of its purchase and never refunds more than cost", () => {
+  const m = model(3);
+  const before = m.quote(1);
+  const bought = m.tradeOrder(1, 1, p("0.62"));
+  const payouts = bought.payoutTable.map((row) => row.payoutWad);
+  const drop = m.applySale(1, payouts);
+  assert.deepEqual(m.quote(1), before);
+  assert.equal(m.version, 2n);
+  assert.ok(drop <= bought.costWad + 1n);
+  assert.ok(bought.costWad - drop < 1000n);
+  // After another trader moves the price up, the same shares are worth more.
+  const again = m.tradeOrder(1, 1, p("0.55"));
+  m.tradeOrder(1, 1, p("0.70"));
+  assert.ok(m.applySale(1, again.payoutTable.map((row) => row.payoutWad)) > again.costWad);
+  assert.throws(() => m.applySale(3, [0n, 0n, 0n, 0n]), RangeError);
+});

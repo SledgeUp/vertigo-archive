@@ -1,5 +1,13 @@
 # Vertigo implementation status
 
+## Sell-back on both venues (2026-11-07)
+
+Single-event positions can be sold back before resolution on 1inch Aqua and Uniswap v4; see
+[SELL.md](SELL.md). Engine and positions beacons upgraded in place (LopmmEngineLens added to keep
+the engine under EIP-170), Uniswap hook redeployed at `0xDeC8…E888` with all 12 factory engines
+registered. Live buy-and-sell on both venues confirmed on Sepolia; app Positions tab sells in live
+mode, and the live market grid buys into the slip.
+
 ## Seeded demo activity (2026-11-06)
 
 There are 62 real trades across 10 engines from **10 labelled demo wallets**, using the normal 1inch

@@ -257,6 +257,9 @@ export function createApp(options: AppOptions = {}) {
       b = await c.req.json();
     return c.json(await liveService().confirm(s, b.quoteId, b.hash));
   });
+  app.post("/api/live/sell", async (c) =>
+    c.json(await liveService().sell(session(c), await c.req.json())),
+  );
   app.get("/api/live/positions", async (c) => {
     const s = session(c),
       cursor = Number(c.req.query("cursor") ?? 1);

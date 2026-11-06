@@ -10,6 +10,7 @@ import {TakerTraitsLib} from "swap-vm/src/libs/TakerTraits.sol";
 import {SwapQuery, SwapRegisters} from "swap-vm/src/libs/VM.sol";
 import {LopmmPricing as Pricing} from "../../src/lopmm/LopmmPricing.sol";
 import {LopmmEngine} from "../../src/engine/LopmmEngine.sol";
+import {LopmmEngineLens} from "../../src/lopmm/LopmmEngineLens.sol";
 import {VertigoPositions} from "../../src/engine/VertigoPositions.sol";
 import {VertigoTestCollateral} from "../../src/spike/VertigoTestCollateral.sol";
 import {CapacityGate} from "../../src/identity/CapacityGate.sol";
@@ -48,7 +49,8 @@ abstract contract EngineFixture is Test {
                 )
             )
         );
-        engineBeacon = new UpgradeableBeacon(address(new LopmmEngine()), operator);
+        engineBeacon =
+            new UpgradeableBeacon(address(new LopmmEngine(new LopmmEngineLens())), operator);
         positionsBeacon = new UpgradeableBeacon(address(new VertigoPositions()), operator);
         factory = VertigoFactory(
             address(

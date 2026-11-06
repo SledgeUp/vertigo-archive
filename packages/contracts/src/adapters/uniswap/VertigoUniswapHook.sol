@@ -21,6 +21,7 @@ interface IVertigoEngine {
     function tradeFromHook(address taker, bytes calldata takerData, uint256 payment)
         external
         returns (uint256 positionId);
+    function sellFromHook(address seller, uint256 positionId, uint256 refund, address to) external;
 }
 
 /// @notice Uniswap v4 venue for Vertigo engines. Each engine gets one pool (collateral / its
@@ -28,9 +29,13 @@ interface IVertigoEngine {
 /// trader's whole exact-input payment from the PoolManager into the engine, the engine prices the
 /// trade from hookData and mints the position NFT to the trader, and the hook returns a delta that
 /// consumes the input with zero output, so the pool curve never runs and holds no liquidity.
-/// @dev Routers must settle the payment before the swap (V4Router actions SETTLE then
-/// SWAP_EXACT_IN_SINGLE) so the PoolManager holds the collateral the hook moves. The trader is the
-/// allowlisted router's msgSender(), which binds the World ID allowance to the paying wallet.
+/// A sell is an exact-output swap to collateral: hookData is the position ID, the engine takes the
+/// position from the seller (who approved the engine) and pays the exact refund into the
+/// PoolManager, and the hook's delta hands that refund to the swapper with zero input.
+/// @dev Routers must settle the payment before a buy (V4Router actions SETTLE then
+/// SWAP_EXACT_IN_SINGLE) so the PoolManager holds the collateral the hook moves; a sell is
+/// SWAP_EXACT_OUT_SINGLE then TAKE_ALL. The trader is the allowlisted router's msgSender(), which
+/// binds the World ID allowance to the paying wallet and a sale to the position's holder.
 contract VertigoUniswapHook {
     using PoolIdLibrary for PoolKey;
 
@@ -49,7 +54,7 @@ contract VertigoUniswapHook {
     error NotPoolManager();
     error UntrustedRouter(address router);
     error UnknownPool();
-    error ExactInputOnly();
+    error WrongSwapKind();
     error WrongInput();
     error NoLiquidity();
     error AlreadyRegistered(address engine);
@@ -59,6 +64,9 @@ contract VertigoUniswapHook {
     event EngineRegistered(address indexed engine, PoolId indexed poolId);
     event HookTrade(
         address indexed engine, address indexed trader, uint256 indexed positionId, uint256 payment
+    );
+    event HookSale(
+        address indexed engine, address indexed seller, uint256 indexed positionId, uint256 refund
     );
 
     modifier onlyPoolManager() {
@@ -172,13 +180,29 @@ contract VertigoUniswapHook {
         if (!trustedRouter[sender]) revert UntrustedRouter(sender);
         address engine = engineOf[key.toId()];
         if (engine == address(0)) revert UnknownPool();
-        if (params.amountSpecified >= 0) revert ExactInputOnly();
         Currency input = params.zeroForOne ? key.currency0 : key.currency1;
-        if (Currency.unwrap(input) != IVertigoEngine(engine).collateral()) revert WrongInput();
+        Currency output = params.zeroForOne ? key.currency1 : key.currency0;
+        address collateral = IVertigoEngine(engine).collateral();
+        address trader = IMsgSender(sender).msgSender();
+        if (params.amountSpecified > 0) {
+            // Sell: exact output of collateral equal to the engine's refund.
+            if (Currency.unwrap(output) != collateral || hookData.length != 32) {
+                revert WrongSwapKind();
+            }
+            uint256 refund = uint256(params.amountSpecified);
+            if (refund > uint256(uint128(type(int128).max))) revert WrongInput();
+            uint256 soldId = abi.decode(hookData, (uint256));
+            poolManager.sync(output);
+            IVertigoEngine(engine).sellFromHook(trader, soldId, refund, address(poolManager));
+            poolManager.settle();
+            emit HookSale(engine, trader, soldId, refund);
+            // forge-lint: disable-next-line(unsafe-typecast)
+            return (this.beforeSwap.selector, toBeforeSwapDelta(-int128(int256(refund)), 0), 0);
+        }
+        if (Currency.unwrap(input) != collateral) revert WrongInput();
 
         uint256 payment = uint256(-params.amountSpecified);
         if (payment > uint256(uint128(type(int128).max))) revert WrongInput();
-        address trader = IMsgSender(sender).msgSender();
         poolManager.take(input, engine, payment);
         uint256 positionId = IVertigoEngine(engine).tradeFromHook(trader, hookData, payment);
         emit HookTrade(engine, trader, positionId, payment);

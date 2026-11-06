@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.30;
+
+import {WadMath as Fixed} from "./WadMath.sol";
+import {LopmmPricing as Pricing} from "./LopmmPricing.sol";
+
+/// @notice Pure pricing executed for LopmmEngine, which would otherwise exceed the contract size
+/// limit: the LopmmPricing calls the engine makes, plus sell-back pricing for single-event
+/// positions. Stateless; the engine passes its authoritative books and config on every call.
+/// @dev A single-event position bought exactly one own-block delta, equal to its stored payouts,
+/// so selling removes those shares from the same block: the LMSR inverse of the purchase. The
+/// gross refund is the cost-function drop, rounded down to collateral units; the fee rounds up.
+/// Because cost(q) - cost(q - payout) <= max(payout), a refund never exceeds the position's
+/// reserved maximum payout. Multi-event positions spread their purchase over lower-order blocks
+/// that their payouts cannot be split back into, so they are held to resolution.
+contract LopmmEngineLens {
+    error NotSellable();
+    error BelowFloor();
+
+    function quote(Pricing.Config memory config, uint16 mask, uint128[][] memory books)
+        external
+        pure
+        returns (uint256[] memory)
+    {
+        return Pricing.quote(config, mask, books);
+    }
+
+    function bounds(uint256[] memory currentQuote, uint8 side, uint256 floor)
+        external
+        pure
+        returns (Pricing.Bounds memory)
+    {
+        return Pricing.bounds(currentQuote, side, floor);
+    }
+
+    function settle(uint256[] memory payoutsWad, uint8[] memory outcomes)
+        external
+        pure
+        returns (uint256)
+    {
+        return Pricing.settle(payoutsWad, outcomes);
+    }
+
+    /// @notice Encodes LopmmEngine.previewOrder's return data from the engine's state.
+    function previewOrder(
+        Pricing.Config memory config,
+        uint16 mask,
+        uint128[][] memory books,
+        uint8 side,
+        uint256 requestedWad,
+        uint64 version,
+        uint256 positionId
+    ) external pure returns (Pricing.Preview memory, uint64, uint256) {
+        return (Pricing.previewOrder(config, mask, books, side, requestedWad), version, positionId);
+    }
+
+    function previewSell(
+        Pricing.Config memory config,
+        uint128[] memory book,
+        uint256[] memory payoutsWad
+    ) external pure returns (uint256 refundUsdc, uint256 feeUsdc, uint128[] memory nextBook) {
+        if (book.length != 2 || payoutsWad.length != 2) revert NotSellable();
+        uint256[] memory before = new uint256[](2);
+        uint256 shift;
+        for (uint256 p; p < 2; p++) {
+            before[p] = book[p];
+            if (payoutsWad[p] > before[p] && payoutsWad[p] - before[p] > shift) {
+                shift = payoutsWad[p] - before[p];
+            }
+        }
+        // cost(x + s) == cost(x) + s, so the shifted book prices the same move without negatives.
+        uint256[] memory afterSale = new uint256[](2);
+        for (uint256 p; p < 2; p++) {
+            afterSale[p] = before[p] + shift - payoutsWad[p];
+        }
+        uint256 drop = Fixed.cost(before, config.liquidityWad) + shift
+            - Fixed.cost(afterSale, config.liquidityWad);
+        uint256 gross = drop / Pricing.TOKEN_SCALE;
+        feeUsdc = Fixed.ceilDiv(gross * config.feeBps, 10000);
+        if (gross <= feeUsdc) revert NotSellable();
+        refundUsdc = gross - feeUsdc;
+
+        uint256[] memory quoteAfter = Fixed.quote(afterSale, config.liquidityWad);
+        if (quoteAfter[0] < config.floorWad || quoteAfter[1] < config.floorWad) {
+            revert BelowFloor();
+        }
+        uint256 offset = afterSale[0] < afterSale[1] ? afterSale[0] : afterSale[1];
+        nextBook = new uint128[](2);
+        for (uint256 p; p < 2; p++) {
+            uint256 value = afterSale[p] - offset;
+            if (value > type(uint128).max) revert NotSellable();
+            nextBook[p] = uint128(value);
+        }
+    }
+}

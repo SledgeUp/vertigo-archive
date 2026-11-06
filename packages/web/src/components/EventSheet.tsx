@@ -102,7 +102,7 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
     note:
       p.positionId === null
         ? "Market opened"
-        : `${p.side === 1 ? "Yes" : "No"} bought · ${usdc(p.premiumUsdc)} vTEST${p.legs > 1 ? ` · ${p.legs}-leg parlay` : ""}`,
+        : `${p.side === 1 ? "Yes" : "No"} ${p.kind === "sell" ? "sold" : "bought"} · ${usdc(p.premiumUsdc)} vTEST${p.legs > 1 ? ` · ${p.legs}-leg parlay` : ""}`,
   }));
   const updates = [...(live?.points ?? [])].reverse().slice(0, 5);
   const until = closesAt ? Math.min(Date.now() / 1000, closesAt) : Date.now() / 1000;
@@ -217,7 +217,7 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
                   <span className="what">
                     {p.positionId === null
                       ? "Market opened at 50%"
-                      : `${p.side === 1 ? "Yes" : "No"} bought · ${usdc(p.premiumUsdc)} vTEST${p.legs > 1 ? ` · ${p.legs}-leg` : ""}`}
+                      : `${p.side === 1 ? "Yes" : "No"} ${p.kind === "sell" ? "sold" : "bought"} · ${usdc(p.premiumUsdc)} vTEST${p.legs > 1 ? ` · ${p.legs}-leg` : ""}`}
                   </span>
                   <span className="num price">{(Number(p.yesWad) / 1e16).toFixed(1)}%</span>
                   <span className="when">

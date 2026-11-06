@@ -400,3 +400,4 @@ export * from './voting.js';
 export * from './activity.js';
 // Uniswap v4 venue: venue switch reads and Universal Router trade builders.
 export * from './uniswap.js';
+export * from './sell.js';

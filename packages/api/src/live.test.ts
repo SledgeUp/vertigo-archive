@@ -336,10 +336,16 @@ it("does not persist a quote rejected by the live router", async () => {
 it("reads current NFT holdings and enables settlement for payable and zero-payout positions", async () => {
   const { live } = setup();
   mocks.readPositionsOf.mockResolvedValue([
-    { positionId: 1n, status: "open", payoutUsdc: null },
+    { positionId: 1n, status: "open", payoutUsdc: null, legs: [{ closesAt: 4_000_000_000 }] },
     { positionId: 2n, status: "claimable", payoutUsdc: 123456n },
     { positionId: 3n, status: "claimed", payoutUsdc: 123456n },
     { positionId: 4n, status: "lost", payoutUsdc: 0n },
+    {
+      positionId: 5n,
+      status: "open",
+      payoutUsdc: null,
+      legs: [{ closesAt: 4_000_000_000 }, { closesAt: 4_000_000_000 }],
+    },
   ]);
   const result = await live.positions("public", b);
   expect(mocks.readPositionsOf).toHaveBeenCalledWith(mocks.client, a, a, b, {
@@ -350,6 +356,15 @@ it("reads current NFT holdings and enables settlement for payable and zero-payou
     true,
     false,
     true,
+    false,
+  ]);
+  // Only open single-event positions can be sold back.
+  expect(result.positions.map((p: any) => p.canSell)).toEqual([
+    true,
+    false,
+    false,
+    false,
+    false,
   ]);
   expect(result.positions[1].payoutUsdc).toBe("123456");
   expect(result.positions[0].claim).toBeNull();

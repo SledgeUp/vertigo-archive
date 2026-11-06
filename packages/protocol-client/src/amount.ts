@@ -301,7 +301,7 @@ export function buildAmountTrade(
 
 // ------------------------------------------------------------------ positions
 
-export type PositionStatus = 'open' | 'claimable' | 'claimed' | 'lost';
+export type PositionStatus = 'open' | 'claimable' | 'claimed' | 'lost' | 'sold';
 
 const transferEvent = {
   type: 'event',
@@ -315,8 +315,9 @@ const transferEvent = {
 
 /**
  * Positions currently held by `owner` (ERC-721 has no enumeration here), rebuilt from Transfer
- * logs since the deployment block and confirmed with ownerOf. Each carries its claim status and
- * the payout the engine would pay now, computed with the contract-identical Void averaging.
+ * logs since the deployment block and confirmed with ownerOf, plus positions `owner` sold back to
+ * the engine (status 'sold', payoutUsdc = refund). Each carries its claim status and the payout
+ * the engine would pay now, computed with the contract-identical Void averaging.
  */
 export async function readPositionsOf(
   client: PublicClient,
@@ -328,6 +329,7 @@ export async function readPositionsOf(
   const latest = await client.getBlockNumber({ cacheTime: 0 });
   const chunk = options.chunk ?? 40_000n;
   const candidates = new Set<bigint>();
+  const sentToEngine = new Set<bigint>();
   for (let start = options.fromBlock; start <= latest; start += chunk) {
     // Public RPC nodes can disagree on the head by one block. Let the serving node
     // choose its own head for the final chunk; ownerOf still verifies current holdings.
@@ -337,15 +339,23 @@ export async function readPositionsOf(
       client.getLogs({ address: positions, event: transferEvent, args: { from: owner }, fromBlock: start, toBlock }),
     ]);
     for (const log of [...incoming, ...outgoing]) if (log.args.tokenId !== undefined) candidates.add(log.args.tokenId);
+    for (const log of outgoing) {
+      if (log.args.tokenId !== undefined && log.args.to?.toLowerCase() === engine.toLowerCase()) sentToEngine.add(log.args.tokenId);
+    }
   }
   const held: bigint[] = [];
   for (const id of [...candidates].sort((a, b) => (a < b ? -1 : 1))) {
     const current = await client.readContract({ address: positions, abi: vertigoPositionsAbi, functionName: 'ownerOf', args: [id] }).catch(() => null);
     if (current && current.toLowerCase() === owner.toLowerCase()) held.push(id);
+    else if (current && current.toLowerCase() === engine.toLowerCase() && sentToEngine.has(id)) held.push(id);
   }
   return Promise.all(
     held.map(async (positionId) => {
-      const record = await readPosition(client, positions, positionId);
+      const [record, sale] = await Promise.all([
+        readPosition(client, positions, positionId),
+        client.readContract({ address: positions, abi: vertigoPositionsAbi, functionName: 'sales', args: [positionId] }),
+      ]);
+      const sold = sale[1] !== 0n;
       const infos = await Promise.all(
         record.eventIds.map((id) => client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'eventInfo', args: [id] })),
       );
@@ -357,7 +367,9 @@ export async function readPositionsOf(
           infos.map(([info]) => info.outcome as 0 | 1 | 2),
         );
       }
-      const status: PositionStatus = record.claimed
+      const status: PositionStatus = sold
+        ? 'sold'
+        : record.claimed
         ? 'claimed'
         : !resolved
           ? 'open'
@@ -372,10 +384,12 @@ export async function readPositionsOf(
           yes: ((record.side >> (record.eventIds.length - 1 - i)) & 1) === 1,
           resolved: infos[i]![0].resolved,
           outcome: infos[i]![0].resolved ? infos[i]![0].outcome : null,
+          closesAt: Number(infos[i]![0].closesAt),
         })),
         status,
         payoutUsdc: record.claimed ? record.claimedUsdc : payoutUsdc,
         paidUsdc: record.premiumUsdc + record.feeUsdc,
+        soldAt: sold ? Number(sale[1]) : null,
       };
     }),
   );

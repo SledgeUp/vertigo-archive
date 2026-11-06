@@ -8,12 +8,15 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
 import {LopmmPricing as Pricing} from "../../src/lopmm/LopmmPricing.sol";
 import {LopmmEngine} from "../../src/engine/LopmmEngine.sol";
+import {LopmmEngineLens} from "../../src/lopmm/LopmmEngineLens.sol";
 import {VertigoPositions} from "../../src/engine/VertigoPositions.sol";
 import {CapacityGate} from "../../src/identity/CapacityGate.sol";
 import {VertigoFactory} from "../../src/squads/VertigoFactory.sol";
 import {EngineFixture} from "./LopmmEngine.t.sol";
 
 contract LopmmEngineV2 is LopmmEngine {
+    constructor() LopmmEngine(new LopmmEngineLens()) {}
+
     function version() external pure returns (uint256) {
         return 2;
     }

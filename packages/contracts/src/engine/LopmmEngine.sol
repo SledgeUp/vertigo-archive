@@ -11,6 +11,7 @@ import {MakerTraitsLib} from "swap-vm/src/libs/MakerTraits.sol";
 
 import {LopmmPricing as Pricing} from "../lopmm/LopmmPricing.sol";
 import {EventMasks as Masks} from "../lopmm/EventMasks.sol";
+import {LopmmEngineLens} from "../lopmm/LopmmEngineLens.sol";
 import {VertigoPositions} from "./VertigoPositions.sol";
 import {CapacityGate} from "../identity/CapacityGate.sol";
 
@@ -20,7 +21,9 @@ import {CapacityGate} from "../identity/CapacityGate.sol";
 /// tokenOut is VertigoPositions and amountOut is the position ID minted during the swap. The
 /// router enforces deadline and the fee-inclusive payment cap (exact-out maxIn threshold); the
 /// engine enforces state version, event lifecycle, reserves and the shared CapacityGate
-/// allowance. Any later failure reverts all.
+/// allowance. Any later failure reverts all. A single-event position can be sold back while its
+/// event is open: on Aqua as an exact-in swap of the position for collateral, or through the
+/// Uniswap hook; the refund comes from `lens` and releases the position's reserve.
 /// Vertigo integration added 2026-11-05; upstream license retained for SwapVM-dependent code.
 contract LopmmEngine {
     using SafeERC20 for IERC20;
@@ -76,6 +79,7 @@ contract LopmmEngine {
     error AlreadyClaimed(uint256 positionId);
     error Unresolved(uint8 eventId);
     error VenueDisabled();
+    error NotSellable(uint256 positionId);
 
     event Initialized(address indexed owner, address positions, bytes32 strategyHash);
     event EventDefined(
@@ -96,6 +100,13 @@ contract LopmmEngine {
     event Claimed(uint256 indexed positionId, address indexed owner, uint256 amountUsdc);
     event ExcessWithdrawn(address indexed to, uint256 amountUsdc);
     event VenueChanged(uint8 mode, address hook);
+    event PositionSold(
+        uint256 indexed positionId,
+        address indexed seller,
+        uint64 stateVersion,
+        uint256 refundUsdc,
+        uint256 feeUsdc
+    );
 
     // Set once by initialize(). Every engine is a BeaconProxy of one upgradeable implementation:
     // storage is append-only, never reorder or remove variables below.
@@ -124,9 +135,13 @@ contract LopmmEngine {
     /// @notice The Uniswap v4 hook allowed to call tradeFromHook.
     address public uniswapHook;
 
+    /// @notice Pure sell pricing and preview encoding, fixed per implementation.
+    LopmmEngineLens public immutable lens;
+
     /// @dev Locks the implementation; proxies are initialized by the factory.
-    constructor() {
+    constructor(LopmmEngineLens lens_) {
         initialized = true;
+        lens = lens_;
     }
 
     /// @notice One-time setup: settings, initial events and the shipped Aqua strategy.
@@ -140,7 +155,7 @@ contract LopmmEngine {
                 || p.config.eventCount == 0 || p.config.eventCount > 8
         ) revert InvalidConfiguration();
         // Rejects out-of-domain liquidity, fee and floor using the pricing library's own checks.
-        Pricing.quote(p.config, 1, _emptyBooks(1));
+        lens.quote(p.config, 1, _emptyBooks(1));
         aqua = p.aqua;
         router = p.router;
         collateral = p.collateral;
@@ -250,23 +265,40 @@ contract LopmmEngine {
 
     /// @notice Current joint probabilities over the selected events' patterns (WAD).
     function quote(uint16 mask) public view returns (uint256[] memory) {
-        return Pricing.quote(config(), mask, selectedBooks(mask));
+        return lens.quote(config(), mask, selectedBooks(mask));
     }
 
     /// @notice Feasible requested-probability interval for one side of a selection.
     function bounds(uint16 mask, uint8 side) external view returns (Pricing.Bounds memory) {
-        return Pricing.bounds(quote(mask), side, floorWad);
+        return lens.bounds(quote(mask), side, floorWad);
     }
 
     /// @notice Read-only preview against authoritative state, with the version to bind.
     function previewOrder(uint16 mask, uint8 side, uint256 requestedWad)
         external
         view
-        returns (Pricing.Preview memory preview, uint64 version, uint256 positionId)
+        returns (Pricing.Preview memory, uint64, uint256)
     {
-        preview = Pricing.previewOrder(config(), mask, selectedBooks(mask), side, requestedWad);
-        version = stateVersion;
-        positionId = positions.nextId();
+        // The lens encodes the return data; forwarding it keeps the encoder out of this contract.
+        (bool ok, bytes memory data) = address(lens)
+            .staticcall(
+                abi.encodeCall(
+                    LopmmEngineLens.previewOrder,
+                    (
+                        config(),
+                        mask,
+                        selectedBooks(mask),
+                        side,
+                        requestedWad,
+                        stateVersion,
+                        positions.nextId()
+                    )
+                )
+            );
+        assembly ("memory-safe") {
+            if iszero(ok) { revert(add(data, 0x20), mload(data)) }
+            return(add(data, 0x20), mload(data))
+        }
     }
 
     /// @notice Selects the trading venue. Mode 0 = 1inch only, 1 = Uniswap v4 only, 2 = both.
@@ -292,6 +324,19 @@ contract LopmmEngine {
         if (strategyHash == 0 || query.orderHash != strategyHash || query.maker != address(this)) {
             revert InvalidStrategy();
         }
+        updated = swap;
+        // Sell: exact-in of the position (amountIn is its ID) for collateral. takerData carries
+        // the expected state version. Aqua pushes the position in and pulls the refund out.
+        if (
+            query.isExactIn && query.tokenIn == address(positions)
+                && query.tokenOut == address(collateral)
+        ) {
+            if (takerData.length < 8) revert InvalidOrderArgs();
+            uint64 expected = uint64(bytes8(takerData[0:8]));
+            if (expected != stateVersion) revert StaleState(expected, stateVersion);
+            updated.amountOut = _sell(query.taker, swap.amountIn, 0, !isStaticContext, address(0));
+            return (nextPC, 8, updated);
+        }
         if (
             query.isExactIn || query.tokenIn != address(collateral)
                 || query.tokenOut != address(positions)
@@ -301,7 +346,6 @@ contract LopmmEngine {
         // Aqua pushes the payment after this call, so the reserve check counts it as incoming.
         (uint256 consumed, uint256 payment) =
             _trade(query.taker, takerData, !isStaticContext, false, address(this), 0);
-        updated = swap;
         updated.amountIn = payment;
         return (nextPC, consumed, updated);
     }
@@ -316,6 +360,48 @@ contract LopmmEngine {
         if (venueMode == 0) revert VenueDisabled();
         positionId = positions.nextId();
         _trade(taker, takerData, true, true, taker, payment);
+    }
+
+    /// @notice Uniswap v4 sell entry point. The seller has approved this engine for the position;
+    /// the refund, which must equal `refund` exactly, is paid to `to` (the PoolManager).
+    function sellFromHook(address seller, uint256 positionId, uint256 refund, address to) external {
+        if (msg.sender != uniswapHook || uniswapHook == address(0)) revert Unauthorized();
+        if (venueMode == 0) revert VenueDisabled();
+        positions.transferFrom(seller, address(this), positionId);
+        _sell(seller, positionId, refund, true, to);
+    }
+
+    /// @dev Shared sell core: the holder's open single-event position is priced by the lens,
+    /// its shares leave the book, its reserve is released and it is marked sold. With `to` unset
+    /// the refund is approved to Aqua for the pull that follows the Extruction.
+    function _sell(
+        address seller,
+        uint256 positionId,
+        uint256 expectedRefund,
+        bool commit,
+        address to
+    ) private returns (uint256 refund) {
+        VertigoPositions.Position memory r = positions.position(positionId);
+        if (
+            (positions.ownerOf(positionId) != seller && to == address(0)) || r.claimed
+                || r.mask & (r.mask - 1) != 0
+        ) revert NotSellable(positionId);
+        _requireOpen(r.mask);
+        uint128[] memory book = selectedBooks(r.mask)[0];
+        uint256 fee;
+        (refund, fee, book) = lens.previewSell(config(), book, r.payoutsWad);
+        if (expectedRefund != 0 && refund != expectedRefund) revert InvalidSwap();
+        if (!commit) return refund;
+        uint64 version = stateVersion;
+        stateVersion = version + 1;
+        books[r.mask][0] = book[0];
+        books[r.mask][1] = book[1];
+        emit BlockUpdated(r.mask, version + 1);
+        reservedUsdc -= r.maxPayoutUsdc;
+        positions.markSold(positionId, refund, version);
+        if (to == address(0)) collateral.forceApprove(address(aqua), refund);
+        else collateral.safeTransfer(to, refund);
+        emit PositionSold(positionId, seller, version, refund, fee);
     }
 
     /// @dev Shared core of both venues: parse taker args, check state, price, reserve and the
@@ -342,8 +428,8 @@ contract LopmmEngine {
         if (expected != stateVersion) revert StaleState(expected, stateVersion);
         _requireOpen(mask);
 
-        Pricing.Preview memory p =
-            Pricing.previewOrder(config(), mask, selectedBooks(mask), side, requested);
+        (Pricing.Preview memory p,,) =
+            lens.previewOrder(config(), mask, selectedBooks(mask), side, requested, 0, 0);
         if (p.status != Pricing.Status.Priced) revert NotPriced(p.status);
         payment = p.totalPaymentUsdc;
         if (expectedPayment != 0 && payment != expectedPayment) revert InvalidSwap();
@@ -416,7 +502,7 @@ contract LopmmEngine {
             if (!info.resolved) revert Unresolved(ids[i]);
             outcomes[i] = info.outcome;
         }
-        amount = Pricing.settle(record.payoutsWad, outcomes);
+        amount = lens.settle(record.payoutsWad, outcomes);
         reservedUsdc -= record.maxPayoutUsdc;
         positions.markClaimed(positionId, amount);
         if (amount != 0) collateral.safeTransfer(holder, amount);

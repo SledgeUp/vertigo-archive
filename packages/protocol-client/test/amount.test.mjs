@@ -97,6 +97,7 @@ function stubClient(market, overrides = {}) {
       },
       position: ([id]) => state.records.get(id),
       legs: ([id]) => state.records.get(id).legIds,
+      sales: ([id]) => state.sales?.get(id) ?? [0n, 0n, 0n],
     },
     [REGISTRY.toLowerCase()]: {
       members: () => [OWNER],
@@ -270,12 +271,17 @@ test('readPositionsOf rebuilds holdings and claim status with Void averaging', a
     requestedWad: 0n, payoutsWad: payouts, legIds, ...extra,
   });
   const client = stubClient(market, {
-    logs: [transfer(zero, OWNER, 1n), transfer(zero, OWNER, 2n), transfer(zero, OWNER, 3n), transfer(OWNER, other, 3n), transfer(zero, OWNER, 4n)],
-    owners: new Map([[1n, OWNER], [2n, OWNER], [3n, other], [4n, OWNER]]),
+    logs: [
+      transfer(zero, OWNER, 1n), transfer(zero, OWNER, 2n), transfer(zero, OWNER, 3n), transfer(OWNER, other, 3n),
+      transfer(zero, OWNER, 4n), transfer(zero, OWNER, 5n), transfer(OWNER, ENGINE, 5n),
+    ],
+    owners: new Map([[1n, OWNER], [2n, OWNER], [3n, other], [4n, OWNER], [5n, ENGINE]]),
+    sales: new Map([[5n, [7n, 1_700_000_000n, 1_200_000n]]]),
     records: new Map([
       [1n, record(1n, [0], 1, [2n * 10n ** 18n, 6n * 10n ** 18n])],
       [2n, record(2n, [0, 1], 3, [1n * 10n ** 18n, 1n * 10n ** 18n, 1n * 10n ** 18n, 8n * 10n ** 18n])],
       [4n, record(4n, [3], 1, [0n, 5n * 10n ** 18n], { claimed: true, claimedUsdc: 5_000_000n })],
+      [5n, record(5n, [1], 1, [0n, 2n * 10n ** 18n], { claimed: true, claimedUsdc: 1_200_000n })],
     ]),
     events: new Map([
       [0, { criteriaHash: '0x' + '11'.repeat(32), closesAt: 0n, resolved: true, outcome: 1, resolver: OWNER }],
@@ -283,7 +289,7 @@ test('readPositionsOf rebuilds holdings and claim status with Void averaging', a
     ]),
   });
   const list = await readPositionsOf(client, ENGINE, POSITIONS, OWNER, { fromBlock: 0n, chunk: 1000n });
-  assert.deepEqual(list.map((p) => p.positionId), [1n, 2n, 4n]);
+  assert.deepEqual(list.map((p) => p.positionId), [1n, 2n, 4n, 5n]);
   assert.equal(list[0].status, 'claimable');
   assert.equal(list[0].payoutUsdc, 6_000_000n);
   // Event 0 Yes, event 1 Void: average of rows YN (1) and YY (8) = 4.5.
@@ -293,6 +299,10 @@ test('readPositionsOf rebuilds holdings and claim status with Void averaging', a
   assert.equal(list[2].status, 'claimed');
   assert.equal(list[2].payoutUsdc, 5_000_000n);
   assert.equal(list[0].paidUsdc, 1_003_000n);
+  // Sold back to the engine: listed for the seller with the refund as its payout.
+  assert.equal(list[3].status, 'sold');
+  assert.equal(list[3].payoutUsdc, 1_200_000n);
+  assert.equal(list[3].soldAt, 1_700_000_000);
 });
 
 test('readSquadMeta returns members, published text and active parlays only', async () => {

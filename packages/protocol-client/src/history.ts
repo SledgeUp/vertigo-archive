@@ -14,6 +14,9 @@ export interface HistoryPoint {
   positionId: bigint | null;
   /** 1 when the trade bought this event's Yes, 0 for No; null for the opening point. */
   side: number | null;
+  /** 'buy' for a purchase, 'sell' when the position was sold back; null for the opening point. */
+  kind: 'buy' | 'sell' | null;
+  /** Premium paid for a purchase, refund received for a sale. */
   premiumUsdc: bigint;
   /** Number of legs in the trade (1 to 3). */
   legs: number;
@@ -41,8 +44,9 @@ export interface EventHistory {
  * Price history of every defined event on one engine, without log queries. Every position NFT
  * stores its trade (mask, side, requested target, version, time), so replaying them once in mint
  * order through the contract-identical LOPMM model rebuilds the engine's books after each trade.
- * Each event's replayed price is cross-checked against the engine's live quote; on mismatch only
- * the current price is trusted for that event.
+ * Positions sold back carry a sale record with the state version it replaced, so sales replay in
+ * the same order. Each event's replayed price is cross-checked against the engine's live quote; on
+ * mismatch only the current price is trusted for that event.
  */
 export async function readEngineHistory(
   client: PublicClient,
@@ -68,9 +72,18 @@ export async function readEngineHistory(
     client.readContract({ address: positionsAddress, abi: vertigoPositionsAbi, functionName: 'nextId' }),
   ]);
   const ids = Array.from({ length: Math.max(0, Number(nextId) - 1) }, (_, i) => BigInt(i + 1));
-  const records = await Promise.all(
-    ids.map((id) => client.readContract({ address: positionsAddress, abi: vertigoPositionsAbi, functionName: 'position', args: [id] })),
-  );
+  const [records, sales] = await Promise.all([
+    Promise.all(
+      ids.map((id) => client.readContract({ address: positionsAddress, abi: vertigoPositionsAbi, functionName: 'position', args: [id] })),
+    ),
+    Promise.all(
+      ids.map((id) =>
+        client
+          .readContract({ address: positionsAddress, abi: vertigoPositionsAbi, functionName: 'sales', args: [id] })
+          .catch(() => [0n, 0n, 0n] as const),
+      ),
+    ),
+  ]);
 
   const market = new LopmmMarket({
     engineId: engine,
@@ -82,10 +95,18 @@ export async function readEngineHistory(
   const defined = eventIds.filter((id) => infos[id]![0].criteriaHash !== ZERO);
   const acc = new Map(defined.map((id) => [id, { points: [] as HistoryPoint[], volumeUsdc: 0n, tradeCount: 0 }]));
   let replayed = true;
-  const ordered = records.map((p, i) => ({ id: ids[i]!, p })).sort((a, b) => Number(a.p.stateVersion - b.p.stateVersion));
-  for (const { id, p } of ordered) {
+  const steps = records.flatMap((p, i) => {
+    const [saleVersion, soldAt, refundUsdc] = sales[i]!;
+    const buy = { id: ids[i]!, p, kind: 'buy' as const, version: p.stateVersion, time: Number(p.createdAt), amount: p.premiumUsdc };
+    return soldAt === 0n
+      ? [buy]
+      : [buy, { id: ids[i]!, p, kind: 'sell' as const, version: saleVersion, time: Number(soldAt), amount: refundUsdc }];
+  });
+  const ordered = steps.sort((a, b) => Number(a.version - b.version));
+  for (const { id, p, kind, time, amount } of ordered) {
     try {
-      market.tradeOrder(p.mask, p.side, p.requestedWad);
+      if (kind === 'buy') market.tradeOrder(p.mask, p.side, p.requestedWad);
+      else market.applySale(p.mask, p.payoutsWad);
     } catch {
       replayed = false;
       break;
@@ -96,17 +117,18 @@ export async function readEngineHistory(
       const a = acc.get(eventId);
       if (!a) continue;
       if (a.points.length === 0) {
-        a.points.push({ time: Number(p.createdAt), yesWad: WAD / 2n, positionId: null, side: null, premiumUsdc: 0n, legs: 0 });
+        a.points.push({ time, yesWad: WAD / 2n, positionId: null, side: null, kind: null, premiumUsdc: 0n, legs: 0 });
       }
       a.points.push({
-        time: Number(p.createdAt),
+        time,
         yesWad: market.quote(1 << eventId)[1]!,
         positionId: id,
         side: (p.side >> (legIds.length - 1 - position)) & 1,
-        premiumUsdc: p.premiumUsdc,
+        kind,
+        premiumUsdc: amount,
         legs: legIds.length,
       });
-      a.volumeUsdc += p.premiumUsdc;
+      a.volumeUsdc += amount;
       a.tradeCount++;
     }
   }

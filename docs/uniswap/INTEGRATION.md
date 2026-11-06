@@ -28,15 +28,16 @@ Etherscan.
 
 | What | File and lines |
 | --- | --- |
-| Hook: `beforeSwap`, the custom-accounting trade | [`VertigoUniswapHook.sol` L166–187](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L166-L187) |
-| Hook: the trader is the router's `msgSender()` | [`VertigoUniswapHook.sol` L181](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L181) |
-| Hook: collateral moved from the PoolManager to the engine | [`VertigoUniswapHook.sol` L182](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L182) |
-| Hook: zero-output delta (`toBeforeSwapDelta(+payment, 0)`) | [`VertigoUniswapHook.sol` L186](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L186) |
-| Hook: one pool per engine, created only by the hook (`registerEngine`) | [`VertigoUniswapHook.sol` L109](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L109) |
-| Engine: the venue switch `setVenue` | [`LopmmEngine.sol` L273](../../packages/contracts/src/engine/LopmmEngine.sol#L273) |
-| Engine: 1inch path blocked in Uniswap-only mode | [`LopmmEngine.sol` L291](../../packages/contracts/src/engine/LopmmEngine.sol#L291) |
-| Engine: `tradeFromHook` | [`LopmmEngine.sol` L311](../../packages/contracts/src/engine/LopmmEngine.sol#L311) |
-| Engine: the shared trade core used by both venues | [`LopmmEngine.sol` L325](../../packages/contracts/src/engine/LopmmEngine.sol#L325) |
+| Hook: `beforeSwap`, the custom-accounting trade | [`VertigoUniswapHook.sol` L174–211](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L174-L211) |
+| Hook: the trader is the router's `msgSender()` | [`VertigoUniswapHook.sol` L186](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L186) |
+| Hook: collateral moved from the PoolManager to the engine | [`VertigoUniswapHook.sol` L206](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L206) |
+| Hook: zero-output delta (`toBeforeSwapDelta(+payment, 0)`) | [`VertigoUniswapHook.sol` L210](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L210) |
+| Hook: one pool per engine, created only by the hook (`registerEngine`) | [`VertigoUniswapHook.sol` L117](../../packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L117) |
+| Engine: the venue switch `setVenue` | [`LopmmEngine.sol` L305](../../packages/contracts/src/engine/LopmmEngine.sol#L305) |
+| Engine: 1inch path blocked in Uniswap-only mode | [`LopmmEngine.sol` L323](../../packages/contracts/src/engine/LopmmEngine.sol#L323) |
+| Engine: `tradeFromHook` | [`LopmmEngine.sol` L355](../../packages/contracts/src/engine/LopmmEngine.sol#L355) |
+| Engine: sell-back from the hook (`sellFromHook`), see [SELL.md](../SELL.md) | [`LopmmEngine.sol` L367](../../packages/contracts/src/engine/LopmmEngine.sol#L367) |
+| Engine: the shared trade core used by both venues | [`LopmmEngine.sol` L411](../../packages/contracts/src/engine/LopmmEngine.sol#L411) |
 | Client: Universal Router `V4_SWAP` builder | [`protocol-client/src/uniswap.ts`](../../packages/protocol-client/src/uniswap.ts) (`buildUniswapTrade`, `encodeV4SwapInput`) |
 | Fork tests against the live PoolManager and Universal Router | [`test/integration/UniswapHookFork.t.sol`](../../packages/contracts/test/integration/UniswapHookFork.t.sol) |
 | End-to-end check of the client transactions | [`protocol-client/scripts/e2e-uniswap-fork.mjs`](../../packages/protocol-client/scripts/e2e-uniswap-fork.mjs) |
@@ -109,7 +110,7 @@ enforces it: `extruction` reverts `VenueDisabled` in mode 1, and `tradeFromHook`
 
 | What | Address or transaction |
 | --- | --- |
-| VertigoUniswapHook (flags `0x2888`) | [`0x00470d494f07f0fc339fBf602273A179d914E888`](https://sepolia.etherscan.io/address/0x00470d494f07f0fc339fBf602273A179d914E888#code) |
+| VertigoUniswapHook (flags `0x2888`, sell-capable since 2026-11-07) | [`0xDeC8924f6668e00bFa6114823F13f9B9F42AE888`](https://sepolia.etherscan.io/address/0xDeC8924f6668e00bFa6114823F13f9B9F42AE888#code) (previous: `0x00470d…E888`) |
 | Uniswap v4 PoolManager (official) | [`0xE03A1074c86CFeDd5C142C4F04F1a1536e203543`](https://sepolia.etherscan.io/address/0xE03A1074c86CFeDd5C142C4F04F1a1536e203543) |
 | Universal Router (official) | [`0x3A9D48AB9751398BbFa63ad67599Bb04e4BdF98b`](https://sepolia.etherscan.io/address/0x3A9D48AB9751398BbFa63ad67599Bb04e4BdF98b) |
 | Venue-aware engine implementation | [`0xA5154AB269c2F32243Ab87A31c09D92E96788d84`](https://sepolia.etherscan.io/address/0xA5154AB269c2F32243Ab87A31c09D92E96788d84#code) |
