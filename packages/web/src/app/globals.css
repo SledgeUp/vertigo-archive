@@ -2477,6 +2477,26 @@ footer {
 .sw-current { flex:1; min-width:0; }
 .sw-current .sw-eyebrow { margin-bottom:4px; }
 .sw-context select { background:transparent; border:0; padding:0 24px 0 0; font-size:20px; width:100%; max-width:400px; min-height:32px; text-overflow:ellipsis; }
+/* Squad picker: app-styled listbox instead of the OS select menu. */
+.squad-picker { position:relative; max-width:420px; }
+.lt-squad .sw-context button.squad-picker-trigger, .squad-picker-trigger { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:38px; padding:4px 10px 4px 0; border:0; border-bottom:1px solid transparent; border-radius:0; background:transparent; color:var(--text); font-size:20px; font-weight:400; box-shadow:none; text-align:left; cursor:pointer; }
+.lt-squad .sw-context button.squad-picker-trigger:hover:not(:disabled), .lt-squad .sw-context button.squad-picker-trigger[aria-expanded="true"] { border-bottom-color:var(--line-3); background:transparent; }
+.squad-picker-trigger svg { flex-shrink:0; color:var(--text-3); transition:transform .15s; }
+.squad-picker-trigger[aria-expanded="true"] svg { transform:rotate(180deg); color:var(--text-2); }
+.squad-picker-trigger:disabled { opacity:.6; cursor:default; }
+.squad-picker-value { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.squad-picker-panel { position:absolute; z-index:30; top:calc(100% + 8px); left:-12px; width:min(380px, calc(100vw - 48px)); padding:8px; border:1px solid var(--line-2); border-radius:12px; background:var(--ink-1); box-shadow:0 18px 48px #00000080; }
+.squad-picker-search { width:100%; min-height:38px; margin-bottom:6px; padding:0 12px; border:1px solid var(--line-2); border-radius:8px; background:var(--ink-0); color:var(--text); font-size:13px; }
+.squad-picker-panel ul { list-style:none; margin:0; padding:0; max-height:320px; overflow-y:auto; scrollbar-width:thin; }
+.squad-picker-panel li[role="option"] { display:flex; align-items:center; gap:12px; padding:8px 10px; border-radius:8px; color:var(--text-2); font-size:14px; cursor:pointer; }
+.squad-picker-panel li.is-active { background:var(--ink-3); color:var(--text); }
+.squad-picker-panel li[aria-selected="true"] { color:var(--sw-accent, #c8e3d9); }
+.squad-picker-panel li svg { margin-left:auto; flex-shrink:0; }
+.squad-picker-initial { width:28px; height:28px; display:grid; place-items:center; flex-shrink:0; border:1px solid var(--line-2); border-radius:8px; background:var(--ink-2, var(--ink-1)); font-size:12px; color:var(--text-2); }
+.squad-picker-panel li[aria-selected="true"] .squad-picker-initial { border-color:#b9d3ca50; background:#b9d3ca14; color:var(--sw-accent, #c8e3d9); }
+.squad-picker-name { display:flex; flex-direction:column; min-width:0; }
+.squad-picker-name small { font-size:11px; color:var(--text-3); }
+.squad-picker-empty { padding:14px 10px; color:var(--text-3); font-size:13px; }
 .sw-stat { display:flex; flex-direction:column; gap:4px; min-width:85px; padding-left:24px; border-left:1px solid var(--line); }
 .sw-stat strong { font-size:24px; font-weight:450; font-variant-numeric:tabular-nums; }
 .sw-stat small { font-size:13px; color:var(--text-3); }
