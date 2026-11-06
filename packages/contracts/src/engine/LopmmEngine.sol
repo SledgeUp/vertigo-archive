@@ -75,6 +75,7 @@ contract LopmmEngine {
     error InsufficientReserve(uint256 available, uint256 required);
     error AlreadyClaimed(uint256 positionId);
     error Unresolved(uint8 eventId);
+    error VenueDisabled();
 
     event Initialized(address indexed owner, address positions, bytes32 strategyHash);
     event EventDefined(
@@ -94,6 +95,7 @@ contract LopmmEngine {
     );
     event Claimed(uint256 indexed positionId, address indexed owner, uint256 amountUsdc);
     event ExcessWithdrawn(address indexed to, uint256 amountUsdc);
+    event VenueChanged(uint8 mode, address hook);
 
     // Set once by initialize(). Every engine is a BeaconProxy of one upgradeable implementation:
     // storage is append-only, never reorder or remove variables below.
@@ -116,6 +118,11 @@ contract LopmmEngine {
 
     mapping(uint8 => EventInfo) private events;
     mapping(uint16 => uint128[8]) private books;
+
+    /// @notice Trading venue: 0 = 1inch Aqua/SwapVM only, 1 = Uniswap v4 only, 2 = both.
+    uint8 public venueMode;
+    /// @notice The Uniswap v4 hook allowed to call tradeFromHook.
+    address public uniswapHook;
 
     /// @dev Locks the implementation; proxies are initialized by the factory.
     constructor() {
@@ -262,6 +269,15 @@ contract LopmmEngine {
         positionId = positions.nextId();
     }
 
+    /// @notice Selects the trading venue. Mode 0 = 1inch only, 1 = Uniswap v4 only, 2 = both.
+    function setVenue(uint8 mode, address hook) external {
+        if (msg.sender != owner) revert Unauthorized();
+        if (mode > 2 || (mode != 0 && hook.code.length == 0)) revert InvalidConfiguration();
+        venueMode = mode;
+        uniswapHook = hook;
+        emit VenueChanged(mode, hook);
+    }
+
     /// @notice SwapVM Extruction entry point for both quote (static) and swap.
     function extruction(
         bool isStaticContext,
@@ -272,6 +288,7 @@ contract LopmmEngine {
         bytes calldata takerData
     ) external returns (uint256, uint256, SwapRegisters memory updated) {
         if (msg.sender != router) revert Unauthorized();
+        if (venueMode == 1) revert VenueDisabled();
         if (strategyHash == 0 || query.orderHash != strategyHash || query.maker != address(this)) {
             revert InvalidStrategy();
         }
@@ -279,39 +296,73 @@ contract LopmmEngine {
             query.isExactIn || query.tokenIn != address(collateral)
                 || query.tokenOut != address(positions)
         ) revert InvalidSwap();
-        if (takerData.length < ORDER_ARGS_LENGTH + 2) revert InvalidOrderArgs();
+        uint256 positionId = positions.nextId();
+        if (swap.amountOut != positionId) revert WrongPositionId(positionId, swap.amountOut);
+        // Aqua pushes the payment after this call, so the reserve check counts it as incoming.
+        (uint256 consumed, uint256 payment) =
+            _trade(query.taker, takerData, !isStaticContext, false, address(this), 0);
+        updated = swap;
+        updated.amountIn = payment;
+        return (nextPC, consumed, updated);
+    }
+
+    /// @notice Uniswap v4 entry point. The hook has already moved `payment` collateral into this
+    /// engine from the PoolManager; the position NFT is minted straight to the taker.
+    function tradeFromHook(address taker, bytes calldata takerData, uint256 payment)
+        external
+        returns (uint256 positionId)
+    {
+        if (msg.sender != uniswapHook || uniswapHook == address(0)) revert Unauthorized();
+        if (venueMode == 0) revert VenueDisabled();
+        positionId = positions.nextId();
+        _trade(taker, takerData, true, true, taker, payment);
+    }
+
+    /// @dev Shared core of both venues: parse taker args, check state, price, reserve and the
+    /// capacity voucher, then (when committing) consume the allowance and record the position.
+    /// `prepaid` means the payment is already in this engine's balance; `expectedPayment`, when
+    /// nonzero, must equal the fee-inclusive price exactly.
+    function _trade(
+        address taker,
+        bytes calldata takerData,
+        bool commit,
+        bool prepaid,
+        address recipient,
+        uint256 expectedPayment
+    ) private returns (uint256 consumed, uint256 payment) {
+        if (takerData.length < ORDER_ARGS_LENGTH + 2) {
+            revert InvalidOrderArgs();
+        }
         uint16 mask = uint16(bytes2(takerData[0:2]));
         uint8 side = uint8(takerData[2]);
         uint64 expected = uint64(bytes8(takerData[3:11]));
         uint256 requested = uint256(bytes32(takerData[11:43]));
-        uint256 consumed = ORDER_ARGS_LENGTH + 2 + uint16(bytes2(takerData[43:45]));
+        consumed = ORDER_ARGS_LENGTH + 2 + uint16(bytes2(takerData[43:45]));
         if (takerData.length < consumed) revert InvalidOrderArgs();
         if (expected != stateVersion) revert StaleState(expected, stateVersion);
-        uint256 positionId = positions.nextId();
-        if (swap.amountOut != positionId) revert WrongPositionId(positionId, swap.amountOut);
         _requireOpen(mask);
 
         Pricing.Preview memory p =
             Pricing.previewOrder(config(), mask, selectedBooks(mask), side, requested);
         if (p.status != Pricing.Status.Priced) revert NotPriced(p.status);
+        payment = p.totalPaymentUsdc;
+        if (expectedPayment != 0 && payment != expectedPayment) revert InvalidSwap();
         uint256 required = reservedUsdc + p.maximumPayoutUsdc;
-        uint256 available = collateral.balanceOf(address(this)) + p.totalPaymentUsdc;
+        uint256 available = collateral.balanceOf(address(this)) + (prepaid ? 0 : payment);
         if (available < required) revert InsufficientReserve(available, required);
 
         bytes calldata auth = takerData[ORDER_ARGS_LENGTH + 2:consumed];
-        updated = swap;
-        updated.amountIn = p.totalPaymentUsdc;
-        if (isStaticContext) {
-            gate.check(address(this), query.taker, p.totalPaymentUsdc, auth);
+        if (commit) {
+            gate.consume(taker, payment, auth);
+            _commit(taker, recipient, mask, side, requested, p, required);
         } else {
-            gate.consume(query.taker, p.totalPaymentUsdc, auth);
-            _commit(query.taker, mask, side, requested, p, required);
+            gate.check(address(this), taker, payment, auth);
         }
-        return (nextPC, consumed, updated);
     }
 
     function _commit(
         address taker,
+        address recipient,
         uint16 mask,
         uint8 side,
         uint256 requested,
@@ -330,7 +381,7 @@ contract LopmmEngine {
             emit BlockUpdated(p.subsets[k], nextVersion);
         }
         uint256 positionId = positions.mint(
-            address(this),
+            recipient,
             VertigoPositions.Position({
                 mask: mask,
                 side: side,

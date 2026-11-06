@@ -10,3 +10,6 @@
 [submodule "packages/contracts/lib/solidity-utils"]
 	path = packages/contracts/lib/solidity-utils
 	url = https://github.com/1inch/solidity-utils.git
+[submodule "packages/contracts/lib/v4-core"]
+	path = packages/contracts/lib/v4-core
+	url = https://github.com/Uniswap/v4-core.git
