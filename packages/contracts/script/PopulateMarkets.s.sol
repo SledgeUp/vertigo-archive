@@ -8,9 +8,7 @@ import {LopmmPricing as Pricing} from "../src/lopmm/LopmmPricing.sol";
 import {LopmmEngine} from "../src/engine/LopmmEngine.sol";
 import {VertigoFactory} from "../src/squads/VertigoFactory.sol";
 import {VertigoRegistry} from "../src/registry/VertigoRegistry.sol";
-import {
-    VertigoUniswapHook, IVertigoEngine
-} from "../src/adapters/uniswap/VertigoUniswapHook.sol";
+import {VertigoUniswapHook, IVertigoEngine} from "../src/adapters/uniswap/VertigoUniswapHook.sol";
 
 /// @notice Fills the live deployment with current markets (idempotent; reruns only add what is
 /// missing):
@@ -66,8 +64,9 @@ contract PopulateMarkets is Script {
                 p.funding = funding;
                 p.events = new LopmmEngine.EventSpec[](8);
                 for (uint8 i; i < 8; i++) {
-                    p.events[i] =
-                        LopmmEngine.EventSpec(i, keccak256(bytes(q[i])), MON_NOV_9_1200_UTC, operator);
+                    p.events[i] = LopmmEngine.EventSpec(
+                        i, keccak256(bytes(q[i])), MON_NOV_9_1200_UTC, operator
+                    );
                 }
                 (squads[c],) = factory.createSquad(p);
             }
@@ -149,14 +148,18 @@ contract PopulateMarkets is Script {
     /// 4-7 local squad milestones, so presets combine across groups.
     function cityQuestions(string memory city) internal pure returns (string[8] memory q) {
         q[0] = string.concat(
-            city, " squad: ETH/USD (Chainlink) is higher at 2026-11-09 12:00 UTC than at 2026-11-06 16:00 UTC"
+            city,
+            " squad: ETH/USD (Chainlink) is higher at 2026-11-09 12:00 UTC than at 2026-11-06 16:00 UTC"
         );
         q[1] = string.concat(
-            city, " squad: BTC/USD (Chainlink) is higher at 2026-11-09 12:00 UTC than at 2026-11-06 16:00 UTC"
+            city,
+            " squad: BTC/USD (Chainlink) is higher at 2026-11-09 12:00 UTC than at 2026-11-06 16:00 UTC"
         );
         q[2] = string.concat(city, " squad: the weekend builder meetup reaches its RSVP cap");
         q[3] = string.concat(city, " squad: a squad member ships a live mainnet demo this weekend");
-        q[4] = string.concat(city, " squad: the squad pool reaches 25 members before Monday 12:00 UTC");
+        q[4] = string.concat(
+            city, " squad: the squad pool reaches 25 members before Monday 12:00 UTC"
+        );
         q[5] = string.concat(city, " squad: more than 50 positions are opened in this pool");
         q[6] = string.concat(city, " squad: a member's parlay pays out over 5x");
         q[7] = string.concat(city, " squad: every event in this pool resolves without a Void");
