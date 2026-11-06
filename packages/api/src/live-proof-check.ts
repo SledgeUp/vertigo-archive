@@ -22,16 +22,18 @@ const world = new WorldService(store, {
 });
 const live = new LiveService(manifest, e.RPC_URL!, store, world);
 try {
-  const sessions = store
-    .list<Session>("session")
-    .filter(
-      (s) =>
-        s.expiresAt > Date.now() / 1000 &&
-        world.status(s).verified &&
-        (world.status(s).verifiedAt ?? 0) > Date.now() / 1000 - 3600 &&
-        world.status(s).environment === e.WORLD_EXPECTED_ENVIRONMENT,
+  const fresh: Session[] = [];
+  for (const s of await store.list<Session>("session")) {
+    const status = await world.status(s);
+    if (
+      s.expiresAt > Date.now() / 1000 &&
+      status.verified &&
+      (status.verifiedAt ?? 0) > Date.now() / 1000 - 3600 &&
+      status.environment === e.WORLD_EXPECTED_ENVIRONMENT
     )
-    .sort((a, b) => b.expiresAt - a.expiresAt);
+      fresh.push(s);
+  }
+  const sessions = fresh.sort((a, b) => b.expiresAt - a.expiresAt);
   const s = sessions[0];
   if (!s) throw new Error("No fresh verified active wallet session.");
   const market = await live.market("mumbai");

@@ -11,17 +11,17 @@ it("authenticates a real wallet signature and consumes the challenge once", asyn
   stores.push(store);
   const auth = new Auth(store, "http://127.0.0.1:3000"),
     account = privateKeyToAccount(key);
-  const c = auth.challenge(account.address),
+  const c = await auth.challenge(account.address),
     sig = await account.signMessage({ message: c.message });
   const result = await auth.verify(c.id, sig);
-  expect(auth.session(result.token).wallet).toBe(account.address);
+  expect((await auth.session(result.token)).wallet).toBe(account.address);
   await expect(auth.verify(c.id, sig)).rejects.toThrow(/already used/);
 });
 it("rejects a signature from another wallet", async () => {
   const store = new Store();
   stores.push(store);
   const auth = new Auth(store, "http://127.0.0.1:3000");
-  const c = auth.challenge("0x0000000000000000000000000000000000000001"),
+  const c = await auth.challenge("0x0000000000000000000000000000000000000001"),
     sig = await privateKeyToAccount(key).signMessage({ message: c.message });
   await expect(auth.verify(c.id, sig)).rejects.toThrow(/invalid/);
 });

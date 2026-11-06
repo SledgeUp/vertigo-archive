@@ -36,8 +36,8 @@ function session(
 ): Session {
   return { id, wallet, expiresAt: 9999999999 };
 }
-function proof(world: WorldService, s: Session) {
-  const r = world.request(s);
+async function proof(world: WorldService, s: Session) {
+  const r = await world.request(s);
   return {
     protocol_version: "4.0",
     environment: "staging",
@@ -56,7 +56,7 @@ function proof(world: WorldService, s: Session) {
 it("does not forward wrong environment, signal, or credential", async () => {
   const { world, fetcher } = setup(),
     s = session();
-  const p = proof(world, s);
+  const p = await proof(world, s);
   await expect(
     world.verify(s, { ...p, environment: "production" }),
   ).rejects.toThrow(/environment/);
@@ -67,7 +67,7 @@ it("does not forward wrong environment, signal, or credential", async () => {
 it("forwards the original payload, consumes the nonce and binds one wallet", async () => {
   const { world, fetcher } = setup(),
     s = session(),
-    p = proof(world, s);
+    p = await proof(world, s);
   const result = await world.verify(s, p);
   expect(result.verified).toBe(true);
   expect(result.voucher).toBeNull();
@@ -79,7 +79,7 @@ it("forwards the original payload, consumes the nonce and binds one wallet", asy
   ).toEqual(p);
   await expect(world.verify(s, p)).rejects.toThrow(/expired/);
   const second = session("two", "0x0000000000000000000000000000000000000002");
-  await expect(world.verify(second, proof(world, second))).rejects.toThrow(
+  await expect(world.verify(second, await proof(world, second))).rejects.toThrow(
     /another wallet/,
   );
 });
@@ -92,7 +92,7 @@ it("fails closed if upstream success has the wrong environment", async () => {
         JSON.stringify({ success: true, environment: "production" }),
       ),
   );
-  await expect(world.verify(s, proof(world, s))).rejects.toThrow(
+  await expect(world.verify(s, await proof(world, s))).rejects.toThrow(
     /expected environment/,
   );
 });
@@ -100,27 +100,27 @@ it("fails closed if upstream success has the wrong environment", async () => {
 it("reports only actual World bindings, not the sample demo identity", async () => {
   const { world, store } = setup();
   const s = session();
-  store.set("demo-identity", s.wallet, { verified: true });
-  expect(world.status(s).verified).toBe(false);
-  await world.verify(s, proof(world, s));
-  expect(world.status(s)).toMatchObject({
+  await store.set("demo-identity", s.wallet, { verified: true });
+  expect((await world.status(s)).verified).toBe(false);
+  await world.verify(s, await proof(world, s));
+  expect(await world.status(s)).toMatchObject({
     verified: true,
     environment: "staging",
   });
   expect(
-    world.status(session("other", "0x0000000000000000000000000000000000000002"))
+    (await world.status(session("other", "0x0000000000000000000000000000000000000002")))
       .verified,
   ).toBe(false);
   expect(
-    new WorldService(store, { ...config, action: "different-action" }).status(s)
+    (await new WorldService(store, { ...config, action: "different-action" }).status(s))
       .verified,
   ).toBe(false);
 });
-it("does not treat earlier environment-free bindings as current verification", () => {
+it("does not treat earlier environment-free bindings as current verification", async () => {
   const { world, store } = setup();
   const s = session();
-  store.set("wallet", s.wallet.toLowerCase(), { humanId: "legacy-binding" });
-  expect(world.status(s)).toEqual({
+  await store.set("wallet", s.wallet.toLowerCase(), { humanId: "legacy-binding" });
+  expect(await world.status(s)).toEqual({
     verified: false,
     environment: null,
     verifiedAt: null,
@@ -134,12 +134,12 @@ it("requires a fresh environment-bound World proof for capacity and binds each e
     capacityKey: key,
     gate: "0x0000000000000000000000000000000000000003",
   });
-  store.set("wallet", s.wallet, { humanId: "0x" + "01".repeat(32) });
+  await store.set("wallet", s.wallet, { humanId: "0x" + "01".repeat(32) });
   await expect(
     signed.issueCapacity(s, "0x0000000000000000000000000000000000000004"),
   ).rejects.toThrow(/World ID again/);
   store.delete("wallet", s.wallet.toLowerCase());
-  await world.verify(s, proof(world, s));
+  await world.verify(s, await proof(world, s));
   const first = await signed.issueCapacity(
     s,
     "0x0000000000000000000000000000000000000004",
@@ -170,9 +170,9 @@ it("verifies Sandbox proofs through the existing production verify endpoint", as
     fetcher as typeof fetch,
   );
   const s = session();
-  const request = world.request(s);
+  const request = await world.request(s);
   expect(request.environment).toBe("sandbox");
-  const p = { ...proof(world, s), environment: "sandbox" };
+  const p = { ...(await proof(world, s)), environment: "sandbox" };
   fetcher.mockImplementation(
     async () =>
       new Response(JSON.stringify({ success: true, environment: "sandbox" }), {
@@ -187,7 +187,7 @@ it("verifies Sandbox proofs through the existing production verify endpoint", as
     "https://developer.world.org/api/v4/verify/rp_unit_test",
     expect.objectContaining({ method: "POST" }),
   );
-  expect(world.status(s)).toMatchObject({
+  expect(await world.status(s)).toMatchObject({
     verified: true,
     environment: "sandbox",
   });
@@ -195,21 +195,21 @@ it("verifies Sandbox proofs through the existing production verify endpoint", as
 it("rejects staging proofs in Sandbox and keeps old bindings without granting capacity", async () => {
   const { world: staging, store, fetcher } = setup();
   const s = session();
-  await staging.verify(s, proof(staging, s));
+  await staging.verify(s, await proof(staging, s));
   const sandbox = new WorldService(
     store,
     { ...config, environment: "sandbox" },
     fetcher as typeof fetch,
   );
-  expect(sandbox.status(s).verified).toBe(false);
+  expect((await sandbox.status(s)).verified).toBe(false);
   await expect(
     sandbox.issueCapacity(s, "0x0000000000000000000000000000000000000004"),
   ).rejects.toMatchObject({ code: "FRESH_WORLD_PROOF_REQUIRED" });
-  expect(store.get<any>("wallet", s.wallet.toLowerCase())?.environment).toBe(
+  expect((await store.get<any>("wallet", s.wallet.toLowerCase()))?.environment).toBe(
     "staging",
   );
   const calls = fetcher.mock.calls.length;
-  await expect(sandbox.verify(s, proof(sandbox, s))).rejects.toMatchObject({
+  await expect(sandbox.verify(s, await proof(sandbox, s))).rejects.toMatchObject({
     code: "INVALID_PROOF",
   });
   expect(fetcher.mock.calls.length).toBe(calls);
@@ -223,7 +223,7 @@ it("fails closed when World returns staging for a Sandbox proof", async () => {
   );
   const s = session();
   await expect(
-    sandbox.verify(s, { ...proof(sandbox, s), environment: "sandbox" }),
+    sandbox.verify(s, { ...(await proof(sandbox, s)), environment: "sandbox" }),
   ).rejects.toThrow(/expected environment/);
-  expect(sandbox.status(s).verified).toBe(false);
+  expect((await sandbox.status(s)).verified).toBe(false);
 });

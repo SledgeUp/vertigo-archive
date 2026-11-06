@@ -96,5 +96,5 @@ it("stores no evidence when a submitted receipt fails validation", async () => {
       })
     ).status,
   ).toBe(500);
-  expect(store.list("ens-permission-evidence")).toEqual([]);
+  expect(await store.list("ens-permission-evidence")).toEqual([]);
 });

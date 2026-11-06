@@ -14,7 +14,7 @@ import {
   VertigoError,
 } from "@vertigo/interfaces";
 import fixtureData from "../../protocol-client/src/fresh-book-fixtures.json";
-import { Store } from "./store";
+import type { DocumentStore } from "./store";
 const fixtures = fixtureData as Record<
   string,
   { target: string; premiumRaw: string; payoutsRaw: string[] }
@@ -42,14 +42,10 @@ const questions = [
 export class FixtureProvider implements ProtocolProvider {
   readonly mode = "fixture" as const;
   constructor(
-    readonly store: Store,
+    readonly store: DocumentStore,
     readonly now = () => Math.floor(Date.now() / 1000),
-  ) {
-    for (const e of this.engines())
-      if (!store.get("engine", e.id))
-        store.set("engine", e.id, { version: 0, closesAt: now() + 86400 });
-  }
-  engines(): Engine[] {
+  ) {}
+  async engines(): Promise<Engine[]> {
     return [
       {
         id: "mumbai",
@@ -65,50 +61,55 @@ export class FixtureProvider implements ProtocolProvider {
         ensName: null,
         chainId: 31337,
       },
-      ...this.store.list<Engine>("engine-definition"),
+      ...(await this.store.list<Engine>("engine-definition")),
     ];
   }
-  activeEngineId() {
-    return this.store.get<string>("settings", "active-engine") ?? "mumbai";
+  async activeEngineId() {
+    return (await this.store.get<string>("settings", "active-engine")) ?? "mumbai";
   }
   newRound() {
-    return this.store.transaction(() => {
-      if (this.markets(this.activeEngineId()).some((m) => m.state !== 2))
+    return this.store.transaction(async () => {
+      if ((await this.markets(await this.activeEngineId())).some((m) => m.state !== 2))
         throw new VertigoError(
           "ROUND_OPEN",
           "Resolve the current demo round first.",
         );
       const id = "mumbai-" + randomUUID();
-      this.store.set("engine-definition", id, {
+      await this.store.set("engine-definition", id, {
         id,
         address: null,
         name: "Mumbai builders",
         ensName: null,
         chainId: 31337,
       });
-      this.store.set("engine", id, {
+      await this.store.set("engine", id, {
         version: 0,
         closesAt: this.now() + 86400,
       });
-      this.store.set("settings", "active-engine", id);
+      await this.store.set("settings", "active-engine", id);
       return { engineId: id, mode: "fixture" };
     });
   }
-  private engine(id: string) {
-    const x = this.store.get<{ version: number; closesAt: number }>(
+  private async engine(id: string) {
+    let x = await this.store.get<{ version: number; closesAt: number }>(
       "engine",
       id,
     );
+    // The two named pools exist from the first request; later rounds are created by newRound.
+    if (!x && (id === "mumbai" || id === "public")) {
+      await this.store.setIfAbsent("engine", id, { version: 0, closesAt: this.now() + 86400 });
+      x = await this.store.get<{ version: number; closesAt: number }>("engine", id);
+    }
     if (!x) throw new VertigoError("UNKNOWN_ENGINE", "Unknown pool.", 404);
     return x;
   }
-  markets(id: string): MarketEvent[] {
-    const e = this.engine(id);
+  async markets(id: string): Promise<MarketEvent[]> {
+    const e = await this.engine(id);
+    const outcomes = await Promise.all(
+      questions.map((_, i) => this.store.get<{ value: 0 | 1 | 2 }>("outcome", id + ":" + i)),
+    );
     return questions.map(([question, cluster, source], i) => {
-      const outcome = this.store.get<{ value: 0 | 1 | 2 }>(
-        "outcome",
-        id + ":" + i,
-      );
+      const outcome = outcomes[i];
       return {
         id: i,
         engineId: id,
@@ -128,16 +129,17 @@ export class FixtureProvider implements ProtocolProvider {
       };
     });
   }
-  quote(engineId: string, input: Leg[], budget: string): Quote {
+  async quote(engineId: string, input: Leg[], budget: string): Promise<Quote> {
     const legs = validateLegs(input),
-      e = this.engine(engineId),
+      e = await this.engine(engineId),
       amount = parseUnits(budget);
     if (amount <= 0n || amount > 20_000_000n)
       throw new VertigoError(
         "CAP_EXCEEDED",
         "Demo budget must be between 0 and 20 test tokens.",
       );
-    if (legs.some((l) => this.markets(engineId)[l.eventId]?.state !== 0))
+    const markets = await this.markets(engineId);
+    if (legs.some((l) => markets[l.eventId]?.state !== 0))
       throw new VertigoError("EVENT_CLOSED", "An event is not open.");
     const f = fixtures[String(legs.length)]!,
       premium = BigInt(f.premiumRaw),
@@ -188,12 +190,12 @@ export class FixtureProvider implements ProtocolProvider {
         "Fixture markets reset to reference pricing; this is not a persistent LOPMM simulation.",
       ],
     };
-    this.store.set("quote", q.id, q);
+    await this.store.set("quote", q.id, q);
     return q;
   }
-  trade(owner: Address, id: string): Position {
-    return this.store.transaction(() => {
-      const q = this.store.get<Quote>("quote", id);
+  trade(owner: Address, id: string): Promise<Position> {
+    return this.store.transaction(async () => {
+      const q = await this.store.get<Quote>("quote", id);
       if (!q)
         throw new VertigoError(
           "QUOTE_NOT_FOUND",
@@ -205,22 +207,23 @@ export class FixtureProvider implements ProtocolProvider {
           "QUOTE_EXPIRED",
           "Quote expired; request another.",
         );
-      const e = this.engine(q.engineId);
+      const e = await this.engine(q.engineId);
       if (String(e.version) !== q.stateVersion)
         throw new VertigoError(
           "STALE_QUOTE",
           "The pool changed; review a fresh quote.",
         );
-      if (q.legs.some((l) => this.markets(q.engineId)[l.eventId]?.state !== 0))
+      const markets = await this.markets(q.engineId);
+      if (q.legs.some((l) => markets[l.eventId]?.state !== 0))
         throw new VertigoError("EVENT_CLOSED", "An event is closed.");
       const key = q.engineId + ":" + owner.toLowerCase(),
-        spent = BigInt(this.store.get<string>("spent", key) ?? "0"),
+        spent = BigInt((await this.store.get<string>("spent", key)) ?? "0"),
         cost = parseUnits(q.total);
       if (spent + cost > 20_000_000n)
         throw new VertigoError("CAP_EXCEEDED", "Demo capacity exhausted.");
-      this.store.set("spent", key, String(spent + cost));
+      await this.store.set("spent", key, String(spent + cost));
       e.version++;
-      this.store.set("engine", q.engineId, e);
+      await this.store.set("engine", q.engineId, e);
       const p: Position = {
         id: randomUUID(),
         mode: "fixture",
@@ -232,18 +235,18 @@ export class FixtureProvider implements ProtocolProvider {
         payout: null,
         transactionHash: null,
       };
-      this.store.set("position", p.id, p);
+      await this.store.set("position", p.id, p);
       return p;
     });
   }
-  positions(owner: Address) {
-    return this.store
-      .list<Position>("position")
-      .filter((p) => p.owner.toLowerCase() === owner.toLowerCase());
+  async positions(owner: Address) {
+    return (await this.store.list<Position>("position")).filter(
+      (p) => p.owner.toLowerCase() === owner.toLowerCase(),
+    );
   }
   resolve(engineId: string, outcomes: Record<number, 0 | 1 | 2>) {
-    this.store.transaction(() => {
-      const e = this.engine(engineId);
+    return this.store.transaction(async () => {
+      const e = await this.engine(engineId);
       for (const [id, value] of Object.entries(outcomes)) {
         if (
           !Number.isInteger(+id) ||
@@ -252,20 +255,20 @@ export class FixtureProvider implements ProtocolProvider {
           ![0, 1, 2].includes(value)
         )
           throw new VertigoError("INVALID_OUTCOME", "Invalid demo outcome.");
-        if (this.store.get("outcome", engineId + ":" + id))
+        if (await this.store.get("outcome", engineId + ":" + id))
           throw new VertigoError(
             "ALREADY_RESOLVED",
             "Final outcomes cannot change.",
           );
-        this.store.set("outcome", engineId + ":" + id, { value });
+        await this.store.set("outcome", engineId + ":" + id, { value });
       }
       e.version++;
-      this.store.set("engine", engineId, e);
+      await this.store.set("engine", engineId, e);
     });
   }
-  claim(owner: Address, id: string): Position {
-    return this.store.transaction(() => {
-      const p = this.store.get<Position>("position", id);
+  claim(owner: Address, id: string): Promise<Position> {
+    return this.store.transaction(async () => {
+      const p = await this.store.get<Position>("position", id);
       if (!p)
         throw new VertigoError(
           "POSITION_NOT_FOUND",
@@ -276,12 +279,16 @@ export class FixtureProvider implements ProtocolProvider {
         throw new VertigoError("NOT_OWNER", "This is not your position.", 403);
       if (p.claimed)
         throw new VertigoError("ALREADY_CLAIMED", "Position already claimed.");
-      const results = p.quote.legs.map(
-        (l) =>
-          this.store.get<{ value: 0 | 1 | 2 }>(
-            "outcome",
-            p.engineId + ":" + l.eventId,
-          )?.value,
+      const results = await Promise.all(
+        p.quote.legs.map(
+          async (l) =>
+            (
+              await this.store.get<{ value: 0 | 1 | 2 }>(
+                "outcome",
+                p.engineId + ":" + l.eventId,
+              )
+            )?.value,
+        ),
       );
       if (results.some((x) => x === undefined))
         throw new VertigoError(
@@ -299,7 +306,7 @@ export class FixtureProvider implements ProtocolProvider {
         BigInt(compatible.length);
       p.claimed = true;
       p.payout = formatUnits(payout);
-      this.store.set("position", id, p);
+      await this.store.set("position", id, p);
       return p;
     });
   }

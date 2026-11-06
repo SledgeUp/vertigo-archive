@@ -270,13 +270,13 @@ export class VotingService {
       transaction,
       expiresAt: Math.floor(Date.now() / 1000) + 180,
     });
-    this.live.store.set("vote-action", prepared.id, prepared);
+    await this.live.store.set("vote-action", prepared.id, prepared);
     return prepared;
   }
   async confirm(s: Session, id: string, hash: Hex) {
     if (typeof hash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(hash))
       throw new VertigoError("INVALID_HASH", "Enter a transaction hash.");
-    const saved = this.live.store.get<any>("vote-action", id);
+    const saved = await this.live.store.get<any>("vote-action", id);
     if (!saved || saved.owner.toLowerCase() !== s.wallet.toLowerCase())
       throw new VertigoError(
         "ACTION_NOT_FOUND",
@@ -301,7 +301,7 @@ export class VotingService {
         "VOTE_TRANSACTION_REVERTED",
         "The voting transaction reverted. Refresh the vote before trying again.",
       );
-    this.live.store.set("vote-receipt", hash, {
+    await this.live.store.set("vote-receipt", hash, {
       hash,
       action: saved.action,
       engineId: saved.engineId,

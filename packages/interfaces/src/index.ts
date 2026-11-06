@@ -112,12 +112,12 @@ export const capacityTypes = {
 } as const;
 export interface ProtocolProvider {
   readonly mode: Mode;
-  engines(): Engine[];
-  markets(engineId: string): MarketEvent[];
-  quote(engineId: string, legs: Leg[], budget: string): Quote;
-  trade(owner: Address, quoteId: string): Position;
-  positions(owner: Address): Position[];
-  claim(owner: Address, id: string): Position;
+  engines(): Promise<Engine[]>;
+  markets(engineId: string): Promise<MarketEvent[]>;
+  quote(engineId: string, legs: Leg[], budget: string): Promise<Quote>;
+  trade(owner: Address, quoteId: string): Promise<Position>;
+  positions(owner: Address): Promise<Position[]>;
+  claim(owner: Address, id: string): Promise<Position>;
 }
 export class VertigoError extends Error {
   constructor(
