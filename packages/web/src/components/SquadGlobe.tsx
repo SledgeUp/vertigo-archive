@@ -6,9 +6,10 @@ import type { Address } from "viem";
 import { formatCoord, orbit, placeFor, type GeoPoint, type GlobeMarker } from "@vertigo/design";
 import manifest from "../../../../deployments/11155111.json";
 import { readSquadEvents, type SquadEvent } from "../lib/squad-events";
-import { loadEventHistory } from "../lib/event-history";
+import { loadEventHistory, type EventHistory } from "../lib/event-history";
 import { EventSheet, type SheetTarget } from "./EventSheet";
 import { Sparkline } from "./Sparkline";
+import { SquadActivity } from "./SquadActivity";
 
 const Globe = dynamic(() => import("@vertigo/design/globe"), {
   ssr: false,
@@ -64,7 +65,7 @@ export function SquadGlobe({
   const [events, setEvents] = useState<SquadEvent[] | null>(null);
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
-  const [trends, setTrends] = useState<Record<number, number[]>>({});
+  const [histories, setHistories] = useState<Record<number, EventHistory>>({});
 
   const squad = DEPLOYED.find((s) => s.id === selected) ?? null;
 
@@ -82,15 +83,14 @@ export function SquadGlobe({
   }, [squad]);
 
   useEffect(() => {
-    setTrends({});
+    setHistories({});
     if (!squad || !events?.length) return;
     let live = true;
     for (const e of events) {
       loadEventHistory(squad.engine, e.id)
         .then((h) => {
           if (!live) return;
-          const values = h.points.map((p) => Number(p.yesWad) / 1e18);
-          setTrends((t) => ({ ...t, [e.id]: values.length ? values : [Number(h.currentYesWad) / 1e18] }));
+          setHistories((t) => ({ ...t, [e.id]: h }));
         })
         .catch(() => undefined);
     }
@@ -201,6 +201,13 @@ export function SquadGlobe({
                   </div>
                 )}
                 {events && events.length === 0 && <p className="fine">No events defined yet.</p>}
+                {events && events.length > 0 && (
+                  <SquadActivity
+                    events={events}
+                    histories={histories}
+                    onOpen={(id) => setSheet({ kind: "live", engine: squad.engine, eventId: id, squad: squad.name })}
+                  />
+                )}
                 {events && (
                   <ol className="squad-events">
                     {events.map((e) => (
@@ -222,7 +229,15 @@ export function SquadGlobe({
                           </div>
                           <span className="squad-yes-col">
                             <span className="num squad-yes">{e.yes === null ? "—" : `${(e.yes * 100).toFixed(1)}%`}</span>
-                            {trends[e.id] && <Sparkline values={trends[e.id]!} />}
+                            {histories[e.id] && (
+                              <Sparkline
+                                values={
+                                  histories[e.id]!.points.length
+                                    ? histories[e.id]!.points.map((p) => Number(p.yesWad) / 1e18)
+                                    : [Number(histories[e.id]!.currentYesWad) / 1e18]
+                                }
+                              />
+                            )}
                           </span>
                         </button>
                       </li>
