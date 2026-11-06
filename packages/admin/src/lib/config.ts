@@ -23,7 +23,12 @@ export const rpcUrl =
 export const walletConnectProjectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "";
 export const explorer = "https://sepolia.etherscan.io";
 
-export const publicClient = createPublicClient({ chain, transport: http(rpcUrl) });
+/** Reads are batched into multicalls so the dashboard stays under public RPC rate limits. */
+export const publicClient = createPublicClient({
+  chain,
+  transport: http(rpcUrl, { batch: { wait: 16 }, retryCount: 4 }),
+  batch: { multicall: { wait: 16 } },
+});
 
 export const COLLATERAL_DECIMALS = 6;
 export const MAX_EVENTS = 8;

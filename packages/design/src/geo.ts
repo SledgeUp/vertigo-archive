@@ -75,3 +75,11 @@ const dms = (value: number, positive: string, negative: string) => {
 export function formatCoord(point: Pick<GeoPoint, "lat" | "lng">) {
   return `${dms(point.lat, "N", "S")}  ${dms(point.lng, "E", "W")}`;
 }
+
+/** Human name for an engine: an ENS name like mumbai.vertigo-mumbai-2026.eth becomes "Mumbai". */
+export function displayName(name: string) {
+  const trimmed = name.trim();
+  if (!/\.eth$/i.test(trimmed)) return trimmed;
+  const label = trimmed.split(".")[0] ?? trimmed;
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}

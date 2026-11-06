@@ -67,7 +67,9 @@ export function ConnectBar() {
   if (account) {
     return (
       <div className="row" style={{ alignItems: "center" }}>
-        <span className="badge">{chainId === 11155111 ? "Sepolia" : `chain ${chainId}`}</span>
+        <span className={`badge ${chainId === 11155111 ? "" : "no"}`}>
+          {chainId === 11155111 ? "Sepolia" : `Wrong chain ${chainId}`}
+        </span>
         <AddressLink address={account} />
         <button className="btn secondary" onClick={() => void disconnect()}>
           Disconnect
@@ -109,18 +111,23 @@ export function ActivityFeed() {
   const { activity } = useWallet();
   if (!activity.length) return null;
   return (
-    <div className="activity">
+    <div className="activity" role="log" aria-label="Transactions">
+      <div className="activity-head">
+        <span>Transactions</span>
+        <span className="mono">{activity.length}</span>
+      </div>
       {activity.slice(0, 6).map((item) => (
         <div key={item.id} className={`toast ${item.status}`}>
-          <b>{item.label}</b> — {item.status}
-          {item.hash && (
-            <>
-              {" "}
+          <span>{item.label}</span>
+          <span className="state">
+            {item.hash ? (
               <a href={`${explorer}/tx/${item.hash}`} target="_blank" rel="noreferrer">
-                tx
+                {item.status}
               </a>
-            </>
-          )}
+            ) : (
+              item.status
+            )}
+          </span>
           {item.error && <div className="error">{item.error}</div>}
         </div>
       ))}

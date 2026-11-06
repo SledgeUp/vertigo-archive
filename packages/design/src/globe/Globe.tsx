@@ -17,6 +17,7 @@ import {
   Points,
   QuadraticBezierCurve3,
   Raycaster,
+  RingGeometry,
   Scene,
   ShaderMaterial,
   SphereGeometry,
@@ -40,6 +41,8 @@ export interface GlobeMarker {
   /** 0..1, sets the pin height. */
   weight?: number;
   tone?: GlobeTone;
+  /** Keep this marker's label visible even when labels="focus". */
+  pinned?: boolean;
 }
 
 export interface GlobeArc {
@@ -231,7 +234,7 @@ export function Globe({
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Stage | null>(null);
   const labelRefs = useRef(new Map<string, HTMLDivElement>());
-  const view = useRef({ yaw: -1.2, pitch: 0.35, targetYaw: null as number | null, targetPitch: 0.35, distance: 3.1 });
+  const view = useRef({ yaw: -1.2, pitch: 0.35, targetYaw: null as number | null, targetPitch: 0.35, distance: 4.3 });
   const selectRef = useRef(onSelect);
   const selectedRef = useRef(selectedId);
   const zoomRef = useRef(zoom);
@@ -260,6 +263,7 @@ export function Globe({
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(32, 1, 0.1, 100);
+    camera.position.set(0, 0, view.current.distance);
     const globe = new Group();
     scene.add(globe);
 
@@ -371,7 +375,7 @@ export function Globe({
     const onWheel = (e: WheelEvent) => {
       if (!zoomRef.current) return;
       e.preventDefault();
-      view.current.distance = Math.max(2.15, Math.min(4.4, view.current.distance + e.deltaY * 0.0016));
+      view.current.distance = Math.max(2.4, Math.min(6, view.current.distance + e.deltaY * 0.0016));
     };
     const canvas = renderer.domElement;
     canvas.style.cursor = "grab";
@@ -407,7 +411,8 @@ export function Globe({
         if (!reduced && !selectedRef.current && now - idleSince > 3500) v.yaw += 0.0007;
       }
       globe.rotation.set(v.pitch, v.yaw, 0, "XYZ");
-      camera.position.set(0, 0, camera.position.z + (v.distance - camera.position.z) * 0.12);
+      const fit = camera.aspect < 1 ? Math.pow(1 / camera.aspect, 0.85) : 1;
+      camera.position.set(0, 0, camera.position.z + (v.distance * fit - camera.position.z) * 0.12);
       camera.lookAt(0, 0, 0);
       globe.updateMatrixWorld();
       camDir.copy(camera.position).normalize();
@@ -493,8 +498,8 @@ export function Globe({
       group.add(head);
       // Footprint ring on the surface.
       const ring = new Mesh(
-        new PlaneGeometry(size * 2.4, size * 2.4),
-        new MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false, blending: AdditiveBlending }),
+        new RingGeometry(size * 0.9, size * 1.05, 32),
+        new MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthWrite: false, blending: AdditiveBlending }),
       );
       ring.position.copy(toVector(marker.lat, marker.lng, RADIUS * 1.002));
       ring.lookAt(ring.position.clone().multiplyScalar(2));
@@ -560,7 +565,7 @@ export function Globe({
       <div className="v-globe__labels">
         {markers.map((marker) => {
           const focus = marker.id === selectedId || marker.id === hoverId;
-          const show = labels === "all" || focus;
+          const show = labels === "all" || marker.pinned || focus;
           return (
             <div
               key={marker.id}
