@@ -1,5 +1,8 @@
 # Shared application contract version 0.1.0
 
+> Historical design reference. Some future-tense architecture and fixture descriptions below belong to the initial implementation stage. Use [How Vertigo works](HOW_VERTIGO_WORKS.md) for the current deployed design; source types and ABIs define the actual interfaces.
+
+
 Status: implemented application-side proposal for Engineer A's review, not a frozen deployed ABI.
 
 Source: packages/interfaces/src/index.ts. Every amount on the HTTP boundary is an exact decimal string in whole 6-decimal test-token units. Probability is a decimal string. WAD/raw contract fields are explicitly named. Never use JS Number for transaction amounts.

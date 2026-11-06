@@ -1,8 +1,6 @@
 # LOPMM pricing implementation and target policy
 
-Implemented in packages/lopmm-core on branch codex/engine-a-lopmm-pricing.
-This is an adapter-independent in-memory pricing model, not a deployed engine or
-an authorization/collateral system. Shared production ABI remains draft.
+The TypeScript reference and Solidity implementation are integrated into deployed engines. This document specifies the arithmetic policy; the plain-language explanation is [How Vertigo works](../HOW_VERTIGO_WORKS.md).
 
 ## State, amounts and ordering
 
@@ -89,8 +87,7 @@ replace the search with bisection without a new, validated execution policy.
 ## Cost, fees and final settlement
 
 Premium = ceil(internal cost / 10^12). Fee = ceil(premiumRaw*feeBps/10000).
-Total payment includes both. This explicit fee rounding policy will need the same
-implementation in Solidity; it is not an instruction to double-charge a SwapVM fee.
+Total payment includes both. This fee rounding policy is shared with Solidity; it is not an instruction to double-charge a SwapVM fee.
 Each scenario payout sums purchased subset shares, then rounds down once to the
 six-decimal unit. Net = payout - total payment. Reserve view rounds the maximum
 scenario's WAD payout up as a conservative bound.
@@ -116,6 +113,4 @@ from log(target/current-quote) ratios, rather than repeating TS own-block subtra
 in quotes/cost/shares, with identical rounded premiums, fees and scenario payouts.
 This validates TS against a reference. The subsequent Solidity port passes 10,000
 exact comparisons; see [Solidity pricing](SOLIDITY_PRICING.md).
-No historical dataset replay, solvency theorem, strategic-trader safety, onchain
-engine or complete M2 milestone is claimed. Independent-book bots/comparison and
-actual contract integration are subsequent work.
+Numerical parity does not establish a general solvency theorem or strategic-trader safety. Current integration and public execution evidence are documented in [the main guide](../HOW_VERTIGO_WORKS.md).

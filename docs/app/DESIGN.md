@@ -1,5 +1,8 @@
 # Application design
 
+> Historical design reference. Some future-tense architecture and fixture descriptions below belong to the initial implementation stage. Use [How Vertigo works](../HOW_VERTIGO_WORKS.md) for the current deployed design; source types and ABIs define the actual interfaces.
+
+
 A small Next.js client talks to a Hono Node service through same-origin /api rewrites. All interaction state stays on the client; signing keys and durable identity/session state stay in the service. No browser localStorage is used for secrets.
 
 The current UI has Explore, Positions and Squad tabs. Selection allows one to three unique legs. An explicit preview shows every scenario payout and fee-inclusive net. A fixed reference fixture is not a live price and does not spend the entire budget. Sample identity and every demo mutation are clearly distinguished from World/onchain actions.

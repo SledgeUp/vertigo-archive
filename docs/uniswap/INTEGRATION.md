@@ -113,7 +113,7 @@ enforces it: `extruction` reverts `VenueDisabled` in mode 1, and `tradeFromHook`
 | VertigoUniswapHook (flags `0x2888`, sell-capable since 2026-11-07) | [`0xDeC8924f6668e00bFa6114823F13f9B9F42AE888`](https://sepolia.etherscan.io/address/0xDeC8924f6668e00bFa6114823F13f9B9F42AE888#code) (previous: `0x00470d…E888`) |
 | Uniswap v4 PoolManager (official) | [`0xE03A1074c86CFeDd5C142C4F04F1a1536e203543`](https://sepolia.etherscan.io/address/0xE03A1074c86CFeDd5C142C4F04F1a1536e203543) |
 | Universal Router (official) | [`0x3A9D48AB9751398BbFa63ad67599Bb04e4BdF98b`](https://sepolia.etherscan.io/address/0x3A9D48AB9751398BbFa63ad67599Bb04e4BdF98b) |
-| Venue-aware engine implementation | [`0xA5154AB269c2F32243Ab87A31c09D92E96788d84`](https://sepolia.etherscan.io/address/0xA5154AB269c2F32243Ab87A31c09D92E96788d84#code) |
+| Initial venue-aware implementation (current sell-capable implementation in manifest) | [`0xA5154AB269c2F32243Ab87A31c09D92E96788d84`](https://sepolia.etherscan.io/address/0xA5154AB269c2F32243Ab87A31c09D92E96788d84#code) |
 | Engine beacon upgrade | [`0x40f8…462b`](https://sepolia.etherscan.io/tx/0x40f8133643fc48fb099e64ac4b76717360b4edc312be1f3f14a9e13a9724462b) |
 | Hook deployment (CREATE2, mined address) | [`0xf49a…9f4b`](https://sepolia.etherscan.io/tx/0xf49ab33d963a07273256f3900d966074f2793b7e284d6f1a8702fbae33309f4b) |
 | Mumbai pool registered | see `uniswap.transactions` in [`deployments/11155111.json`](../../deployments/11155111.json) |

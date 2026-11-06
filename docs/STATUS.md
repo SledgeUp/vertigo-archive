@@ -1,5 +1,17 @@
 # Vertigo implementation status
 
+## Consolidated technical guide and documentation cleanup — 7 November 2026
+
+Added HOW_VERTIGO_WORKS.md as the plain-language guide to the mechanism,
+platform lifecycle, pricing maths, 1inch Aqua/SwapVM, Uniswap custom-accounting
+hooks, identity, ENS, reserves and settlement. The two-event example was rerun
+against the pricing implementation and matched its displayed cost/fee/payouts.
+Removed ten superseded planning, handoff, blocker and duplicate explainer files;
+retained original product plans, receipts, source indexes, attribution and exact
+signature schemas. Rewrote README, repository map and release navigation around
+the implemented app and added docs/README.md. Local links and workspace structure
+checks pass. This documentation update makes no new deployment or trade claim.
+
 ## App-wide audit and deployment reconciliation — 7 November 2026
 
 Pulled PR #27 and installed its locked dependencies, preserving async storage,
@@ -536,7 +548,7 @@ Position #1 was rechecked against Sepolia: frozen event-0 criteria hash matches 
 
 ## ENS outcome proposal validation — 6 November 2026
 
-Engineer A's proposed per-event permission assumption is false for the deployed shared ENSv2 resolver. A current-block (12074825) Sepolia fork test proves an outcome-key grant on event1 permits event2 writes; all three fork tests pass. Direct text(node,key) reverts; ENSIP-10 resolve(DNS name, encoded text profile) succeeds, returning the existing Mumbai engine record and an empty event2 outcome. Live calldata and fork evidence are in docs/ens/outcome-read-validation-sepolia.json and docs/ens/outcome-delegation-fork-validation.json. Added tested DNS-name binding, ENSIP-10 read/decoding and strict outcome payload helpers; 14 ENS unit tests and ENS/API/web types pass. Full proposal import and UI are not claimed implemented: the current proxy lacks the method, and accepting unsigned shared-resolver records would let one delegated proposer forge another event's outcome. Corrected six-point handoff and a suggested proposer-signature schema are in docs/ENS_OUTCOME_HANDOFF.md. No public records, permissions or proxy implementations were changed.
+Engineer A's proposed per-event permission assumption is false for the deployed shared ENSv2 resolver. A current-block (12074825) Sepolia fork test proves an outcome-key grant on event1 permits event2 writes; all three fork tests pass. Direct text(node,key) reverts; ENSIP-10 resolve(DNS name, encoded text profile) succeeds, returning the existing Mumbai engine record and an empty event2 outcome. Live calldata and fork evidence are in docs/ens/outcome-read-validation-sepolia.json and docs/ens/outcome-delegation-fork-validation.json. Added tested DNS-name binding, ENSIP-10 read/decoding and strict outcome payload helpers; 14 ENS unit tests and ENS/API/web types pass. Full proposal import and UI are not claimed implemented: the current proxy lacks the method, and accepting unsigned shared-resolver records would let one delegated proposer forge another event's outcome. Corrected six-point handoff and a suggested proposer-signature schema are in docs/HOW_VERTIGO_WORKS.md. No public records, permissions or proxy implementations were changed.
 
 
 ## Main reconciliation validation — squads and ENS outcome boundaries
@@ -555,7 +567,7 @@ Public test dependency: the gate currently contains distinct staging-backed bind
 
 ## World simulator third-member diagnosis — 6 November 2026
 
-The user confirmed IDENTITY_ALREADY_BOUND once the app exposed its safe backend error. IDKit's generic host-verification modal had hidden that reason. Added error-preservation tests and a staging-only fix for its simulator link being hidden at narrow widths; fresh requests remount by nonce. Nine targeted tests and the production web build pass. Investigation of the hosted World simulator and official source found v4 prover identity_index derived with decimal parseInt from the hex identity id, which produces zero; the selected numeric test profile is meta.idNumber. An upstream patch and exact source/bundle references are prepared in docs/world/WORLD_SIMULATOR_BLOCKER.md. This does not change the hosted simulator. The third staging identity and public ENS test remain blocked on obtaining a genuinely distinct staging proof; no identity binding or security check was bypassed, no upstream message was sent, and no public transaction was broadcast.
+The user confirmed IDENTITY_ALREADY_BOUND once the app exposed its safe backend error. IDKit's generic host-verification modal had hidden that reason. Added error-preservation tests and a staging-only fix for its simulator link being hidden at narrow widths; fresh requests remount by nonce. Nine targeted tests and the production web build pass. Investigation of the hosted World simulator and official source found v4 prover identity_index derived with decimal parseInt from the hex identity id, which produces zero; the selected numeric test profile is meta.idNumber. An upstream patch and exact source/bundle references are prepared in docs/HOW_VERTIGO_WORKS.md. This does not change the hosted simulator. The third staging identity and public ENS test remain blocked on obtaining a genuinely distinct staging proof; no identity binding or security check was bypassed, no upstream message was sent, and no public transaction was broadcast.
 
 
 ## World ID iOS Sandbox configuration — 6 November 2026
@@ -587,7 +599,7 @@ Reconciled the signed ENS publication/import UI, iOS Sandbox support, World erro
 
 ## Event 3 criteria correction — 6 November 2026
 
-Verified all four supplied event-3 setup receipts succeeded, criteria hash matches the exact question, vote is Open with the expected proposer and three electors, and the main-app ENS context works. Before close, preview returns OutsideWindow as intended. Found a logical conflict: the frozen criterion requires import before close, while _checkWindow forbids it. The user explicitly selected creating a new event with a publication-before-close criterion, rather than demonstrating a truthful No on event 3. A corrected event-4 request is in docs/HANDOFF_A.md. No outcome was signed, no records were published and no event was changed by the agent. Setup evidence: docs/ens/mumbai-event3-setup-validation.json.
+Verified all four supplied event-3 setup receipts succeeded, criteria hash matches the exact question, vote is Open with the expected proposer and three electors, and the main-app ENS context works. Before close, preview returns OutsideWindow as intended. Found a logical conflict: the frozen criterion requires import before close, while _checkWindow forbids it. The user explicitly selected creating a new event with a publication-before-close criterion, rather than demonstrating a truthful No on event 3. A corrected event-4 request is in docs/HOW_VERTIGO_WORKS.md. No outcome was signed, no records were published and no event was changed by the agent. Setup evidence: docs/ens/mumbai-event3-setup-validation.json.
 
 
 ## ENS booth evidence refresh — 6 November 2026, 17:34 IST

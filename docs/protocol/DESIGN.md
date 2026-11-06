@@ -1,5 +1,8 @@
 # Protocol design boundary
 
+> Historical design reference. Some future-tense architecture and fixture descriptions below belong to the initial implementation stage. Use [How Vertigo works](../HOW_VERTIGO_WORKS.md) for the current deployed design; source types and ABIs define the actual interfaces.
+
+
 Draft; implement and measure before treating this as a finalized ABI.
 
 Each public/squad engine owns separate pricing and protected funds. Event identity

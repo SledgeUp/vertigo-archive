@@ -7,7 +7,7 @@ Implemented in `packages/contracts/src/lopmm`, on
 `EventMasks` defines subset ordering and marginal projection; `LopmmPricing`
 implements quotes, feasible targets, paid deltas, costs, canonical next books,
 scenario payouts and No/Yes/Void settlement. `LopmmQuoter` exposes pure calls for
-integration and testing. No contract has been publicly deployed.
+integration and testing. The deployed engine uses this arithmetic through LopmmEngineLens.
 
 ## Inputs and arithmetic
 
@@ -16,7 +16,7 @@ or three legs. Order subsets by cardinality, then numeric mask. Each book has
 2^popcount(mask) uint128 entries and must contain a zero canonical baseline.
 The lowest event ID is the most significant outcome bit. Event count is 1–8.
 Caller-supplied books are untrusted calculation inputs, not authoritative state.
-A future engine must load and version its own books and enforce collateral,
+The deployed engine loads and versions its own books and enforces collateral,
 authorization, event lifecycle and payment bounds atomically.
 
 Liquidity is WAD, between 1e12 and uint128.max/1024. Aggregate share spread is

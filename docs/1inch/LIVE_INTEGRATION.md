@@ -61,9 +61,9 @@ threshold enforces the amount the user typed as the maximum payment, and the eng
 quoted state version. Payment, allowance, book updates and the NFT all succeed together or revert
 together.
 
-**Collateral safety.** Each engine is the Aqua maker for its own strategy. It approves Aqua only
-for its position NFTs; its collateral allowance to Aqua is 0. Aqua can therefore only release
-positions minted during a swap, never the engine's collateral. Claims pay out directly from the
+**Collateral safety.** Each engine is the Aqua maker for its own strategy. Purchases approve Aqua
+for position delivery without a standing collateral allowance. A sale authorizes only its exact
+refund for Aqua settlement; see [SELL.md](../SELL.md). A purchase releases the newly minted position; claims remain direct engine payments. Claims pay out directly from the
 engine against stored payouts.
 
 ## Live addresses (Sepolia)
@@ -74,7 +74,7 @@ engine against stored payouts.
 | SwapVM `AquaSwapVMRouter` (stock v1.0.2)                                 | [`0xf24f3ddF08e8B7aE13cC58f1210065eCa95179b0`](https://sepolia.etherscan.io/address/0xf24f3ddF08e8B7aE13cC58f1210065eCa95179b0#code)                                                                |
 | Public engine (beacon proxy)                                             | [`0x46bB1420e621A58a24Cc43E7af770a62b0725bd6`](https://sepolia.etherscan.io/address/0x46bB1420e621A58a24Cc43E7af770a62b0725bd6)                                                                     |
 | Mumbai squad engine (beacon proxy, ENS `mumbai.vertigo-mumbai-2026.eth`) | [`0xe527Fe4c9c0A3967f613AA80B7861A366DA54338`](https://sepolia.etherscan.io/address/0xe527Fe4c9c0A3967f613AA80B7861A366DA54338)                                                                     |
-| Engine implementation                                                    | [`0x41b1C082f6A2Ece560acf61037095211a970b3bF`](https://sepolia.etherscan.io/address/0x41b1C082f6A2Ece560acf61037095211a970b3bF#code)                                                                |
+| Engine implementation at the traced initial trade (current implementation in manifest) | [`0x41b1C082f6A2Ece560acf61037095211a970b3bF`](https://sepolia.etherscan.io/address/0x41b1C082f6A2Ece560acf61037095211a970b3bF#code)                                                                |
 | Public / Mumbai position NFTs                                            | [`0x677d…c838`](https://sepolia.etherscan.io/address/0x677d07a8947ADB79F149e3bbc963f565f48Fc838) / [`0x824D…08d3`](https://sepolia.etherscan.io/address/0x824DB28622219c5eC8537fDd71993833590408d3) |
 | CapacityGate (UUPS)                                                      | [`0xE6BECBC57c16412cE9458507A9b2C1a104391446`](https://sepolia.etherscan.io/address/0xE6BECBC57c16412cE9458507A9b2C1a104391446)                                                                     |
 | Factory (UUPS)                                                           | [`0xc3595CEaEBa470A637B836bb7d27bA0E3852AF8F`](https://sepolia.etherscan.io/address/0xc3595CEaEBa470A637B836bb7d27bA0E3852AF8F)                                                                     |

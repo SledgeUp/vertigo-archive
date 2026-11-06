@@ -2,7 +2,7 @@
 
 Retrieved 2026-11-05. These are links and SHA-256 fingerprints, not republished upstream documentation. Full fetched markdown is in the ignored `.cache/1inch-docs/2026-11-05/` directory in this checkout. Cache contents are not required to build Vertigo and are not committed. Sources can change; hashes identify the exact fetched bytes.
 
-67 pages retrieved successfully. Retrieval alone is not a claim that every example was executed or every claim validated. Critical implementation findings are in [INTEGRATION.md](INTEGRATION.md).
+67 pages retrieved successfully. Retrieval alone is not a claim that every example was executed or every claim validated. Critical implementation findings are in [INTEGRATION.md](../HOW_VERTIGO_WORKS.md).
 
 | Topic | Official source | SHA-256 |
 | --- | --- | --- |
