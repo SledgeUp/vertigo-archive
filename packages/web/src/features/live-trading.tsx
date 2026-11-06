@@ -80,6 +80,8 @@ export function LiveTrading({
   }, []);
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [sales, setSales] = useState<Record<string, any>>({});
+  // Squad clicked on the globe: a small panel over the map lists its events.
+  const [squadPanel, setSquadPanel] = useState(false);
   // A Buy from the all-squads grid: switch to that squad, then add the leg once it loads.
   const [pendingLeg, setPendingLeg] = useState<{
     engine: string;
@@ -393,6 +395,7 @@ export function LiveTrading({
       positions: market.positions,
       eventId: e.id,
       squad: displayName(current?.ensName || current?.name || engine),
+      text: e.title || e.publishedText || e.question,
       onBuy: e.state === 0 && !busy ? (yes) => select(e.id, yes) : undefined,
       unavailable: "This market is no longer open.",
     });
@@ -519,7 +522,7 @@ export function LiveTrading({
 
       <div className="lt-explore" hidden={activeTab !== "Explore"}>
         <div className="lt-main">
-          <div className="lt-stage v-survey">
+          <div className={`lt-stage v-survey${squadPanel ? " has-panel" : ""}`}>
             <Globe
               markers={markers}
               arcs={arcs}
@@ -535,10 +538,78 @@ export function LiveTrading({
                 }
                 setError("");
                 setEngine(id);
+                setSquadPanel(true);
               }}
               ariaLabel="Globe of live markets. Select a squad to trade its events."
               fallback={<span className="fine">3D view unavailable</span>}
             />
+            {squadPanel && (
+              <aside
+                className="squad-panel"
+                aria-label={`${displayName(current?.ensName || current?.name || engine)} events`}
+              >
+                <header>
+                  <div>
+                    <span className="mini-label">Live on Sepolia</span>
+                    <h3>{displayName(current?.ensName || current?.name || engine)}</h3>
+                    <span className="v-coord">{formatCoord(center)}</span>
+                  </div>
+                  <button
+                    className="text-button"
+                    onClick={() => setSquadPanel(false)}
+                    aria-label="Close squad panel"
+                  >
+                    ×
+                  </button>
+                </header>
+                {!market ? (
+                  <div className="squad-panel-loading">
+                    <div className="v-skeleton" style={{ height: 14 }} />
+                    <div className="v-skeleton" style={{ height: 14, width: "70%" }} />
+                    <div className="v-skeleton" style={{ height: 14, width: "85%" }} />
+                  </div>
+                ) : openEvents.length === 0 ? (
+                  <p className="fine">No events defined yet.</p>
+                ) : (
+                  <ol className="squad-events">
+                    {openEvents.map((e) => (
+                      <li key={e.id}>
+                        <button
+                          className="squad-event"
+                          onClick={() => openEvent(e)}
+                          aria-label={`Open market: ${e.title || e.publishedText || e.question || `event ${e.id}`}`}
+                        >
+                          <span className="v-index">{String(e.id).padStart(2, "0")}</span>
+                          <div>
+                            <p>{e.title || e.publishedText || e.question || `Event ${e.id}`}</p>
+                            <span className="fine">
+                              {e.resolved
+                                ? `Final: ${["No", "Yes", "Void"][e.outcome] ?? "—"}`
+                                : e.state === 1
+                                  ? "Closed"
+                                  : "Open"}{" "}
+                              · closes{" "}
+                              {new Date(Number(e.closesAt) * 1000).toLocaleString(undefined, {
+                                month: "short",
+                                day: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </div>
+                          <span className="squad-yes-col">
+                            <span className="num squad-yes">
+                              {(Number(e.probability) * 100).toFixed(1)}%
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <p className="fine">Select a market to see its price history, activity and Buy Yes / No.</p>
+              </aside>
+            )}
             <div className="lt-hud" aria-hidden="true">
               <div>
                 <span className="v-index">Market</span>
