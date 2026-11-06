@@ -780,10 +780,13 @@ export function LiveTrading({
             )}
           </div>
         </div>
-        <div className="filters live-filters" aria-label="Positions by squad">
+        <div
+          className="market-categories squad-chips"
+          role="group"
+          aria-label="Positions by squad"
+        >
           {engines.map((e) => (
             <button
-              className="filter"
               aria-pressed={engine === e.id}
               disabled={busy}
               key={e.id}
