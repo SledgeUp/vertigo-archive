@@ -2,6 +2,10 @@
 
 ## Reconciliation with operator-only venue selection — 6 November 2026
 
+Also integrated PR #18: A's expanded deployment manifest, city squads and
+clickable squad globe. Both engineers' UI styles and components are preserved.
+Core engine, gate, resolver and capacity signer addresses remain unchanged.
+
 Merged PRs #16 and #17 while preserving community markets, wallet reload
 recovery, the simplified header, search and category filters. Venue selection
 is now exclusively the operator's onchain setting in the admin portal. Members

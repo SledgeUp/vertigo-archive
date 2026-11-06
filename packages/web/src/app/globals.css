@@ -1745,3 +1745,98 @@ footer {
     justify-content: space-between;
   }
 }
+
+/* ---------------------------------------------------------------- squad panel over the globe */
+
+.squad-panel {
+  position: absolute;
+  top: var(--s-4);
+  right: var(--s-4);
+  bottom: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: min(360px, calc(100% - 32px));
+  padding: var(--s-4);
+  overflow: auto;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: rgb(12 13 16 / 0.92);
+  backdrop-filter: blur(6px);
+  box-shadow: var(--shadow-1);
+  animation: panel-in var(--t-slow) var(--ease);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+.squad-panel header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.squad-panel h3 {
+  font: 400 var(--fs-20) / 1.2 var(--font-sans);
+}
+
+.squad-panel .v-coord {
+  display: block;
+  margin-top: 2px;
+}
+
+.squad-panel header .text-button {
+  color: var(--text-3);
+  font-size: var(--fs-20);
+  line-height: 1;
+}
+
+.squad-panel-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.squad-events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.squad-events li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: var(--s-3);
+  align-items: baseline;
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin: 16px;
+}
+
+.squad-events p {
+  color: var(--text);
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+
+.squad-yes {
+  font-size: var(--fs-13);
+  color: var(--accent);
+}
+
+@media (max-width: 760px) {
+  .squad-panel {
+    top: auto;
+    left: var(--s-2);
+    right: var(--s-2);
+    bottom: var(--s-2);
+    width: auto;
+    max-height: 60%;
+  }
+}

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
   createWalletClient,
   createPublicClient,
@@ -34,20 +34,11 @@ import {
 import { worldVerificationFailure } from "../lib/world-errors";
 import { LiveTrading } from "../features/live-trading";
 import { EnsPermissions } from "../features/ens-permissions";
-import dynamic from "next/dynamic";
-import {
-  formatCoord,
-  orbit,
-  placeFor,
-  type GlobeMarker,
-} from "@vertigo/design";
+
+import { SquadGlobe } from "../components/SquadGlobe";
+
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
-const MUMBAI = placeFor("Mumbai", "mumbai");
-const Globe = dynamic(() => import("@vertigo/design/globe"), {
-  ssr: false,
-  loading: () => <div className="v-globe" />,
-});
 const short = [
   "ETH ↑",
   "BTC ↑",
@@ -438,33 +429,7 @@ export default function Home() {
     (m) => filter === "All events" || m.cluster === filter,
   );
   const chainCorrect = config?.mode === "fixture";
-  const fixtureMarkers: GlobeMarker[] = [
-    {
-      id: "fx:squad",
-      lat: MUMBAI.lat,
-      lng: MUMBAI.lng,
-      label: "Mumbai builders",
-      detail: "Sample squad",
-      kind: "squad",
-      weight: 0.8,
-      pinned: true,
-    },
-    ...markets.map((m, i) => {
-      const at = orbit(MUMBAI, i, markets.length, 6);
-      return {
-        id: `fx:${m.id}`,
-        lat: at.lat,
-        lng: at.lng,
-        label: short[m.id] ?? m.question,
-        detail: m.state === 2 ? "Final" : "Yes 50%",
-        kind: "event" as const,
-        tone: legs.some((l) => l.eventId === m.id)
-          ? ("accent" as const)
-          : ("silver" as const),
-        pinned: legs.some((l) => l.eventId === m.id),
-      };
-    }),
-  ];
+  const chosenIds = useMemo(() => legs.map((l) => l.eventId), [legs]);
   return (
     <main>
       <dialog
@@ -652,41 +617,18 @@ export default function Home() {
                         <span className="mini-label">
                           Sample squad · Mumbai
                         </span>
-                        <h2>Every event, on the map</h2>
+                        <h2>Every squad, on the map</h2>
                       </div>
                       <span className="subtle-tag">
                         {markets.length} fixture events
                       </span>
                     </div>
-                    <div className="constellation-stage v-survey">
-                      <Globe
-                        markers={fixtureMarkers}
-                        arcs={legs.slice(1).map((l, i) => ({
-                          from: `fx:${legs[i]!.eventId}`,
-                          to: `fx:${l.eventId}`,
-                        }))}
-                        selectedId="fx:squad"
-                        distance={3.8}
-                        onSelect={(id) => {
-                          if (!id?.startsWith("fx:") || id === "fx:squad")
-                            return;
-                          document
-                            .getElementById(`event-${id.slice(3)}`)
-                            ?.scrollIntoView({
-                              behavior: "smooth",
-                              block: "center",
-                            });
-                        }}
-                        ariaLabel="Globe of sample events around the Mumbai squad. Select events using the list below."
-                        fallback={
-                          <span className="fine">3D view unavailable</span>
-                        }
-                      />
-                    </div>
-                    <div className="graph-caption">
-                      <span>Fixture data · fresh books at 50%</span>
-                      <span className="v-coord">{formatCoord(MUMBAI)}</span>
-                    </div>
+
+                    <SquadGlobe
+                      markets={markets}
+                      chosen={chosenIds}
+                      labels={short}
+                    />
                   </section>
                   <section className="events-section">
                     <div className="events-heading">
