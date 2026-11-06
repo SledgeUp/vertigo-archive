@@ -184,6 +184,8 @@ export function EnsPermissions({
         >
           {[
             "org.vertigo.evidence",
+            "org.vertigo.outcome",
+            "org.vertigo.outcome.signature",
             "org.vertigo.source",
             "org.vertigo.chain",
             "org.vertigo.question",

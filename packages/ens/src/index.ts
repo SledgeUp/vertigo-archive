@@ -20,6 +20,7 @@ export const ENS_KEYS = [
   "org.vertigo.rule",
   "org.vertigo.source",
   "org.vertigo.outcome",
+  "org.vertigo.outcome.signature",
   "org.vertigo.evidence",
 ] as const;
 export async function readRecords(

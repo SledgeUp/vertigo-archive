@@ -81,3 +81,20 @@ test('readActivity orders trades, claims and resolutions; summarizeActivity buil
   assert.equal(summary.leaderboard[0].netUsdc, 3_988_000n);
   assert.equal(summary.leaderboard[1].netUsdc, -2_006_000n);
 });
+test('activity respects an explicit upper block and scopes ENS imports to the engine', async () => {
+  const calls = [];
+  const client = {
+    getBlockNumber: async () => { throw Error('Explicit range must be respected'); },
+    getLogs: async r => {
+      calls.push(r);
+      return r.event.name === 'ProposedFromEns' ? [{ blockNumber: 12n, logIndex: 4, transactionHash: '0x01', args: { eventId: 3, payloadHash: '0x02', eventNode: '0x03', resolver: A } }] : [];
+    },
+  };
+  const items = await readActivity(client, ENGINE, { fromBlock: 10n, toBlock: 15n, voteResolver: B });
+  assert.equal(items[0].kind, 'ens-import');
+  const imported = calls.find(c => c.event.name === 'ProposedFromEns');
+  assert.equal(imported.address, B);
+  assert.deepEqual(imported.args, { engine: ENGINE });
+  assert(calls.every(c => c.fromBlock === 10n && c.toBlock === 15n));
+  await assert.rejects(readActivity(client, ENGINE, { fromBlock: 0n, toBlock: 15n, chunk: 0n }));
+});

@@ -1,11 +1,16 @@
 import { getAbiItem, type Address, type PublicClient } from 'viem';
-import { lopmmEngineAbi } from './abi.js';
+import { lopmmEngineAbi, squadVoteResolverAbi } from './abi.js';
 
 const tradeEvent = getAbiItem({ abi: lopmmEngineAbi, name: 'TradeExecuted' });
 const claimEvent = getAbiItem({ abi: lopmmEngineAbi, name: 'Claimed' });
 const resolveEvent = getAbiItem({ abi: lopmmEngineAbi, name: 'EventResolved' });
 
 export type ActivityItem =
+  | {
+      kind: 'ens-import'; blockNumber: bigint; logIndex: number;
+      transactionHash: `0x${string}`; eventId: number;
+      payloadHash: `0x${string}`; eventNode: `0x${string}`; resolver: Address;
+    }
   | {
       kind: 'trade';
       blockNumber: bigint;
@@ -42,18 +47,21 @@ export type ActivityItem =
 export async function readActivity(
   client: PublicClient,
   engine: Address,
-  options: { fromBlock: bigint; chunk?: bigint },
+  options: { fromBlock: bigint; toBlock?: bigint; chunk?: bigint; voteResolver?: Address },
 ): Promise<ActivityItem[]> {
-  const latest = await client.getBlockNumber();
+  const latest = options.toBlock ?? await client.getBlockNumber();
   const chunk = options.chunk ?? 40_000n;
+  if (chunk <= 0n || options.fromBlock < 0n) throw new Error('Invalid activity range.');
   const items: ActivityItem[] = [];
   for (let start = options.fromBlock; start <= latest; start += chunk) {
     const toBlock = start + chunk - 1n > latest ? latest : start + chunk - 1n;
-    const [trades, claims, resolutions] = await Promise.all([
+    const [trades, claims, resolutions, imports] = await Promise.all([
       client.getLogs({ address: engine, event: tradeEvent, fromBlock: start, toBlock }),
       client.getLogs({ address: engine, event: claimEvent, fromBlock: start, toBlock }),
       client.getLogs({ address: engine, event: resolveEvent, fromBlock: start, toBlock }),
+      options.voteResolver ? client.getLogs({ address: options.voteResolver, event: getAbiItem({ abi: squadVoteResolverAbi, name: 'ProposedFromEns' }), args: { engine }, fromBlock: start, toBlock }) : Promise.resolve([]),
     ]);
+    for (const log of imports) items.push({ kind: 'ens-import', blockNumber: log.blockNumber, logIndex: log.logIndex, transactionHash: log.transactionHash, eventId: log.args.eventId!, payloadHash: log.args.payloadHash!, eventNode: log.args.eventNode!, resolver: log.args.resolver! });
     for (const log of trades) {
       const a = log.args;
       items.push({

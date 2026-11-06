@@ -20,6 +20,8 @@ import {
   placeFor,
   type GlobeMarker,
 } from "@vertigo/design";
+import { Voting } from "./voting";
+import { Activity } from "./activity";
 import { EnsOutcomes } from "./ens-outcomes";
 import { Squads } from "./squads";
 import { EnsPermissions } from "./ens-permissions";
@@ -119,7 +121,7 @@ export function LiveTrading({
       pc: createPublicClient({ chain: sepolia, transport: custom(provider) }),
     };
   }
-  async function send(tx: Tx) {
+  async function send(tx: Tx, onSubmitted?: (hash: `0x${string}`) => void) {
     const { wc, pc } = clients();
     if ((await wc.getChainId()) !== 11155111)
       throw new Error("Switch your selected wallet to Sepolia.");
@@ -139,6 +141,7 @@ export function LiveTrading({
       value: BigInt(tx.value ?? 0),
     });
     setHash(h);
+    onSubmitted?.(h);
     const r = await pc.waitForTransactionReceipt({ hash: h });
     if (r.status !== "success")
       throw new Error("Transaction reverted. Review a fresh quote.");
@@ -304,9 +307,10 @@ export function LiveTrading({
       };
     }),
   ];
-  const arcs = legs
-    .slice(1)
-    .map((l, i) => ({ from: `event:${legs[i]!.eventId}`, to: `event:${l.eventId}` }));
+  const arcs = legs.slice(1).map((l, i) => ({
+    from: `event:${legs[i]!.eventId}`,
+    to: `event:${l.eventId}`,
+  }));
   const eventName = (id: number) => {
     const e = openEvents.find((x) => x.id === id);
     return e ? e.publishedText || e.question : `Event ${id}`;
@@ -375,7 +379,9 @@ export function LiveTrading({
             <div className="lt-hud" aria-hidden="true">
               <div>
                 <span className="v-index">Market</span>
-                <strong>{displayName(current?.ensName || current?.name || engine)}</strong>
+                <strong>
+                  {displayName(current?.ensName || current?.name || engine)}
+                </strong>
                 <span className="v-coord">{formatCoord(center)}</span>
               </div>
               <div className="lt-hud-right">
@@ -471,7 +477,9 @@ export function LiveTrading({
                       <span className="v-index">
                         {String(index + 1).padStart(3, "0")}
                       </span>
-                      <span className={`state state-${stateOf(e).toLowerCase()}`}>
+                      <span
+                        className={`state state-${stateOf(e).toLowerCase()}`}
+                      >
                         {stateOf(e)}
                       </span>
                     </header>
@@ -502,7 +510,8 @@ export function LiveTrading({
                       ))}
                     </div>
                     <p className="fine meta">
-                      Closes {new Date(Number(e.closesAt) * 1000).toLocaleString()}
+                      Closes{" "}
+                      {new Date(Number(e.closesAt) * 1000).toLocaleString()}
                       <br />
                       <span className="mono">
                         Resolver {String(e.resolver).slice(0, 10)}… · criteria{" "}
@@ -546,7 +555,9 @@ export function LiveTrading({
             ) : (
               legs.map((l, i) => (
                 <div className="lt-leg" key={l.eventId}>
-                  <span className="v-index">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="v-index">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   <span className="lt-leg-name">{eventName(l.eventId)}</span>
                   <button
                     className={`side-pill ${l.yes ? "yes" : "no"}`}
@@ -713,7 +724,9 @@ export function LiveTrading({
             <article key={p.positionId} className="position">
               <header>
                 <span className="v-index">Position</span>
-                <span className={`state state-${String(p.status).toLowerCase()}`}>
+                <span
+                  className={`state state-${String(p.status).toLowerCase()}`}
+                >
                   {p.status}
                 </span>
               </header>
@@ -722,9 +735,12 @@ export function LiveTrading({
               <div className="lt-payouts">
                 {p.payoutsWad.map((v: string, i: number) => (
                   <span key={i} className="num">
-                    {Number(formatUnits(BigInt(v), 18)).toLocaleString(undefined, {
-                      maximumFractionDigits: 4,
-                    })}
+                    {Number(formatUnits(BigInt(v), 18)).toLocaleString(
+                      undefined,
+                      {
+                        maximumFractionDigits: 4,
+                      },
+                    )}
                   </span>
                 ))}
               </div>
@@ -738,7 +754,9 @@ export function LiveTrading({
                 disabled={busy || !p.canClaim}
                 onClick={() => void run(() => claim(p))}
               >
-                Simulate and claim
+                {p.status === "lost"
+                  ? "Close zero-payout position"
+                  : "Simulate and claim"}
               </button>
               <p className="fine">
                 Claims need every selected event resolved and this wallet to
@@ -775,6 +793,19 @@ export function LiveTrading({
             )
           }
         />
+        <Voting
+          engine={engine}
+          market={market}
+          wallet={wallet}
+          send={send}
+          run={run}
+          busy={busy}
+          active={activeTab === "Squad"}
+          refresh={async () => {
+            await load();
+            if (wallet) await list(true);
+          }}
+        />
         <EnsOutcomes
           engine={engine}
           market={market}
@@ -786,6 +817,10 @@ export function LiveTrading({
         />
         <EnsPermissions wallet={wallet} provider={provider} parent={parent} />
       </div>
+      <Activity
+        engine={engine}
+        active={activeTab === "Squad" || activeTab === "Positions"}
+      />
     </section>
   );
 }

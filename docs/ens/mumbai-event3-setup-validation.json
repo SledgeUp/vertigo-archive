@@ -1,0 +1,142 @@
+{
+  "verifiedAtUtc": "2026-11-06T11:34:20.001Z",
+  "chainId": 11155111,
+  "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "eventId": 3,
+  "criteria": "Mumbai squad vote: Will the Vertigo team complete a live ENS-imported squad-vote demo (proposal published on ENS, imported onchain via proposeFromEns) before this event closes?",
+  "criteriaHash": "0x5a946f91a5aa64ac265eadd0eabe826a6e04e2cee7492068723b2e7195161ff9",
+  "closesAt": "1793971788",
+  "currentChainTime": "1793964852",
+  "state": 0,
+  "vote": {
+    "phase": "open",
+    "proposer": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+    "electorate": [
+      "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+      "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2"
+    ],
+    "electorateSize": 3,
+    "closesAt": 1793971788,
+    "proposeBy": 1793972388,
+    "proposal": null,
+    "evidence": "",
+    "proposedAt": 0,
+    "challengeBy": null,
+    "challenger": null,
+    "challengeReason": "",
+    "voteBy": null,
+    "tally": {
+      "no": 0,
+      "yes": 0,
+      "void": 0
+    },
+    "majority": 2,
+    "finalizable": false,
+    "finalizableOutcome": null,
+    "outcome": null
+  },
+  "context": {
+    "chainId": 11155111,
+    "resolver": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+    "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+    "eventId": 3,
+    "dnsName": "0x066576656e7433066d756d626169137665727469676f2d6d756d6261692d323032360365746800",
+    "eventNode": "0xc56f5802e634b561031ca4878f8d175412448fba009bcbdcc61447a4c552c6d0",
+    "criteriaHash": "0x5a946f91a5aa64ac265eadd0eabe826a6e04e2cee7492068723b2e7195161ff9",
+    "closesAt": "1793971788",
+    "proposer": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+    "phase": "open",
+    "maxDeadline": "1793972388"
+  },
+  "setupReceipts": [
+    {
+      "hash": "0x3a894274ee85dd8e26f4149030ea72965f3e61d439a6b4ffe4978b91a50d98b7",
+      "block": "12076270",
+      "status": "success"
+    },
+    {
+      "hash": "0xec1eac9b2193000c4b6402caa57a109e1af271464b5b8700d658faa5c0723a33",
+      "block": "12076271",
+      "status": "success"
+    },
+    {
+      "hash": "0x7e45917f20af35a9bfc1ded2d0490ed0666daa2db2f33947a57c886085b40338",
+      "block": "12076272",
+      "status": "success"
+    },
+    {
+      "hash": "0xa8ac132012993555338d38081159bc77d25f128e2a5529ee862c8e836442a299",
+      "block": "12076273",
+      "status": "success"
+    }
+  ],
+  "mainAppView": {
+    "eventName": "event3.mumbai.vertigo-mumbai-2026.eth",
+    "imported": {
+      "eventNode": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "payloadHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "resolver": "0x0000000000000000000000000000000000000000",
+      "deadline": "0"
+    },
+    "supported": true,
+    "context": {
+      "chainId": 11155111,
+      "resolver": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "eventId": 3,
+      "dnsName": "0x066576656e7433066d756d626169137665727469676f2d6d756d6261692d323032360365746800",
+      "eventNode": "0xc56f5802e634b561031ca4878f8d175412448fba009bcbdcc61447a4c552c6d0",
+      "criteriaHash": "0x5a946f91a5aa64ac265eadd0eabe826a6e04e2cee7492068723b2e7195161ff9",
+      "closesAt": "1793971788",
+      "proposer": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+      "phase": "open",
+      "maxDeadline": "1793972388"
+    },
+    "vote": {
+      "phase": "open",
+      "proposer": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+      "electorate": [
+        "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+        "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+        "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2"
+      ],
+      "electorateSize": 3,
+      "closesAt": 1793971788,
+      "proposeBy": 1793972388,
+      "proposal": null,
+      "evidence": "",
+      "proposedAt": 0,
+      "challengeBy": null,
+      "challenger": null,
+      "challengeReason": "",
+      "voteBy": null,
+      "tally": {
+        "no": 0,
+        "yes": 0,
+        "void": 0
+      },
+      "majority": 2,
+      "finalizable": false,
+      "finalizableOutcome": null,
+      "outcome": null
+    },
+    "recordResolver": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+    "now": "1793964852",
+    "records": [
+      {
+        "key": "org.vertigo.outcome",
+        "value": ""
+      },
+      {
+        "key": "org.vertigo.outcome.signature",
+        "value": ""
+      }
+    ],
+    "preview": {
+      "ok": false,
+      "reason": "OutsideWindow"
+    }
+  },
+  "note": "The frozen before-close import criterion cannot be fulfilled by this after-close-only import path. A No outcome or a new event with corrected criteria is required; no proposal was signed or broadcast."
+}

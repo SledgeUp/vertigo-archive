@@ -1,3 +1,5 @@
+import { VotingService } from "./voting";
+import { ActivityService } from "./activity";
 import { EnsOutcomes } from "./ens-outcomes";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -172,6 +174,39 @@ export function createApp(options: AppOptions = {}) {
       },
       protocolReady: !!live,
     } satisfies Config);
+  });
+  const activity = live ? new ActivityService(live) : null;
+  app.get("/api/live/activity", async (c) => {
+    if (!activity) liveService();
+    return c.json(
+      await activity!.read(
+        c.req.query("engine") ?? "mumbai",
+        c.req.query("cursor"),
+      ),
+    );
+  });
+  app.get("/api/live/vote", async (c) =>
+    c.json(
+      await new VotingService(liveService()).view(
+        c.req.query("engine") ?? "mumbai",
+        Number(c.req.query("event")),
+        c.req.query("wallet") as Address | undefined,
+      ),
+    ),
+  );
+  app.post("/api/live/vote/prepare", async (c) =>
+    c.json(
+      await new VotingService(liveService()).prepare(
+        session(c),
+        await c.req.json(),
+      ),
+    ),
+  );
+  app.post("/api/live/vote/confirm", async (c) => {
+    const b = await c.req.json();
+    return c.json(
+      await new VotingService(liveService()).confirm(session(c), b.id, b.hash),
+    );
   });
   app.get("/api/live/ens-vote", async (c) =>
     c.json(

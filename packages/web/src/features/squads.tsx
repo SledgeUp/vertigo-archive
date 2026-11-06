@@ -17,6 +17,7 @@ import {
 } from "viem";
 import {
   lopmmEngineAbi,
+  squadVoteResolverAbi,
   vertigoFactoryAbi,
   vertigoRegistryAbi,
 } from "@vertigo/protocol-client/abi";
@@ -33,6 +34,7 @@ export function Squads({
   refresh,
   choose,
 }: any) {
+  const [resolutionMode, setResolutionMode] = useState("wallet");
   const [result, setResult] = useState("");
   const [ensName, setEnsName] = useState("");
   const [name, setName] = useState(""),
@@ -268,6 +270,32 @@ export function Squads({
           "ENS transaction confirmed but read-back has not caught up. Retry ENS linking.",
         );
     }
+    const index = await pc.readContract({
+      address: data.factory,
+      abi: vertigoFactoryAbi,
+      functionName: "indexOf",
+      args: [target],
+    });
+    const squad =
+      index > 0n
+        ? await pc.readContract({
+            address: data.factory,
+            abi: vertigoFactoryAbi,
+            functionName: "squadAt",
+            args: [index - 1n],
+          })
+        : null;
+    if (data.voteResolver && squad?.ensNode === namehash(normalized)) {
+      await send({
+        to: data.voteResolver,
+        data: encodeFunctionData({
+          abi: squadVoteResolverAbi,
+          functionName: "registerEnsName",
+          args: [target, toHex(packetToBytes(normalized))],
+        }),
+        value: "0",
+      });
+    }
   }
   async function finish(p: any) {
     for (let i = 0; i < p.questions.length; i++)
@@ -360,6 +388,24 @@ export function Squads({
       <details>
         <summary>Create a squad</summary>
         <label>
+          Event resolution
+          <select
+            value={resolutionMode}
+            disabled={busy}
+            onChange={(e) => setResolutionMode(e.target.value)}
+          >
+            <option value="wallet">Creator wallet resolves</option>
+            <option value="vote" disabled={!data?.voteResolver}>
+              Squad voting
+            </option>
+          </select>
+        </label>
+        <p>
+          For squad voting, add at least three gate-bound members and open each
+          event's vote before close. This is done in the voting panel, not
+          automatically during creation.
+        </p>
+        <label>
           Existing ENS name you control (optional)
           <input value={ensName} onChange={(e) => setEnsName(e.target.value)} />
         </label>
@@ -388,10 +434,10 @@ export function Squads({
           <input value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </label>
         <p>
-          Your wallet will resolve these events. Write clear criteria before
-          creating: they are frozen onchain. Defaults: liquidity 100, fee 0.3%.
-          An optional existing ENS name is linked with wallet-signed records.
-          This does not register or create names.
+          The selected resolution method is frozen for these events. Write clear
+          criteria before creating: they are frozen onchain. Defaults: liquidity
+          100, fee 0.3%. An optional existing ENS name is linked with
+          wallet-signed records. This does not register or create names.
         </p>
         <button
           disabled={busy || !wallet || !data}
@@ -472,7 +518,10 @@ export function Squads({
                         closesAt: BigInt(
                           Math.floor(Date.now() / 1000) + Number(minutes) * 60,
                         ),
-                        resolver: wallet,
+                        resolver:
+                          resolutionMode === "vote"
+                            ? data.voteResolver
+                            : wallet,
                       })),
                     },
                   ],
@@ -588,6 +637,24 @@ export function Squads({
             <details>
               <summary>Manage squad</summary>
               <label>
+                Event resolution
+                <select
+                  value={resolutionMode}
+                  disabled={busy}
+                  onChange={(e) => setResolutionMode(e.target.value)}
+                >
+                  <option value="wallet">Creator wallet resolves</option>
+                  <option value="vote" disabled={!data?.voteResolver}>
+                    Squad voting
+                  </option>
+                </select>
+              </label>
+              <p>
+                For squad voting, add at least three gate-bound members and open
+                each event's vote before close. This is done in the voting
+                panel, not automatically during creation.
+              </p>
+              <label>
                 Existing ENS name to link
                 <input
                   value={ensName}
@@ -644,7 +711,9 @@ export function Squads({
                             Math.floor(Date.now() / 1000) +
                               Number(minutes) * 60,
                           ),
-                          wallet,
+                          resolutionMode === "vote"
+                            ? data.voteResolver
+                            : wallet,
                         ],
                       }),
                       value: "0",

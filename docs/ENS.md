@@ -1,5 +1,28 @@
 # ENS integration evidence
 
+## Main-app voting integration — 6 November 2026
+
+The Squad tab now includes opening/frozen electorate, direct fallback, challenge,
+one-time Yes/No/Void votes and finalization, alongside signed ENS publication and
+import. Both outcome record keys are available for explicit grant/revoke with
+the existing resolver-wide scope acknowledgement. ENS-linked factory pools bind
+their matching DNS name for vote imports. See `MAIN_APP_VOTING.md` for the full
+wallet walkthrough.
+
+The HTTP API completed signed ENS import, challenged majority finalization and
+exact winning/zero settlement against the real deployed contracts on a local
+Sepolia fork. Unchallenged and both timeout branches also passed. Evidence:
+`ens/main-app-voting-fork.json`. This test used local impersonation and proof
+fixtures; the public ENS voting cycle still awaits a corrected event and wallet
+signatures. Event 3's contradictory wording is preserved, not treated as Yes.
+
+## Current booth snapshot — 6 November 2026, 17:34 IST
+
+See [Vertigo ENSv2 Booth Brief](../Vertigo%20ENSv2%20Booth%20Brief.md) for the current pitch, demo route and evidence. Parent/Mumbai resolution and the engine record are live. Public grant 0x5c3121e80206fdad6bfb3f465f7a2506ea7cc5c9bc229074e510a7a15ef902d7 and delegated write 0x9ecf8577abf44057ddf2439567482744c8ce5a39ceec7bacc908d1b2f4b2e5d9 were independently reverified; the delegate currently has no scoped/root write right and its write simulation reverts. A separate public revocation receipt is not saved. Signed ENS import is deployed with proposer-signature authorization, and import/finalization have passed a real-contract fork. Public publication/import/finalization remain pending a corrected event: event 3 has contradictory before-close import criteria, while requested event 4 is not yet defined at the read snapshot. Current evidence is in ens/booth-status-sepolia.json and ens/booth-permissions-sepolia.json.
+
+The milestone notes below are historical and may describe work as pending that was completed later.
+
+
 Status: parent registration/ownership and resolver verified on Sepolia. Parent and squad wildcard reads work. Owner write simulation passes and an unrelated wallet reverts. The user published the first squad chain record, verified by receipt and read-back. Delegated permission transactions remain pending.
 
 Implemented: name normalization, Universal Resolver text reads checked against the configured resolver, DNS-encoded setText(bytes,string,string) calldata preparation, Sepolia chain/code and actual resolver checks for reads, wallet eth_call simulation and confirmed write receipt in UI.

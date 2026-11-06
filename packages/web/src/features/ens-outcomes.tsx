@@ -326,7 +326,7 @@ export function EnsOutcomes({
                 ? new Date(view.vote.challengeBy * 1000).toLocaleString()
                 : "not started"}{" "}
               · Finalizable: {view.vote.finalizable ? "yes" : "no"}. Challenge,
-              vote and finalize remain available in the admin portal.
+              vote and finalize are available in the Squad voting panel above.
             </p>
           )}
         </>

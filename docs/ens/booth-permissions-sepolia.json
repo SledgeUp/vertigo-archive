@@ -1,0 +1,48 @@
+{
+  "checkedAtUtc": "2026-11-06T12:04:35.602Z",
+  "receipts": [
+    {
+      "hash": "0x5c3121e80206fdad6bfb3f465f7a2506ea7cc5c9bc229074e510a7a15ef902d7",
+      "blockNumber": "12071632",
+      "chainId": 11155111,
+      "sender": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+      "resolver": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+      "status": "success",
+      "action": "grant",
+      "key": "org.vertigo.evidence",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "delegate": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2"
+    },
+    {
+      "hash": "0x9ecf8577abf44057ddf2439567482744c8ce5a39ceec7bacc908d1b2f4b2e5d9",
+      "blockNumber": "12071658",
+      "chainId": 11155111,
+      "sender": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+      "resolver": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+      "status": "success",
+      "action": "write",
+      "key": "org.vertigo.evidence",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "delegate": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2"
+    }
+  ],
+  "currentPermission": {
+    "name": "mumbai.vertigo-mumbai-2026.eth",
+    "resolver": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+    "delegate": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+    "key": "org.vertigo.evidence",
+    "scoped": false,
+    "root": false,
+    "canWrite": false,
+    "canManage": true,
+    "delegateCanManage": false,
+    "scope": "This text key on every name served by this resolver."
+  },
+  "currentDelegateWriteSimulation": {
+    "allowed": false,
+    "broadcast": false,
+    "reason": "The resolver reverted this write."
+  },
+  "publicRevocationReceiptFound": false,
+  "broadcast": false
+}

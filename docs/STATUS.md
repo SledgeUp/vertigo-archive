@@ -1,5 +1,57 @@
 # Vertigo implementation status
 
+## Main-app activity feed — 6 November 2026
+
+Squad and Positions now show public, pool-specific onchain history: trades,
+signed ENS imports, resolutions and claims, with exact test-token amounts and
+Sepolia transaction links. No wallet connection is required to read history.
+Filters apply to loaded entries. Refresh latest and Load older history use
+bounded 2,000-block windows and 30-entry pages, including continuation within
+the same block without skipping logs. Empty windows can be paged past. The API
+uses the SDK reader with an explicit upper block, filters resolver import logs
+by engine, waits two additional blocks, and caches each page for 15 seconds.
+These are direct RPC reads, not a permanent indexer or a finality guarantee.
+ENS publication is not shown as an import, and an import is not shown as a
+final resolution. Existing owner overrides remain explicitly acknowledged.
+
+Validation: full `pnpm check` passed with 351 tests (96 app/helpers, 210
+contracts, 17 pricing, 28 SDK), both production builds and workspace checks.
+Five optional network/fork checks were skipped. New tests cover same-block
+pagination, empty windows, cursor validation, explicit scan bounds and
+engine-scoped ENS imports. The running browser displayed the confirmed second
+wallet purchase with its exact 0.997936-token amount and explorer link.
+
+## Main-app voting — 6 November 2026
+
+The main app now supports the entire squad voting lifecycle: choose the voting
+resolver during squad/event creation, freeze at least three distinct gate-bound
+members before close, designate a proposer, publish/import a signed ENS proposal
+or use the direct fallback, challenge, cast one Yes/No/Void vote per elector,
+finalize the majority or timeout outcome, and refresh/claim resulting positions.
+Zero-payout NFTs can also be settled to release their reserves. Role, phase,
+deadline, reviewed-proposal and exact receipt checks are enforced by the API and
+contract. Submitted voting hashes survive refresh so receipt checks can be retried
+without resending. Both signed-outcome keys can be explicitly delegated/revoked;
+the UI retains the resolver-wide permission warning. ENS linking also binds the
+factory-matching name for vote imports when the pool has the matching ENS node.
+
+The HTTP API and real deployed contracts passed the complete lifecycle on an
+isolated Sepolia fork at block 12076712: signed ENS import, challenged majority,
+exact positive claim, zero settlement, unchallenged No, no-majority Void and
+missing-proposal Void. Test-only signer rotation, impersonation and in-memory
+proof fixtures were confined to the fork. Evidence:
+`docs/ens/main-app-voting-fork.json`. Guide: `docs/MAIN_APP_VOTING.md`.
+
+Final `pnpm check` passed: **347 tests** (93 app/helpers, 210 contracts, 17
+pricing, 27 SDK), both production builds, workspace types, formatting and ABI/
+dependency checks. Five optional fork/network tests were skipped in that suite;
+the main-app local-fork rehearsal was run separately and passed.
+
+No public transaction was sent by this validation. The corrected Mumbai demo
+event and public wallet walkthrough are still required; event 3's frozen wording
+cannot truthfully produce the requested before-close import. Existing contracts,
+ENS routing, capacity signer and World Sandbox settings are preserved.
+
 ## Current state — 6 November 2026 (reconciled)
 
 Live on Sepolia (all contracts source-verified; addresses, receipts and upgrades in
@@ -30,7 +82,8 @@ Live on Sepolia (all contracts source-verified; addresses, receipts and upgrades
 Not done / out of scope: CRE objective resolution (deferred); treasury, rounds and scoring (later);
 per-event ENS write isolation (signed authorization is used instead; a role holder can still
 overwrite records and block an import); electorate verification
-relies on the gate's World-backed wallet binding (staging World only). Upgrade rights (beacons,
+relies on the gate's persistent wallet binding (World Sandbox is the current app
+environment; the deployer's original proof provenance is not established here). Upgrade rights (beacons,
 gate, factory, registry, vote resolver) and engine god mode belong to the deployer key; move them
 to a multisig/timelock before any non-demo use.
 
@@ -249,3 +302,13 @@ Verification clarification: the ENS owner has an app-confirmed staging proof and
 ## Main reconciliation — signed ENS, Sandbox and redesigned apps
 
 Reconciled the signed ENS publication/import UI, iOS Sandbox support, World error handling and third-wallet evidence with upstream ecaeda4 (PRs #12, #13 ENS vote setup script, and #14 shared design system/web/admin redesign). Preserved the new globe and both interfaces; the import conflict was resolved by retaining both design imports and the ENS proposal component. Frozen dependency installation passed. Full pnpm check with network access for the redesigned Google Fonts passed: 332 tests (78 app/World/ENS/helpers, 210 Solidity, 17 pricing, 27 client), five optional network/fork checks skipped. Both production builds, workspace types, ABI synchronization, contract compilation/formatting and compatibility checks passed. No private .env, signing key or local database is included. The running local World environment remains Sandbox. Public ENS voting setup/import/finalization is still pending; the three gate bindings are confirmed, with deployer World-proof provenance unverified by this app.
+
+
+## Event 3 criteria correction — 6 November 2026
+
+Verified all four supplied event-3 setup receipts succeeded, criteria hash matches the exact question, vote is Open with the expected proposer and three electors, and the main-app ENS context works. Before close, preview returns OutsideWindow as intended. Found a logical conflict: the frozen criterion requires import before close, while _checkWindow forbids it. The user explicitly selected creating a new event with a publication-before-close criterion, rather than demonstrating a truthful No on event 3. A corrected event-4 request is in docs/HANDOFF_A.md. No outcome was signed, no records were published and no event was changed by the agent. Setup evidence: docs/ens/mumbai-event3-setup-validation.json.
+
+
+## ENS booth evidence refresh — 6 November 2026, 17:34 IST
+
+Prepared Vertigo ENSv2 Booth Brief.md with a status matrix, spoken pitch, actual ENSv2 permission/read semantics, main-app demonstration steps, public receipt links, architecture and honest remaining work. Fresh read-only checks confirm Mumbai canonical resolver/engine record, event 3 open with empty outcome records and no imported snapshot, and event 4 undefined. Reverified the saved public org.vertigo.evidence grant and delegated-write receipts; current delegate scoped/root rights are absent and write simulation is rejected. No distinct public revocation receipt is saved, so the brief separates that evidence gap from the implemented/fork-tested revoke flow. Evidence exported to docs/ens/booth-status-sepolia.json and docs/ens/booth-permissions-sepolia.json. No public writes were performed and no complete public signed-import cycle is claimed.

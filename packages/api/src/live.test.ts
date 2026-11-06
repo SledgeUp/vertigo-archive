@@ -328,7 +328,7 @@ it("does not persist a quote rejected by the live router", async () => {
   await expect(live.quote(session, request)).rejects.toThrow("State changed");
   expect(store.list("live-quote")).toHaveLength(0);
 });
-it("reads current NFT holdings from the deployment block and only enables payable claims", async () => {
+it("reads current NFT holdings and enables settlement for payable and zero-payout positions", async () => {
   const { live } = setup();
   mocks.readPositionsOf.mockResolvedValue([
     { positionId: 1n, status: "open", payoutUsdc: null },
@@ -344,7 +344,7 @@ it("reads current NFT holdings from the deployment block and only enables payabl
     false,
     true,
     false,
-    false,
+    true,
   ]);
   expect(result.positions[1].payoutUsdc).toBe("123456");
   expect(result.positions[0].claim).toBeNull();

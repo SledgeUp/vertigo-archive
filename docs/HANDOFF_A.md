@@ -1,5 +1,29 @@
 # Engineer A handoff
 
+## Main-app voting integration — 6 November 2026
+
+B has implemented open/propose/challenge/vote/finalize in the main Squad tab,
+alongside the signed ENS panel. Squad creation and additional events can now use
+the deployed voting resolver. Existing contracts and addresses are reused; no
+additional contract implementation or upgrade is needed for these controls.
+The API simulates each authenticated wallet action and verifies exact receipts.
+Positions refresh after finalization; winning and zero-payout positions settle.
+
+An isolated Sepolia fork passed the HTTP API lifecycle, signed ENS import through
+the real resolver, a challenged two-of-three majority, exact positive and zero
+claims, an unchallenged result and both timeout-to-Void paths. Reproduction:
+`packages/api/scripts/check-voting-fork.mts`; evidence:
+`docs/ens/main-app-voting-fork.json`; user guide: `docs/MAIN_APP_VOTING.md`.
+No public write was performed and no new World proof was verified in that test.
+
+For the public demonstration, the remaining request is the corrected event
+described at the end of this handoff, with its exact criteria, close time and
+setup receipts. Keep event 3 and existing routing unchanged. B's owner and second
+wallet can challenge/vote directly in the main app; A can use it or the admin
+portal for the third elector. An unchallenged proposal needs no ballots; the
+challenged demo needs two matching votes out of the frozen three. Existing World
+Sandbox configuration and the capacity signer should not be recreated.
+
 Current handoff — 6 November 2026: PR #9 is integrated locally with the app/API. Use the latest sections below; early scaffold notes are historical. Existing capacity signer, ENS records and deployments are preserved.
 
 The reconciled workspace combines A's protocol/math/CRE/bot scaffolds with B's runnable application, shared proposed types, fixture flow and integration boundaries. Both histories are preserved. A's Aqua/SwapVM smoke implementation is also preserved; the production LOPMM engine is the next step.
@@ -67,3 +91,16 @@ First amount-based UI purchase is verified on Etherscan and directly on Sepolia:
 The user also successfully claimed earlier position #1: 0x1c3516359d57f459ec9d0711561fcd263ceacf0f82ecf5a4b590656ef200ac70, block 12072328, exactly 0.4 test tokens transferred to the holder. Claim event, token transfer and position claimed state independently verified. Evidence: docs/live/first-amount-ui-purchase-sepolia.json.
 
 Next joint step: event 1 is still unresolved. Use its real frozen criteria through the existing admin/resolver flow, then the holder can claim #2 if payable and we can verify that settlement. Preserve the current namespace, signer and deployed proxies. No setup needs repeating. App integration and public evidence are included in this reconciliation.
+
+
+## Corrected ENS demo event request — 6 November 2026
+
+Event 3 setup receipts, three electors, ENS context and the main-app view are confirmed. Its import preview currently returns OutsideWindow as expected before close. Its frozen question, however, requires importing before close while the resolver rejects import before close. The user chose a new event rather than a No demonstration on event 3.
+
+Please use event 4 if free (otherwise report the free ID so the event-name wording can be updated), with this exact ASCII criterion:
+
+Will both ENS records for event4.mumbai.vertigo-mumbai-2026.eth (org.vertigo.outcome and org.vertigo.outcome.signature) be published before this event closes, with the signature valid for the designated proposer and matching outcome payload?
+
+Criteria hash for that exact event-4 string: 0xe78155ad7774f7f42a23c01cdd6b33d759dcc61698ab17253ebdb21ed3c87795.
+
+Keep Mumbai engine and the current vote resolver. Keep proposer 0x034501cA001DcD286D9705AdaFbA21416c7734A0 and the same three gate-bound member wallets. Close two hours after the new setup. Publish matching text and open the vote before close. Preserve event 3, existing positions, bindings and ENS routing. Return the event ID, criteria hash, exact closesAt/import deadline in UTC and IST, and setup receipts. This tests publication before close and import after close without contradicting the question. No new event or proposal was broadcast by B.

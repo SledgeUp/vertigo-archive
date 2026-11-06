@@ -1,0 +1,129 @@
+{
+  "checkedAtUtc": "2026-11-06T12:03:32.101Z",
+  "block": "12076442",
+  "chainTime": "1793966604",
+  "squad": "mumbai.vertigo-mumbai-2026.eth",
+  "actualResolver": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+  "engineRecord": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "events": [
+    {
+      "eventId": 3,
+      "defined": true,
+      "info": {
+        "criteriaHash": "0x5a946f91a5aa64ac265eadd0eabe826a6e04e2cee7492068723b2e7195161ff9",
+        "closesAt": "1793971788",
+        "resolved": false,
+        "outcome": 0,
+        "resolver": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8"
+      },
+      "state": 0,
+      "vote": {
+        "phase": "open",
+        "proposer": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+        "electorate": [
+          "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+          "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2"
+        ],
+        "electorateSize": 3,
+        "closesAt": 1793971788,
+        "proposeBy": 1793972388,
+        "proposal": null,
+        "evidence": "",
+        "proposedAt": 0,
+        "challengeBy": null,
+        "challenger": null,
+        "challengeReason": "",
+        "voteBy": null,
+        "tally": {
+          "no": 0,
+          "yes": 0,
+          "void": 0
+        },
+        "majority": 2,
+        "finalizable": false,
+        "finalizableOutcome": null,
+        "outcome": null
+      },
+      "imported": {
+        "eventNode": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "payloadHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "resolver": "0x0000000000000000000000000000000000000000",
+        "deadline": "0"
+      },
+      "records": [
+        {
+          "key": "org.vertigo.outcome",
+          "populated": false,
+          "value": ""
+        },
+        {
+          "key": "org.vertigo.outcome.signature",
+          "populated": false
+        }
+      ],
+      "preview": {
+        "ok": false,
+        "reason": "OutsideWindow"
+      }
+    },
+    {
+      "eventId": 4,
+      "defined": false,
+      "info": {
+        "criteriaHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "closesAt": "0",
+        "resolved": false,
+        "outcome": 0,
+        "resolver": "0x0000000000000000000000000000000000000000"
+      },
+      "state": 1,
+      "vote": {
+        "phase": "none",
+        "proposer": "0x0000000000000000000000000000000000000000",
+        "electorate": [],
+        "electorateSize": 0,
+        "closesAt": 0,
+        "proposeBy": 600,
+        "proposal": null,
+        "evidence": "",
+        "proposedAt": 0,
+        "challengeBy": null,
+        "challenger": null,
+        "challengeReason": "",
+        "voteBy": null,
+        "tally": {
+          "no": 0,
+          "yes": 0,
+          "void": 0
+        },
+        "majority": 1,
+        "finalizable": false,
+        "finalizableOutcome": null,
+        "outcome": null
+      },
+      "imported": {
+        "eventNode": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "payloadHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "resolver": "0x0000000000000000000000000000000000000000",
+        "deadline": "0"
+      },
+      "records": [
+        {
+          "key": "org.vertigo.outcome",
+          "populated": false,
+          "value": ""
+        },
+        {
+          "key": "org.vertigo.outcome.signature",
+          "populated": false
+        }
+      ],
+      "preview": {
+        "ok": false,
+        "reason": "InvalidPhase"
+      }
+    }
+  ],
+  "broadcast": false
+}

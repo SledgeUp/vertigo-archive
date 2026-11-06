@@ -80,6 +80,7 @@ export class LiveService {
     for (const squad of squads)
       this.discovered.set(squad.engine.toLowerCase(), squad);
     return wire({
+      voteResolver: this.manifest.voteResolver,
       factory: this.manifest.factory,
       registry: this.manifest.registry,
       collateral: this.manifest.collateral,
@@ -285,6 +286,7 @@ export class LiveService {
       : null;
     return wire({
       engineId: id,
+      voteResolver: this.manifest.voteResolver,
       ...snap,
       events: events.filter((e) => e.criteriaHash !== "0x" + "00".repeat(32)),
       balance,
@@ -454,9 +456,9 @@ export class LiveService {
     return wire({
       positions: page.map((p) => ({
         ...p,
-        canClaim: p.status === "claimable",
+        canClaim: p.status === "claimable" || p.status === "lost",
         claim:
-          p.status === "claimable"
+          p.status === "claimable" || p.status === "lost"
             ? buildClaimTransaction(this.engine(id), p.positionId)
             : null,
       })),
