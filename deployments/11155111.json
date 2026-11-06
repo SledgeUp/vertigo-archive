@@ -355,5 +355,97 @@
       }
     ],
     "etherscanVerified": true
+  },
+  "voteResolverEnsUpgrade": {
+    "note": "In-place UUPS upgrade to v2: proposeFromEns imports the designated proposer's EIP-712-signed outcome from ENS (docs/ENS_OUTCOME_SIGNATURE.md). Proxy address and all vote state unchanged.",
+    "proxy": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+    "previousImplementation": "0xb60268b4cd58ae217bb6dcf65c3c3daa2295bf5b",
+    "implementation": "0x65A96D6A55B891CE95dD1dA3F5F82c49c9D1dAD0",
+    "universalResolver": "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
+    "ensResolver": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+    "registeredNames": [
+      {
+        "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+        "name": "mumbai.vertigo-mumbai-2026.eth",
+        "dnsName": "0x066d756d626169137665727469676f2d6d756d6261692d323032360365746800",
+        "node": "0x7668f96f9e1d27c74fed6c3158390a045ef7d122f510ab2ab4949c54f676593f"
+      }
+    ],
+    "eip712": {
+      "name": "VertigoEnsOutcome",
+      "version": "1",
+      "chainId": 11155111,
+      "verifyingContract": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+      "primaryType": "EnsOutcome(address engine,uint8 eventId,bytes32 eventNode,bytes32 criteriaHash,uint64 closesAt,bytes32 payloadHash,uint64 deadline)"
+    },
+    "transactions": [
+      {
+        "contract": "SquadVoteResolver",
+        "function": "create implementation",
+        "address": "0x65a96d6a55b891ce95dd1da3f5f82c49c9d1dad0",
+        "hash": "0x19227758d9ff348499418924cd42be9f7987921b936c2cc3426e9fc6231a4043",
+        "block": 12075051,
+        "gasUsed": 28363704,
+        "status": 1
+      },
+      {
+        "contract": "SquadVoteResolver",
+        "function": "upgradeToAndCall(address,bytes)",
+        "address": "0x4b76ee3dea8e937676f28ea0384c1d5f03cd70b8",
+        "hash": "0x23de38671ba0839cf56d08e9db8c837d23686f300b3348eb9cc3bfd51df6ea73",
+        "block": 12075052,
+        "gasUsed": 284795,
+        "status": 1
+      },
+      {
+        "contract": "SquadVoteResolver",
+        "function": "registerEnsName(address,bytes)",
+        "address": "0x4b76ee3dea8e937676f28ea0384c1d5f03cd70b8",
+        "hash": "0xf24250aa8e85e08cf80984efa8d639e01591581b7cfff03c8457c0ea44dbc8a8",
+        "block": 12075053,
+        "gasUsed": 284581,
+        "status": 1
+      }
+    ],
+    "forkRehearsal": "test/integration/SquadVotingEnsFork.t.sol against live Universal Resolver, ENS resolver and proxies",
+    "digestCheck": "docs/ens/outcome-signature-digest-sepolia.json",
+    "etherscanVerified": true
+  },
+  "hackathonSquads": {
+    "note": "Demo squads named after ETHGlobal 2026 hackathons (script/CreateHackathonSquads.s.sol). Each: 10,000 vTEST funding, 8 connected events (closesAt 1794205992, resolver = deployer), published criteria text and 5 parlay presets. No ENS name.",
+    "squads": [
+      {
+        "index": 2,
+        "name": "Tokyo Squad",
+        "engine": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+        "positions": "0xA1d0097b21cDD79E512ed4378789603d959459b4"
+      },
+      {
+        "index": 3,
+        "name": "Cannes Squad",
+        "engine": "0x9e668534654de813CEA47FD9adc75c25764ef9d2",
+        "positions": "0xd1a2a267785d9B5B34E9c9b352de71820D97b6cb"
+      },
+      {
+        "index": 4,
+        "name": "New York Squad",
+        "engine": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+        "positions": "0xDE5A4774819359Ee144642C7b316330f72a8E7ec"
+      },
+      {
+        "index": 5,
+        "name": "Lisbon Squad",
+        "engine": "0x7bc1512929FCd92a1D867c8805A59E3faF7f477b",
+        "positions": "0xb35dE6F4674323d85dBee3CEe534C912525aE6e6"
+      },
+      {
+        "index": 6,
+        "name": "HackMoney Squad",
+        "engine": "0x9423b0bb5254ae27bF54Ce88F2e226458555b156",
+        "positions": "0x61992133549aD5919c5B36BC0c89240715417238"
+      }
+    ],
+    "successfulTransactions": 71,
+    "broadcastLogs": "local Foundry broadcast logs (gitignored): 52 of 71 confirmed before RPC nonce lag, then an idempotent rerun confirmed the remaining 19"
   }
 }
