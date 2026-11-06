@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   createWalletClient,
   createPublicClient,
@@ -21,8 +21,8 @@ import { addMarketLeg } from "../lib/trading-selection";
 import { Voting } from "./voting";
 import { Activity } from "./activity";
 import { EnsOutcomes } from "./ens-outcomes";
+import { SquadWorkspace } from "../components/SquadWorkspace";
 import { Squads } from "./squads";
-import { EventSheet, type SheetTarget } from "../components/EventSheet";
 import { EnsPermissions } from "./ens-permissions";
 const api = createClient();
 const EMPTY_EVENTS: any[] = [];
@@ -74,7 +74,6 @@ export function LiveTrading({
   useEffect(() => {
     void refreshSquads().catch((e) => setError(e.message));
   }, []);
-  const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [sales, setSales] = useState<Record<string, any>>({});
   const [engine, setEngine] = useState("mumbai"),
     [market, setMarket] = useState<any>(null),
@@ -185,21 +184,51 @@ export function LiveTrading({
       throw new Error("Transaction reverted. Review a fresh quote.");
     return h;
   }
-  async function list(reset = false) {
-    const r = await api.request<any>(
-      `/api/live/positions?engine=${engine}&cursor=${reset ? 1 : (cursor ?? 1)}`,
-    );
-    setPositions((p) =>
-      reset
-        ? r.positions
-        : [
-            ...p,
-            ...r.positions.filter(
-              (n: any) => !p.some((old) => old.positionId === n.positionId),
-            ),
-          ],
-    );
-    setCursor(r.nextCursor);
+  const [positionsLoading, setPositionsLoading] = useState(false);
+  const [positionsError, setPositionsError] = useState("");
+  const positionsGeneration = useRef(0);
+  useEffect(() => {
+    const generation = ++positionsGeneration.current;
+    if (activeTab !== "Positions" || !wallet) {
+      setPositionsLoading(false);
+      setPositionsError("");
+      return;
+    }
+    void list(true, generation).catch(() => {});
+    return () => {
+      positionsGeneration.current++;
+    };
+  }, [activeTab, engine, wallet]);
+  async function list(reset = false, generation = positionsGeneration.current) {
+    if (!wallet) return;
+    setPositionsLoading(true);
+    setPositionsError("");
+    try {
+      const r = await api.request<any>(
+        `/api/live/positions?engine=${engine}&cursor=${reset ? 1 : (cursor ?? 1)}`,
+      );
+      if (generation !== positionsGeneration.current) return;
+      setPositions((p) =>
+        reset
+          ? r.positions
+          : [
+              ...p,
+              ...r.positions.filter(
+                (n: any) => !p.some((old) => old.positionId === n.positionId),
+              ),
+            ],
+      );
+      setCursor(r.nextCursor);
+    } catch (e) {
+      if (generation === positionsGeneration.current)
+        setPositionsError(
+          "Positions could not be loaded. Please retry in a moment.",
+        );
+      throw e;
+    } finally {
+      if (generation === positionsGeneration.current)
+        setPositionsLoading(false);
+    }
   }
   function select(eventId: number, yes: boolean) {
     setQuote(null);
@@ -360,7 +389,8 @@ export function LiveTrading({
       functionName: "getApproved",
       args: [BigInt(id)],
     });
-    if (approved.toLowerCase() !== String(sale.spender).toLowerCase()) await send(sale.approve);
+    if (approved.toLowerCase() !== String(sale.spender).toLowerCase())
+      await send(sale.approve);
     try {
       await send(sale.transaction);
     } catch (e) {
@@ -371,6 +401,9 @@ export function LiveTrading({
     setSales((all) => ({ ...all, [id]: undefined }));
     await list(true);
     await load();
+    void loadEngineHistory(market.engine, true)
+      .then(() => setHistoryRevision((v) => v + 1))
+      .catch(() => {});
     setNotice(
       `Sold position #${id} for ${sale.refund} test tokens via ${sale.venue === "uniswap" ? "Uniswap v4" : "1inch Aqua"}.`,
     );
@@ -448,44 +481,18 @@ export function LiveTrading({
     setIncoming(null);
   }, [incoming, market]);
 
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
-  useEffect(() => {
-    setSearch("");
-    setCategory("All");
-  }, [engine]);
-  const categories = [
-    ...new Set<string>(
-      (market?.events || []).map((e: any) => e.category).filter(Boolean),
-    ),
-  ];
-  const shownEvents = (market?.events || []).filter(
-    (e: any) =>
-      (category === "All" || e.category === category) &&
-      `${e.title || e.publishedText || e.question}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  );
-
   const openEvents: any[] = market?.events ?? [];
   const eventName = (id: number) => {
     const e = openEvents.find((x) => x.id === id);
     return e ? e.title || e.publishedText || e.question : `Event ${id}`;
   };
-  const stateOf = (e: any) =>
-    e.resolved
-      ? "Resolved"
-      : Date.now() / 1000 >= Number(e.closesAt)
-        ? "Closed"
-        : "Open";
-
   return (
     <section className="live-trading">
       {(busy || error || notice || hash) && (
         <div className="lt-messages">
           {busy && (
             <p role="status" className="message">
-              Waiting for the RPC or your wallet…
+              Waiting for confirmation…
             </p>
           )}
           {error && (
@@ -541,73 +548,9 @@ export function LiveTrading({
             pools={livePools}
             onBuy={queueMarket}
           />
-          <div className="lt-toolbar">
-            <label className="lt-market">
-              <span>Market</span>
-              <select
-                value={engine}
-                disabled={busy}
-                onChange={(e) => {
-                  setError("");
-                  setEngine(e.target.value);
-                }}
-              >
-                {!engines.some((e: any) => e.id === engine) && (
-                  <option value={engine}>Loading saved pool…</option>
-                )}
-                {engines.map((e: any) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() => void run(load)}
-            >
-              Refresh
-            </button>
-            <button
-              className="secondary"
-              disabled={busy || !wallet}
-              onClick={onVerify}
-            >
-              Verify with World ID
-            </button>
-            {market && (
-              <button
-                className="secondary"
-                disabled={busy || !wallet}
-                onClick={() => void run(mint)}
-              >
-                Get 20 vTEST
-              </button>
-            )}
-          </div>
-
-          {squadData?.featuredPools?.length > 0 && (
-            <div className="featured-pools" aria-label="New event collections">
-              {squadData.featuredPools.map((p: any) => (
-                <button
-                  key={p.engine}
-                  disabled={busy}
-                  aria-pressed={engine.toLowerCase() === p.engine.toLowerCase()}
-                  onClick={() => setEngine(p.engine.toLowerCase())}
-                >
-                  <span className="mini-label">
-                    New collection · {p.count} events
-                  </span>
-                  <strong>{p.name}</strong>
-                  <span>Explore →</span>
-                </button>
-              ))}
-            </div>
-          )}
           {!market && !error && (
             <p role="status" className="lt-loading">
-              Loading contract state from Sepolia…
+              Loading market…
             </p>
           )}
 
@@ -636,157 +579,6 @@ export function LiveTrading({
             onBuy={queueMarket}
             revision={historyRevision}
           />
-          <details className="pool-event-list">
-            <summary>Build a slip from this pool</summary>
-            {market && (
-              <div className="market-browser">
-                <div className="market-browser-head">
-                  <div>
-                    <span className="mini-label">
-                      {current?.name || "Markets"}
-                    </span>
-                    <h2>
-                      Explore events <small>{market.events.length}</small>
-                    </h2>
-                  </div>
-                  <label className="market-search">
-                    <span className="sr-only">Search this pool</span>
-                    <input
-                      type="search"
-                      placeholder="Search this pool…"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                  </label>
-                </div>
-                {categories.length > 0 && (
-                  <div
-                    className="category-filters"
-                    aria-label="Event categories"
-                  >
-                    {["All", ...categories].map((c) => (
-                      <button
-                        key={c}
-                        aria-pressed={category === c}
-                        onClick={() => setCategory(c)}
-                      >
-                        {c}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {!shownEvents.length && (
-                  <p role="status">
-                    No matching events. Try another search or category.
-                  </p>
-                )}
-              </div>
-            )}
-            {market && (
-              <div className="live-events">
-                {shownEvents.map((e: any, index: number) => {
-                  const prob = Number(e.probability) * 100;
-                  const chosen = legs.find((l) => l.eventId === e.id);
-                  return (
-                    <article
-                      key={e.id}
-                      id={`live-event-${e.id}`}
-                      className={`is-clickable${chosen ? " is-chosen" : ""}`}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`Open market: ${e.publishedText || e.question}`}
-                      onClick={(ev) => {
-                        if ((ev.target as HTMLElement).closest("button, a"))
-                          return;
-                        setSheet({
-                          kind: "live",
-                          engine: market.engine,
-                          positions: market.positions,
-                          eventId: e.id,
-                          text: e.title || e.publishedText || e.question,
-                          squad: displayName(
-                            current?.ensName || current?.name || engine,
-                          ),
-                          onBuy:
-                            e.state === 0 && !busy
-                              ? (yes) => select(e.id, yes)
-                              : undefined,
-                          unavailable: "This market is no longer open.",
-                        });
-                      }}
-                      onKeyDown={(ev) => {
-                        if (
-                          ev.target !== ev.currentTarget ||
-                          (ev.key !== "Enter" && ev.key !== " ")
-                        )
-                          return;
-                        ev.preventDefault();
-                        (ev.currentTarget as HTMLElement).click();
-                      }}
-                    >
-                      <header>
-                        <span className="v-index">
-                          {e.category || `Event ${e.id}`}
-                        </span>
-                        <span
-                          className={`state state-${stateOf(e).toLowerCase()}`}
-                        >
-                          {stateOf(e)}
-                        </span>
-                      </header>
-                      <h3>{e.title || e.publishedText || e.question}</h3>
-                      {e.measurementDate && (
-                        <p className="fine">
-                          English Wikipedia views ·{" "}
-                          {new Date(
-                            `${e.measurementDate}T00:00:00Z`,
-                          ).toLocaleDateString(undefined, {
-                            day: "numeric",
-                            month: "short",
-                            timeZone: "UTC",
-                          })}{" "}
-                          UTC
-                        </p>
-                      )}
-                      <details className="event-rules">
-                        <summary>How this resolves</summary>
-                        <p>{e.publishedText || e.question}</p>
-                        <p className="mono">
-                          Resolver {e.resolver} · Criteria {e.criteriaHash}
-                        </p>
-                      </details>
-                      <div className="prob">
-                        <span className="num">{prob.toFixed(1)}</span>
-                        <small>% Yes</small>
-                        <span className="prob-bar">
-                          <i style={{ width: `${Math.min(100, prob)}%` }} />
-                        </span>
-                      </div>
-                      <div className="sides">
-                        {[true, false].map((yes) => (
-                          <button
-                            key={String(yes)}
-                            className={`side ${yes ? "yes" : "no"}`}
-                            aria-pressed={legs.some(
-                              (l) => l.eventId === e.id && l.yes === yes,
-                            )}
-                            disabled={busy || e.state !== 0}
-                            onClick={() => select(e.id, yes)}
-                          >
-                            {yes ? "Yes" : "No"}
-                          </button>
-                        ))}
-                      </div>
-                      <p className="fine meta">
-                        Closes{" "}
-                        {new Date(Number(e.closesAt) * 1000).toLocaleString()}
-                      </p>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </details>
         </div>
 
         <aside
@@ -848,6 +640,14 @@ export function LiveTrading({
             )}
           </div>
 
+          <button
+            className="secondary full lt-funding"
+            disabled={busy || !wallet || !market}
+            onClick={() => void run(mint)}
+          >
+            + Get 20 vTEST
+          </button>
+
           <label className="lt-amount">
             <span>Amount to spend</span>
             <div className="lt-amount-field">
@@ -872,7 +672,7 @@ export function LiveTrading({
             disabled={busy || !wallet || !legs.length}
             onClick={() => void run(getQuote)}
           >
-            Get real quote and payouts
+            Review price & payouts
           </button>
 
           {quote && (
@@ -936,7 +736,7 @@ export function LiveTrading({
                 }
                 onClick={() => void run(buy)}
               >
-                Approve if needed, then buy position
+                Buy position
               </button>
             </div>
           )}
@@ -949,7 +749,6 @@ export function LiveTrading({
               Verify confirmed purchase
             </button>
           )}
-          <p className="slip-disclaimer">Sepolia · vTEST has no cash value.</p>
         </aside>
       </div>
 
@@ -958,6 +757,9 @@ export function LiveTrading({
           <div>
             <span className="mini-label">Portfolio</span>
             <h2>Your positions</h2>
+            <p className="fine">
+              {current?.name || "Selected squad"} · {positions.length} loaded
+            </p>
           </div>
           <div className="lt-toolbar">
             <button
@@ -965,23 +767,48 @@ export function LiveTrading({
               disabled={busy || !wallet}
               onClick={() => void run(() => list(true))}
             >
-              Refresh owned positions
+              Refresh positions
             </button>
-            {cursor !== null && (
+            {cursor !== null && positions.length > 0 && (
               <button
                 className="secondary"
                 disabled={busy || !wallet}
                 onClick={() => void run(() => list())}
               >
-                Scan next positions
+                Load more positions
               </button>
             )}
           </div>
         </div>
-        {positions.length === 0 && (
+        <div className="filters live-filters" aria-label="Positions by squad">
+          {engines.map((e) => (
+            <button
+              className="filter"
+              aria-pressed={engine === e.id}
+              disabled={busy}
+              key={e.id}
+              onClick={() => setEngine(e.id)}
+            >
+              {e.name}
+            </button>
+          ))}
+        </div>
+        {positionsError && (
+          <div className="message error" role="alert">
+            {positionsError}{" "}
+            <button
+              disabled={positionsLoading}
+              onClick={() => void list(true).catch(() => {})}
+            >
+              Retry positions
+            </button>
+          </div>
+        )}
+        {positionsLoading && <p role="status">Loading your positions…</p>}
+        {!positionsLoading && !positionsError && positions.length === 0 && (
           <div className="empty-state">
             {wallet
-              ? "No positions loaded yet. Refresh to scan this market."
+              ? "No positions in this squad yet. Choose a market to make your first prediction."
               : "Connect a wallet to see its positions."}
           </div>
         )}
@@ -998,18 +825,48 @@ export function LiveTrading({
               </header>
               <h3 className="num">#{p.positionId}</h3>
               <p className="fine mono">Owner {String(p.owner).slice(0, 10)}…</p>
-              <div className="lt-payouts">
-                {p.payoutsWad.map((v: string, i: number) => (
-                  <span key={i} className="num">
-                    {Number(formatUnits(BigInt(v), 18)).toLocaleString(
-                      undefined,
-                      {
-                        maximumFractionDigits: 4,
-                      },
-                    )}
-                  </span>
+              <ul className="position-legs">
+                {p.legs.map((leg: any) => (
+                  <li key={leg.eventId}>
+                    <span className={leg.yes ? "pos" : "neg"}>
+                      {leg.yes ? "Yes" : "No"}
+                    </span>
+                    <span>{eventName(leg.eventId)}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
+              <p className="fine">
+                Paid {formatUnits(BigInt(p.paidUsdc), 6)} vTEST
+              </p>
+              <details className="position-payouts">
+                <summary>Possible payouts</summary>
+                <div className="payout-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Event outcomes</th>
+                        <th>Payout · vTEST</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {p.payoutsWad.map((value: string, pattern: number) => (
+                        <tr key={pattern}>
+                          <td>
+                            {p.legs
+                              .map(
+                                (leg: any, index: number) =>
+                                  `#${leg.eventId} ${(pattern >> (p.legs.length - 1 - index)) & 1 ? "Yes" : "No"}`,
+                              )
+                              .join(" · ")}
+                          </td>
+                          <td>{formatUnits(BigInt(value), 18)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+
               <p>
                 {p.status === "sold"
                   ? `Sold for ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens (paid ${formatUnits(BigInt(p.paidUsdc), 6)}).`
@@ -1051,7 +908,9 @@ export function LiveTrading({
                   >
                     {p.status === "lost"
                       ? "Close zero-payout position"
-                      : "Simulate and claim"}
+                      : p.status === "claimed"
+                        ? "Claimed"
+                        : "Claim payout"}
                   </button>
                   <p className="fine">
                     {p.status === "open" && p.legs.length > 1
@@ -1066,60 +925,80 @@ export function LiveTrading({
       </div>
 
       <div className="lt-squad" hidden={activeTab !== "Squad" && !joinMode}>
-        <button className="secondary" disabled={busy} onClick={onTrade}>
-          Trade the selected squad
-        </button>
-        <Squads
+        <SquadWorkspace
+          name={current?.name || "Your squad"}
+          engine={market?.engine}
+          members={market?.squad?.members?.length ?? 0}
+          events={market?.events?.length ?? 0}
           wallet={wallet}
-          engine={engine}
-          market={market}
-          data={squadData}
-          clients={clients}
-          send={send}
-          run={run}
           busy={busy}
-          refresh={async () => {
-            await refreshSquads();
-            await load();
-          }}
-          choose={(id: string) =>
-            setEngine(
-              squadData?.engines.find(
-                (e: any) =>
-                  e.id === id || e.address.toLowerCase() === id.toLowerCase(),
-              )?.id || id,
-            )
+          onTrade={onTrade}
+          picker={
+            <select
+              aria-label="Selected squad"
+              value={engine}
+              disabled={busy}
+              onChange={(e) => setEngine(e.target.value)}
+            >
+              {engines.map((e: any) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </select>
           }
-        />
-        <Voting
-          engine={engine}
-          market={market}
-          wallet={wallet}
-          send={send}
-          run={run}
-          busy={busy}
-          active={activeTab === "Squad"}
-          refresh={async () => {
-            await load();
-            if (wallet) await list(true);
-          }}
-        />
-        <EnsOutcomes
-          engine={engine}
-          market={market}
-          wallet={wallet}
-          clients={clients}
-          send={send}
-          run={run}
-          busy={busy}
-        />
-        <EnsPermissions wallet={wallet} provider={provider} parent={parent} />
+        >
+          <Squads
+            wallet={wallet}
+            engine={engine}
+            market={market}
+            data={squadData}
+            clients={clients}
+            send={send}
+            run={run}
+            busy={busy}
+            refresh={async () => {
+              await refreshSquads();
+              await load();
+            }}
+            choose={(id: string) =>
+              setEngine(
+                squadData?.engines.find(
+                  (e: any) =>
+                    e.id === id || e.address.toLowerCase() === id.toLowerCase(),
+                )?.id || id,
+              )
+            }
+          />
+          <Voting
+            engine={engine}
+            market={market}
+            wallet={wallet}
+            send={send}
+            run={run}
+            busy={busy}
+            active={activeTab === "Squad"}
+            refresh={async () => {
+              await load();
+              if (wallet) await list(true);
+            }}
+          />
+          <EnsOutcomes
+            engine={engine}
+            market={market}
+            wallet={wallet}
+            clients={clients}
+            send={send}
+            run={run}
+            busy={busy}
+          />
+          <EnsPermissions wallet={wallet} provider={provider} parent={parent} />
+          <Activity
+            engine={engine}
+            active={activeTab === "Squad" || joinMode}
+          />
+        </SquadWorkspace>
       </div>
-      <Activity
-        engine={engine}
-        active={activeTab === "Squad" || activeTab === "Positions"}
-      />
-      {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
     </section>
   );
 }

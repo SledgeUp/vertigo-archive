@@ -8,6 +8,61 @@ Mumbai stays dual and the other squads stay on 1inch. A second seeding round add
 including the first trades on Internet Pulse and Culture Club. Demo traders are the same labelled
 wallets with synthetic human IDs; vouchers were signed with the backend capacity signer, so the gate
 signer was not rotated. Receipts: `deployments/11155111.json` → `venueSplit`, `demoActivity2`.
+## App-wide audit and deployment reconciliation — 7 November 2026
+
+Pulled PR #27 and installed its locked dependencies, preserving async storage,
+Redis/serverless hosting and the read-only RPC proxy. Removed the navbar network
+badge, collection widgets, duplicate Explore pool dropdown/event browser, seeded
+activity banner, repeated network copy and footer prototype label. World
+verification is in the navbar; test funding is next to the trade balance.
+Explore now has search, topic categories and compact squad filters. Position
+cards show selected questions/sides and labelled scenario payouts. Market sheets
+use short questions with full rules under Resolution details; percentages no
+longer appear as fixed cent prices. The duplicate Positions activity feed is
+removed; squad history stays in its dedicated view.
+
+Positions load automatically when entering the portfolio or changing wallets or
+pools, with loading/error/retry states and stale-response protection. SDK log
+reads split provider-limited ranges without hiding failures. Local RPC was a
+single rate-limited public node; the gitignored local configuration now uses the
+existing deployed read-only proxy first and retains the public fallback. World,
+ENS, capacity keys and identity storage were unchanged.
+
+Validation: 388 tests (112 app/helpers, 220 contracts, 18 pricing, 38 SDK), all
+three production builds, and final frontend checks passed; six optional fork
+cases skipped. Real API history returned 13 public entries. The actual API
+positions service returned Mumbai #1 claimed/#2 open for 0x0345…34A0 and #3–6
+open for 0x860e…03d2, with correct single-event sell eligibility. Browser checks
+covered repaired activity, categories/search, chart-to-slip pool/side routing,
+portfolio empty states and mobile layout. No new wallet transaction or World
+App verification was performed. Hosted World App tests still require user
+signatures; these checks do not claim a new hosted buy/sell/resolve/claim cycle.
+
+## Activity integrated into squad navigation — 7 November 2026
+
+Moved the trailing squad activity feed into a fifth workspace view, Activity.
+Added a timeline, event-type labels, compact transaction links, filter/refresh
+toolbar, empty/loading states and expandable scan details. Positions retains
+its existing activity feed. Frontend types and production build passed; browser
+checks confirmed navigation, placement and retry behavior. Live history returned
+a provider rate-limit error during verification, independently reproduced with
+the configured read client; populated timeline data could not be verified in
+that check. No provider settings or transaction behavior changed.
+
+## Squad workspace redesign — 7 November 2026
+
+Replaced the long Squads page with four focused views: squad management,
+voting, ENS result publication and ENS permissions. Added a shared squad
+selector with member/event counts, squad directory cards, compact member rows,
+separate event/invitation/shared-slip tools, and setup progress messages.
+Publication has a sign → publish → import guide; detailed rules are expandable.
+Panels stay mounted so switching views preserves drafts and review state.
+The prior proposer-wallet and missing-record explanations are retained.
+
+Frontend types and production build passed. Browser checks covered desktop
+and 390px mobile layouts, navigation across all four views, creation form draft
+retention and existing permission controls. No wallet transactions were sent
+during this UI check; contract and API transaction behavior was retained.
 
 ## Reconciled PRs 23–26 — 7 November 2026
 

@@ -154,7 +154,7 @@ export function SquadGlobe({
       lat: s.at.lat,
       lng: s.at.lng,
       label: s.name,
-      detail: "Live on Sepolia",
+      detail: "Squad markets",
       kind: s.name === "Public market" ? "public" : "squad",
       tone: s.id === selected ? "accent" : "muted",
       weight: 0.35,
@@ -248,7 +248,7 @@ export function SquadGlobe({
             <header>
               <div>
                 <span className="mini-label">
-                  {squad ? "Live on Sepolia" : "Sample squad · fixture"}
+                  {squad ? "Squad markets" : "Sample squad · fixture"}
                 </span>
                 <h3>{squad ? squad.name : "Mumbai builders"}</h3>
                 {focus && <span className="v-coord">{formatCoord(focus)}</span>}
@@ -352,7 +352,7 @@ export function SquadGlobe({
                   </ol>
                 )}
                 <p className="fine">
-                  Live on Sepolia. Select a market to see its price history and
+                  Squad markets. Select a market to see its price history and
                   activity.
                 </p>
               </>
@@ -388,7 +388,7 @@ export function SquadGlobe({
       {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
       <div className="graph-caption">
         <span>
-          Select a squad name to zoom in · grey squads are live on Sepolia
+          Select a squad to explore its markets
         </span>
         <span className="v-coord">{formatCoord(focus ?? MUMBAI)}</span>
       </div>

@@ -60,7 +60,10 @@ export function Activity({
     } catch (e) {
       if (expected === generation.current)
         setError(
-          e instanceof Error ? e.message : "History could not be loaded.",
+          e instanceof Error &&
+            e.message !== "The request could not be completed."
+            ? e.message
+            : "History is temporarily unavailable. Please retry shortly.",
         );
     } finally {
       if (expected === generation.current) {
@@ -86,27 +89,33 @@ export function Activity({
   // Refresh explicitly so automatic polling never removes a user's expanded history.
   if (!active) return null;
   return (
-    <section aria-label="Live activity">
-      <h2>Live activity</h2>
+    <section className="activity-feed" aria-label="Live activity">
+      <header className="af-heading">
+        <div>
+          <span className="sw-eyebrow">Squad history</span>
+          <h2>What’s happening</h2>
+        </div>
+        <span className="sw-badge">Onchain</span>
+      </header>
       <p>
-        History for the selected pool. Includes trades, signed ENS imports,
-        resolutions and claims. New transactions appear after two more blocks. A
-        resolution entry may come from a vote or the engine owner's
-        administrative override.
+        Trades, published results and payouts for the selected squad. New
+        activity appears after two confirmations.
       </p>
-      <label>
-        Activity type{" "}
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">All activity</option>
-          <option value="trade">Trades</option>
-          <option value="ens-import">ENS imports</option>
-          <option value="resolution">Resolutions</option>
-          <option value="claim">Claims</option>
-        </select>
-      </label>
-      <button disabled={loading} onClick={() => void load(false)}>
-        Refresh latest activity
-      </button>
+      <div className="af-controls">
+        <label>
+          Activity type{" "}
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">All activity</option>
+            <option value="trade">Trades</option>
+            <option value="ens-import">ENS imports</option>
+            <option value="resolution">Resolutions</option>
+            <option value="claim">Claims</option>
+          </select>
+        </label>
+        <button disabled={loading} onClick={() => void load(false)}>
+          {loading ? "Refreshing…" : "Refresh activity"}
+        </button>
+      </div>
       {error && (
         <p role="alert">
           {error}{" "}
@@ -115,40 +124,68 @@ export function Activity({
           </button>
         </p>
       )}
-      <div aria-live="polite">
+      <div className="af-count" aria-live="polite">
         {loading
           ? "Loading onchain history…"
           : `${items.length} entries loaded.`}
       </div>
-      <ol>
+      <ol className="af-timeline">
         {items
           .filter((i) => filter === "all" || i.kind === filter)
           .map((i) => (
             <li key={`${i.transactionHash}:${i.logIndex}`}>
-              <p>{describe(i)}</p>
-              <a
-                href={`https://sepolia.etherscan.io/tx/${i.transactionHash}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                View transaction · block {i.blockNumber} · log {i.logIndex}
-              </a>
+              <span className={`af-dot af-${i.kind}`} aria-hidden="true">
+                {i.kind === "trade"
+                  ? "↗"
+                  : i.kind === "claim"
+                    ? "↓"
+                    : i.kind === "ens-import"
+                      ? "↳"
+                      : "✓"}
+              </span>
+              <div className="af-entry">
+                <span className="af-kind">
+                  {i.kind === "trade"
+                    ? "Position purchased"
+                    : i.kind === "claim"
+                      ? "Position settled"
+                      : i.kind === "ens-import"
+                        ? "ENS result imported"
+                        : "Event resolved"}
+                </span>
+                <p>{describe(i)}</p>
+                <a
+                  href={`https://sepolia.etherscan.io/tx/${i.transactionHash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View transaction ↗
+                </a>
+                <span className="af-block">Block {i.blockNumber}</span>
+              </div>
             </li>
           ))}
       </ol>
       {!loading &&
         range &&
         !items.some((i) => filter === "all" || i.kind === filter) && (
-          <p>
-            No matching activity in the loaded history. Older blocks may contain
-            more.
-          </p>
+          <div className="af-empty">
+            <strong>No activity to show yet</strong>
+            <p>
+              Try another filter or load older history. New trades and results
+              will appear here.
+            </p>
+          </div>
         )}
       {range && (
-        <p>
-          Last scanned blocks {range.fromBlock}–{range.toBlock}. Filters apply
-          to loaded entries.
-        </p>
+        <details className="af-details">
+          <summary>About this history</summary>
+          <p>
+            Scanned blocks {range.fromBlock}–{range.toBlock}. Filters apply to
+            loaded entries. Resolution entries may come from a squad vote or the
+            engine owner’s administrative override.
+          </p>
+        </details>
       )}
       {cursor && (
         <button disabled={loading} onClick={() => void load(true)}>

@@ -93,15 +93,37 @@ export function EnsOutcomes({
     );
     return d;
   }
+  const signBlocked = busy
+    ? "Finish the current wallet action first."
+    : !wallet
+      ? "Connect and sign in with the proposer wallet to sign."
+      : view?.supported &&
+          view.context.proposer.toLowerCase() !== wallet.toLowerCase()
+        ? `Connected wallet ${wallet} is not this event's proposer. Switch to ${view.context.proposer} and sign in again. Other members can vote, but cannot sign the proposal.`
+        : view?.supported && view.vote.phase !== "open"
+          ? "Signing requires an open vote with no proposal imported yet."
+          : view?.supported &&
+              Date.now() / 1000 > Number(view.context.maxDeadline)
+            ? "This event's proposal deadline has passed. Use a new event for another demo; this deadline cannot be extended here."
+            : "";
+  const missingRecords = view?.records?.filter((r: any) => !r.value);
   return (
     <section aria-label="ENS outcome proposals">
-      <h2>Propose an outcome through ENS</h2>
+      <h2>Give your result a name.</h2>
       <p>
-        The designated proposer signs the exact outcome and evidence. ENS key
-        permissions cover all names on the shared resolver; the signature
-        authorizes this event only. Publishing does not resolve the event:
-        members can still challenge and vote.
+        Sign a result, publish it to your event’s ENS name, then submit it for
+        your squad to review. Only the designated proposer can sign; anyone can
+        import a valid published result.
       </p>
+      <details>
+        <summary>What gets published?</summary>
+        <p>
+          Two ENS records: the result with its evidence link, and the proposer’s
+          signature. Publication does not settle the event. Members can still
+          challenge and vote. Publishing permissions apply across names on the
+          shared resolver; the signature authorizes only this event.
+        </p>
+      </details>
       <label>
         Event
         <select
@@ -178,13 +200,8 @@ export function EnsOutcomes({
             />
           </label>
           <button
-            disabled={
-              busy ||
-              !wallet ||
-              view.vote.phase !== "open" ||
-              view.context.proposer.toLowerCase() !== wallet.toLowerCase() ||
-              Date.now() / 1000 > Number(view.context.maxDeadline)
-            }
+            disabled={!!signBlocked}
+            aria-describedby={signBlocked ? "ens-sign-blocked" : undefined}
             onClick={() =>
               void run(async () => {
                 setStatus("");
@@ -194,6 +211,11 @@ export function EnsOutcomes({
           >
             Sign outcome as proposer
           </button>
+          {signBlocked && (
+            <p id="ens-sign-blocked" role="status">
+              {signBlocked}
+            </p>
+          )}
           {draft && (
             <>
               <p>
@@ -315,8 +337,9 @@ export function EnsOutcomes({
             </article>
           ) : (
             <p>
-              Import unavailable:{" "}
-              {view.preview?.reason || "No valid signed records yet."}
+              {missingRecords?.length
+                ? `ENS publication incomplete: ${missingRecords.map((r: any) => r.key).join(" and ")} ${missingRecords.length === 1 ? "is" : "are"} empty. The proposer must sign and publish both records before import.`
+                : `Import unavailable: ${view.preview?.reason || "No valid signed records yet."}`}
             </p>
           )}
           {view.vote.phase !== "none" && (
@@ -326,7 +349,7 @@ export function EnsOutcomes({
                 ? new Date(view.vote.challengeBy * 1000).toLocaleString()
                 : "not started"}{" "}
               · Finalizable: {view.vote.finalizable ? "yes" : "no"}. Challenge,
-              vote and finalize are available in the Squad voting panel above.
+              vote and finalize are available in the Voting room.
             </p>
           )}
         </>
