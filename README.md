@@ -15,7 +15,7 @@ at the top of [docs/STATUS.md](docs/STATUS.md). Sections below describe earlier 
 moves the trader's payment from the PoolManager into the engine, which mints the position NFT to the
 trader; the pool curve never runs. Each engine's owner switches the venue onchain (1inch, Uniswap or
 both) with [`setVenue`](packages/contracts/src/engine/LopmmEngine.sol#L273), from the Venues page of
-the admin portal. Details and live addresses: **[docs/uniswap/INTEGRATION.md](docs/uniswap/INTEGRATION.md)**.
+the admin portal. Details and live addresses: **[docs/uniswap/INTEGRATION.md](docs/uniswap/INTEGRATION.md)**; live call trace and end-to-end checks: **[docs/uniswap/LIVE_INTEGRATION.md](docs/uniswap/LIVE_INTEGRATION.md)**.
 Developer feedback: [FEEDBACK.md](FEEDBACK.md).
 
 ## Current build

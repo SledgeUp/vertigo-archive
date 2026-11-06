@@ -222,6 +222,31 @@ contract UniswapHookForkTest is Test {
         assertEq(engine.stateVersion(), afterAqua + 1);
     }
 
+    /// @dev Full lifecycle for a Uniswap-bought position: trade through the Universal Router,
+    /// the event resolves, and the NFT holder claims the stored payout from the engine.
+    function testUniswapPositionResolvesAndClaims() public {
+        uint16 mask = uint16(1) << openEvent;
+        (uint256 requested, Pricing.Preview memory p) = preview(mask, 1);
+        uint256 id = positions.nextId();
+        swapViaRouter(p.totalPaymentUsdc, takerData(mask, 1, requested, 9));
+        assertEq(positions.ownerOf(id), trader);
+
+        vm.prank(engine.owner());
+        engine.closeAndResolve(openEvent, 1);
+
+        uint256 before = usdc.balanceOf(trader);
+        uint256 reservedBefore = engine.reservedUsdc();
+        vm.prank(trader);
+        uint256 paid = engine.claim(id);
+        assertGt(paid, p.totalPaymentUsdc, "a winning Yes pays more than it cost");
+        assertEq(usdc.balanceOf(trader), before + paid);
+        assertEq(engine.reservedUsdc(), reservedBefore - p.maximumPayoutUsdc);
+        assertTrue(positions.position(id).claimed);
+        vm.prank(trader);
+        vm.expectRevert(abi.encodeWithSelector(LopmmEngine.AlreadyClaimed.selector, id));
+        engine.claim(id);
+    }
+
     function testWrongPaymentReverts() public {
         uint16 mask = uint16(1) << openEvent;
         (uint256 requested, Pricing.Preview memory p) = preview(mask, 1);
