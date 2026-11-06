@@ -1,5 +1,7 @@
 # Vertigo on Uniswap v4
 
+**Verified end to end on Sepolia: see [LIVE_INTEGRATION.md](LIVE_INTEGRATION.md)** (live call trace, wiring checks, trade → resolve → claim).
+
 ## Public main-app purchases confirmed — 6 November 2026
 
 Both venue checks passed on Mumbai, trading event 2 Yes from
