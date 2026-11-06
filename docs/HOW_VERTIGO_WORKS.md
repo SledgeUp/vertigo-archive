@@ -385,6 +385,8 @@ The engine transfers the NFT from its current holder, verifies the current refun
 
 The owner sets `venueMode`: 0 means 1inch only, 1 means Uniswap only, and 2 means both. This is enforced in the engine, not just hidden in the UI. The API chooses the enabled venue; in both mode its current selection policy prefers 1inch. Clients cannot force a disabled venue by adding a request field.
 
+The 7 November venue snapshot in the manifest lists Tokyo, Bengaluru, Singapore and Dubai as Uniswap-only, Mumbai as dual, and the remaining listed squads as 1inch-only. These are operator settings that can change; the API reads the engine rather than relying on this snapshot.
+
 A 1inch trade changes the books a following Uniswap trade sees, and vice versa. Both paths use the same reserve ledger, state version, capacity gate and NFT contract. Switching venues does not migrate positions, duplicate liquidity or change existing payout tables.
 
 ## Selling and claiming explained mathematically

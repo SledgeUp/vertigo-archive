@@ -192,7 +192,7 @@ export function LiveMarketGrid({
       </div>
       <span className="mini-label">Squads</span>
       <div
-        className="filters live-filters"
+        className="market-categories squad-chips"
         role="group"
         aria-label="Browse markets by squad"
       >
@@ -200,13 +200,15 @@ export function LiveMarketGrid({
           <button
             key={name}
             aria-pressed={squad === name}
-            className={squad === name ? "filter selected-filter" : "filter"}
             onClick={() => {
               setSquad(name);
               setExpanded(false);
             }}
           >
             {name}
+            <span>
+              {cards.filter((c) => name === "All" || c.squad === name).length}
+            </span>
           </button>
         ))}
       </div>

@@ -2430,16 +2430,6 @@ footer {
   flex-direction: column;
 }
 
-.live-filters {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.live-filters .filter {
-  white-space: nowrap;
-}
-
 .live-card h3 {
   min-height: 2.8em;
 }
@@ -2612,8 +2602,12 @@ footer {
 .market-categories button { display:flex; align-items:center; gap:14px; padding:10px 16px; border:1px solid var(--line-2); border-radius:8px; background:var(--ink-1); color:var(--text-2); font-size:13px; }
 .market-categories button span { font:10px monospace; padding:3px 6px; background:var(--ink-3); border-radius:4px; color:var(--text-3); }
 .market-categories button[aria-pressed="true"] { border-color:#b9d3ca70; background:#b9d3ca12; color:#c8e3d9; }
-.live-filters { flex-wrap:nowrap; overflow-x:auto; padding:8px 0 14px; gap:6px; }
-.live-filters .filter { flex-shrink:0; border-radius:20px; font-size:11px; padding:8px 13px; }
+/* Squad rows reuse the category chip style on one scrollable line. */
+.squad-chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:10px 0 22px; padding:0 32px 2px 0; mask-image:linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.squad-chips::-webkit-scrollbar { display:none; }
+.squad-chips button { flex-shrink:0; white-space:nowrap; }
+.squad-chips button:disabled { opacity:.5; }
+.market-categories button:hover { color:var(--text); border-color:var(--line-3); }
 .lt-funding { margin:10px 0 20px; min-height:36px; font-size:12px; }
 .lt-position-grid .position { min-width:0; }
 .lt-position-grid .position h3 { font-size:24px; }
