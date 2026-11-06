@@ -6,6 +6,9 @@ import type { Address } from "viem";
 import { formatCoord, orbit, placeFor, type GeoPoint, type GlobeMarker } from "@vertigo/design";
 import manifest from "../../../../deployments/11155111.json";
 import { readSquadEvents, type SquadEvent } from "../lib/squad-events";
+import { loadEventHistory } from "../lib/event-history";
+import { EventSheet, type SheetTarget } from "./EventSheet";
+import { Sparkline } from "./Sparkline";
 
 const Globe = dynamic(() => import("@vertigo/design/globe"), {
   ssr: false,
@@ -60,6 +63,8 @@ export function SquadGlobe({
   const [selected, setSelected] = useState<string | null>(null);
   const [events, setEvents] = useState<SquadEvent[] | null>(null);
   const [error, setError] = useState("");
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  const [trends, setTrends] = useState<Record<number, number[]>>({});
 
   const squad = DEPLOYED.find((s) => s.id === selected) ?? null;
 
@@ -75,6 +80,24 @@ export function SquadGlobe({
       live = false;
     };
   }, [squad]);
+
+  useEffect(() => {
+    setTrends({});
+    if (!squad || !events?.length) return;
+    let live = true;
+    for (const e of events) {
+      loadEventHistory(squad.engine, e.id)
+        .then((h) => {
+          if (!live) return;
+          const values = h.points.map((p) => Number(p.yesWad) / 1e18);
+          setTrends((t) => ({ ...t, [e.id]: values.length ? values : [Number(h.currentYesWad) / 1e18] }));
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      live = false;
+    };
+  }, [squad, events]);
 
   const markers = useMemo<GlobeMarker[]>(() => {
     const list: GlobeMarker[] = DEPLOYED.map((s) => ({
@@ -182,22 +205,31 @@ export function SquadGlobe({
                   <ol className="squad-events">
                     {events.map((e) => (
                       <li key={e.id} id={`squad-ev:${e.id}`}>
-                        <span className="v-index">{String(e.id).padStart(2, "0")}</span>
-                        <div>
-                          <p>{e.text || <span className="mono fine">{e.criteriaHash.slice(0, 18)}…</span>}</p>
-                          <span className="fine">
-                            {e.resolved ? `Final: ${OUTCOME[e.outcome]}` : e.state === 1 ? "Closed" : "Open"} · closes{" "}
-                            {new Date(e.closesAt * 1000).toLocaleString()}
+                        <button
+                          className="squad-event"
+                          onClick={() =>
+                            setSheet({ kind: "live", engine: squad.engine, eventId: e.id, squad: squad.name })
+                          }
+                          aria-label={`Open market: ${e.text || `event ${e.id}`}`}
+                        >
+                          <span className="v-index">{String(e.id).padStart(2, "0")}</span>
+                          <div>
+                            <p>{e.text || <span className="mono fine">{e.criteriaHash.slice(0, 18)}…</span>}</p>
+                            <span className="fine">
+                              {e.resolved ? `Final: ${OUTCOME[e.outcome]}` : e.state === 1 ? "Closed" : "Open"} · closes{" "}
+                              {new Date(e.closesAt * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                          </div>
+                          <span className="squad-yes-col">
+                            <span className="num squad-yes">{e.yes === null ? "—" : `${(e.yes * 100).toFixed(1)}%`}</span>
+                            {trends[e.id] && <Sparkline values={trends[e.id]!} />}
                           </span>
-                        </div>
-                        <span className="num squad-yes">{e.yes === null ? "—" : `${(e.yes * 100).toFixed(1)}%`}</span>
+                        </button>
                       </li>
                     ))}
                   </ol>
                 )}
-                <p className="fine">
-                  Read directly from Sepolia. Trading these events needs live mode and a World-verified wallet.
-                </p>
+                <p className="fine">Live on Sepolia. Select a market to see its price history and activity.</p>
               </>
             ) : (
               <>
@@ -221,6 +253,7 @@ export function SquadGlobe({
           </aside>
         )}
       </div>
+      {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
       <div className="graph-caption">
         <span>Select a squad name to zoom in · grey squads are live on Sepolia</span>
         <span className="v-coord">{formatCoord(focus ?? MUMBAI)}</span>

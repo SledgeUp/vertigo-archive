@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./aqua": "./src/aqua.ts",
     "./engine": "./src/engine.ts",
-    "./abi": "./src/abi.ts"
+    "./abi": "./src/abi.ts",
+    "./history": "./src/history.ts"
   },
   "dependencies": {
     "@vertigo/interfaces": "workspace:*",

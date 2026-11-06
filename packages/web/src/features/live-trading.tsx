@@ -24,6 +24,7 @@ import { Voting } from "./voting";
 import { Activity } from "./activity";
 import { EnsOutcomes } from "./ens-outcomes";
 import { Squads } from "./squads";
+import { EventSheet, type SheetTarget } from "../components/EventSheet";
 import { EnsPermissions } from "./ens-permissions";
 const api = createClient();
 const permit2Abi = [
@@ -75,6 +76,7 @@ export function LiveTrading({
   useEffect(() => {
     void refreshSquads().catch((e) => setError(e.message));
   }, []);
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [engine, setEngine] = useState("mumbai"),
     [market, setMarket] = useState<any>(null),
     [legs, setLegs] = useState<{ eventId: number; yes: boolean }[]>([]),
@@ -624,7 +626,27 @@ export function LiveTrading({
                   <article
                     key={e.id}
                     id={`live-event-${e.id}`}
-                    className={chosen ? "is-chosen" : undefined}
+                    className={`is-clickable${chosen ? " is-chosen" : ""}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Open market: ${e.publishedText || e.question}`}
+                    onClick={(ev) => {
+                      if ((ev.target as HTMLElement).closest("button, a")) return;
+                      setSheet({
+                        kind: "live",
+                        engine: market.engine,
+                        positions: market.positions,
+                        eventId: e.id,
+                        squad: displayName(current?.ensName || current?.name || engine),
+                        onBuy: e.state === 0 && !busy ? (yes) => select(e.id, yes) : undefined,
+                        unavailable: "This market is no longer open.",
+                      });
+                    }}
+                    onKeyDown={(ev) => {
+                      if (ev.target !== ev.currentTarget || (ev.key !== "Enter" && ev.key !== " ")) return;
+                      ev.preventDefault();
+                      (ev.currentTarget as HTMLElement).click();
+                    }}
                   >
                     <header>
                       <span className="v-index">
@@ -984,6 +1006,7 @@ export function LiveTrading({
         engine={engine}
         active={activeTab === "Squad" || activeTab === "Positions"}
       />
+      {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
     </section>
   );
 }

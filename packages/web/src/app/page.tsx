@@ -36,7 +36,7 @@ import { LiveTrading } from "../features/live-trading";
 import { EnsPermissions } from "../features/ens-permissions";
 
 import { SquadGlobe } from "../components/SquadGlobe";
-
+import { EventSheet, type SheetTarget } from "../components/EventSheet";
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
 const short = [
@@ -430,6 +430,7 @@ export default function Home() {
   );
   const chainCorrect = config?.mode === "fixture";
   const chosenIds = useMemo(() => legs.map((l) => l.eventId), [legs]);
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
   return (
     <main>
       <dialog
@@ -657,9 +658,30 @@ export default function Home() {
                     <div className="events-grid">
                       {filtered.map((m) => (
                         <article
-                          className="event-card"
+                          className="event-card is-clickable"
                           key={m.id}
                           id={`event-${m.id}`}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Open market: ${m.question}`}
+                          onClick={(e) => {
+                            if ((e.target as HTMLElement).closest("button")) return;
+                            setSheet({
+                              kind: "fixture",
+                              eventId: m.id,
+                              squad: "Mumbai builders",
+                              question: m.question,
+                              source: m.source,
+                              state: m.state,
+                              outcome: m.outcome,
+                              onBuy: m.state === 0 ? (yes) => choose(m.id, yes) : undefined,
+                            });
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                            e.preventDefault();
+                            (e.currentTarget as HTMLElement).click();
+                          }}
                         >
                           <div className="card-meta">
                             <span
@@ -1152,6 +1174,7 @@ export default function Home() {
             </aside>
           </div>
         )}
+        {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
         <footer>
           <span className="brand-mini">
             <strong>VERTIGO</strong>
