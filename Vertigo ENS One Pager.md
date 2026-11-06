@@ -1,8 +1,53 @@
+# Vertigo — ENS booth one-pager
+
 Vertigo lets friends create a shared prediction pool, combine up to three related events, and see what each possible outcome pays before buying. Each position is an NFT. Once the events are settled, its holder can claim the payout.
+
+A **squad is the group of friends**. Its **pool** holds the money and markets; each **event** is one prediction question.
 
 **ENS connects the squad’s name, market contract and proposed results.** Our Mumbai squad uses `mumbai.vertigo-mumbai-2026.eth`. Its ENS records identify the market contract and chain. The app checks that contract address before preparing Mumbai trades.
 
 Each event has a name such as `event4.mumbai.vertigo-mumbai-2026.eth`. The chosen proposer signs a result and evidence link, then publishes the result and signature as two ENS text records. After the event closes, anyone can ask our contract to read and verify them. Squad members can challenge the proposal and vote before the result is finalized. Publishing a record alone does not settle a market.
+
+**The name hierarchy and how it works**
+
+```mermaid
+flowchart TD
+    subgraph NAMES["Our ENS name hierarchy"]
+        ROOT["vertigo-mumbai-2026.eth<br/>Registered parent name"]
+        SQUAD["mumbai.vertigo-mumbai-2026.eth<br/>Squad name"]
+        EVENT["event4.mumbai.vertigo-mumbai-2026.eth<br/>Event name"]
+        ROOT --> SQUAD --> EVENT
+    end
+
+    subgraph ENS["ENS components"]
+        REG["ENS registry<br/>Tracks the parent's owner, expiry<br/>and resolver address"]
+        UR["Universal Resolver<br/>Finds where a full name's records live"]
+        PR["ENSv2 Permissioned Resolver<br/>STORES the text records for squad and event names<br/>Squad: chain + pool address<br/>Event: result + evidence link + signature + deadline<br/>Owner can grant and revoke key-based write access"]
+        REG -.->|provides the resolver address| UR
+        UR -->|ENSIP-10 wildcard read| PR
+    end
+
+    ROOT -.->|ownership and routing| REG
+    SQUAD -.->|records stored here| PR
+    EVENT -.->|records stored here| PR
+
+    subgraph VERTIGO["Vertigo app and contracts"]
+        APP["App reads squad records<br/>Checks the pool before preparing a trade"]
+        IMPORT["After close: import event records<br/>Contract checks the proposer's signature"]
+        VOTE["Friends can challenge and vote<br/>Final result lets the NFT holder claim"]
+        IMPORT --> VOTE
+    end
+
+    PR -->|returns squad records| APP
+    PR -->|returns event records| IMPORT
+
+    classDef ens fill:#e8f1ff,stroke:#2563eb,color:#102a43,stroke-width:2px;
+    classDef app fill:#edf8ef,stroke:#38834a,color:#17351e;
+    class REG,UR,PR ens;
+    class APP,IMPORT,VOTE app;
+```
+
+**Where the data lives:** squad and event text records are stored in our **shared ENS Permissioned Resolver**, reached through the **Universal Resolver**. These child names work through the parent's routing; they are not separately registered names. **Vertigo contracts** store members, votes, trading positions, money and final payouts. ENS stores evidence links, not the linked files.
 
 **Data stored through ENS**
 
@@ -26,3 +71,5 @@ Additional supported text keys are `org.vertigo.question`, `org.vertigo.closesAt
 **Permission boundary:** a key grant covers that key across every name on the shared resolver, not one event. Proposer signatures prevent forged outcomes; a writer could still overwrite records and block an import.
 
 **What is ENSv2-specific?** The Permissioned Resolver, named record storage and permission roles. Universal Resolver and ENSIP-10 are shared ENS standards; the signed outcome and voting rules are our application logic. Evidence updated 6 November 2026, 20:13 IST: public signed publication is confirmed; a complete public ENS settlement demo is still pending.
+
+For the pricing maths and a fuller explanation: [plain-language guide](docs/VERTIGO_MATH_AND_ENS_EXPLAINED.md).

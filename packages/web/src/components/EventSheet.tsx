@@ -44,14 +44,27 @@ function countdown(closesAt: number) {
   const days = Math.floor(d / 86400);
   const hours = Math.floor((d % 86400) / 3600);
   const minutes = Math.floor((d % 3600) / 60);
-  return days > 0 ? `Closes in ${days}d ${hours}h` : hours > 0 ? `Closes in ${hours}h ${minutes}m` : `Closes in ${minutes}m`;
+  return days > 0
+    ? `Closes in ${days}d ${hours}h`
+    : hours > 0
+      ? `Closes in ${hours}h ${minutes}m`
+      : `Closes in ${minutes}m`;
 }
 
 const usdc = (raw: bigint) =>
-  (Number(raw) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+  (Number(raw) / 1e6).toLocaleString(undefined, {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  });
 
 /** Slide-over detail for one market: price, chart, three facts, recent updates and Buy Yes / No. */
-export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: () => void }) {
+export function EventSheet({
+  target,
+  onClose,
+}: {
+  target: SheetTarget;
+  onClose: () => void;
+}) {
   const [history, setHistory] = useState<EventHistory | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(target.kind === "live");
@@ -87,14 +100,28 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
   }, [onClose]);
 
   const live = target.kind === "live" ? history : null;
-  const title = target.kind === "fixture" ? target.question : live?.text || `Event ${target.eventId}`;
-  const yes = target.kind === "fixture" ? 0.5 : live ? Number(live.currentYesWad) / 1e18 : null;
+  const title =
+    target.kind === "fixture"
+      ? target.question
+      : live?.text || `Event ${target.eventId}`;
+  const yes =
+    target.kind === "fixture"
+      ? 0.5
+      : live
+        ? Number(live.currentYesWad) / 1e18
+        : null;
   const opening = 0.5;
   const change = yes === null ? null : (yes - opening) * 100;
-  const resolved = target.kind === "fixture" ? target.state === 2 : !!live?.resolved;
-  const outcome = target.kind === "fixture" ? (target.outcome ?? 0) : (live?.outcome ?? 0);
+  const resolved =
+    target.kind === "fixture" ? target.state === 2 : !!live?.resolved;
+  const outcome =
+    target.kind === "fixture" ? (target.outcome ?? 0) : (live?.outcome ?? 0);
   const closesAt = live?.closesAt ?? 0;
-  const status = resolved ? `Final: ${OUTCOME[outcome]}` : live && live.state === 1 ? "Closed" : "Open";
+  const status = resolved
+    ? `Final: ${OUTCOME[outcome]}`
+    : live && live.state === 1
+      ? "Closed"
+      : "Open";
 
   const points: ChartPoint[] = (live?.points ?? []).map((p) => ({
     time: p.time,
@@ -105,19 +132,40 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
         : `${p.side === 1 ? "Yes" : "No"} bought · ${usdc(p.premiumUsdc)} vTEST${p.legs > 1 ? ` · ${p.legs}-leg parlay` : ""}`,
   }));
   const updates = [...(live?.points ?? [])].reverse().slice(0, 5);
-  const until = closesAt ? Math.min(Date.now() / 1000, closesAt) : Date.now() / 1000;
+  const until = closesAt
+    ? Math.min(Date.now() / 1000, closesAt)
+    : Date.now() / 1000;
 
   return (
     <div className="sheet-root" role="presentation">
-      <button className="sheet-backdrop" aria-label="Close market details" tabIndex={-1} onClick={onClose} />
-      <aside className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <button
+        className="sheet-backdrop"
+        aria-label="Close market details"
+        tabIndex={-1}
+        onClick={onClose}
+      />
+      <aside
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sheet-title"
+      >
         <header className="sheet-head">
           <div className="sheet-kicker">
             <span>{target.squad}</span>
-            <span className="v-index">#{String(target.eventId).padStart(2, "0")}</span>
-            {target.kind === "fixture" && <span className="subtle-tag">Fixture</span>}
+            <span className="v-index">
+              #{String(target.eventId).padStart(2, "0")}
+            </span>
+            {target.kind === "fixture" && (
+              <span className="subtle-tag">Fixture</span>
+            )}
           </div>
-          <button ref={closeRef} className="sheet-close" aria-label="Close" onClick={onClose}>
+          <button
+            ref={closeRef}
+            className="sheet-close"
+            aria-label="Close"
+            onClick={onClose}
+          >
             ×
           </button>
         </header>
@@ -126,10 +174,14 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
           {title}
         </h2>
         <div className="sheet-meta">
-          <span className={`sheet-pill ${resolved ? `is-final-${OUTCOME[outcome]!.toLowerCase()}` : status === "Closed" ? "is-closed" : "is-open"}`}>
+          <span
+            className={`sheet-pill ${resolved ? `is-final-${OUTCOME[outcome]!.toLowerCase()}` : status === "Closed" ? "is-closed" : "is-open"}`}
+          >
             {status}
           </span>
-          {closesAt > 0 && !resolved && <span className="fine">{countdown(closesAt)}</span>}
+          {closesAt > 0 && !resolved && (
+            <span className="fine">{countdown(closesAt)}</span>
+          )}
         </div>
 
         <section className="sheet-price" aria-label="Current price">
@@ -146,7 +198,9 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
                 <span className="sheet-label">No</span>
               </div>
               {change !== null && Math.abs(change) >= 0.05 && (
-                <span className={`sheet-change num ${change >= 0 ? "up" : "down"}`}>
+                <span
+                  className={`sheet-change num ${change >= 0 ? "up" : "down"}`}
+                >
                   {change >= 0 ? "+" : ""}
                   {change.toFixed(1)} pts since open
                 </span>
@@ -169,23 +223,41 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
             <PriceChart points={points} until={until} />
           )}
           {live && !live.consistent && (
-            <p className="fine">History couldn't be verified against the engine; showing the live price only.</p>
+            <p className="fine">
+              History couldn't be verified against the engine; showing the live
+              price only.
+            </p>
           )}
         </section>
 
         <dl className="sheet-facts">
           <div>
             <dt>Trades</dt>
-            <dd className="num">{target.kind === "fixture" ? "—" : (live?.tradeCount ?? "…")}</dd>
+            <dd className="num">
+              {target.kind === "fixture" ? "—" : (live?.tradeCount ?? "…")}
+            </dd>
           </div>
           <div>
             <dt>Volume</dt>
-            <dd className="num">{target.kind === "fixture" ? "—" : live ? `${usdc(live.volumeUsdc)} vTEST` : "…"}</dd>
+            <dd className="num">
+              {target.kind === "fixture"
+                ? "—"
+                : live
+                  ? `${usdc(live.volumeUsdc)} vTEST`
+                  : "…"}
+            </dd>
           </div>
           <div>
             <dt>Closes</dt>
             <dd className="num">
-              {closesAt ? new Date(closesAt * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
+              {closesAt
+                ? new Date(closesAt * 1000).toLocaleString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : "—"}
             </dd>
           </div>
         </dl>
@@ -193,15 +265,40 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
         <div className="sheet-actions">
           {target.onBuy ? (
             <>
-              <button className="side yes" disabled={resolved || status === "Closed"} onClick={() => { target.onBuy!(true); onClose(); }}>
-                Buy Yes <span className="num">{yes !== null ? `${(yes * 100).toFixed(0)}¢` : ""}</span>
+              <button
+                className="side yes"
+                disabled={loading || !!error || resolved || status === "Closed"}
+                onClick={() => {
+                  target.onBuy!(true);
+                  onClose();
+                }}
+              >
+                Buy Yes{" "}
+                <span className="num">
+                  {yes !== null ? `${(yes * 100).toFixed(0)}¢` : ""}
+                </span>
               </button>
-              <button className="side no" disabled={resolved || status === "Closed"} onClick={() => { target.onBuy!(false); onClose(); }}>
-                Buy No <span className="num">{yes !== null ? `${((1 - yes) * 100).toFixed(0)}¢` : ""}</span>
+              <button
+                className="side no"
+                disabled={loading || !!error || resolved || status === "Closed"}
+                onClick={() => {
+                  target.onBuy!(false);
+                  onClose();
+                }}
+              >
+                Buy No{" "}
+                <span className="num">
+                  {yes !== null ? `${((1 - yes) * 100).toFixed(0)}¢` : ""}
+                </span>
               </button>
             </>
           ) : (
-            <p className="fine">{target.kind === "live" ? target.unavailable ?? "Trading for this squad opens in live mode." : ""}</p>
+            <p className="fine">
+              {target.kind === "live"
+                ? (target.unavailable ??
+                  "Trading for this squad opens in live mode.")
+                : ""}
+            </p>
           )}
         </div>
 
@@ -209,20 +306,33 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
           <section className="sheet-updates" aria-label="Recent updates">
             <h3>Recent updates</h3>
             {loading && <div className="v-skeleton" style={{ height: 60 }} />}
-            {!loading && updates.length === 0 && <p className="fine">No trades yet. Be the first to take a side.</p>}
+            {!loading && updates.length === 0 && (
+              <p className="fine">
+                No trades yet. Be the first to take a side.
+              </p>
+            )}
             <ol>
               {updates.map((p, i) => (
                 <li key={i}>
-                  <span className={`dot ${p.positionId === null ? "" : p.side === 1 ? "yes" : "no"}`} aria-hidden="true" />
+                  <span
+                    className={`dot ${p.positionId === null ? "" : p.side === 1 ? "yes" : "no"}`}
+                    aria-hidden="true"
+                  />
                   <span className="what">
                     {p.positionId === null
                       ? "Market opened at 50%"
                       : `${p.side === 1 ? "Yes" : "No"} bought · ${usdc(p.premiumUsdc)} vTEST${p.legs > 1 ? ` · ${p.legs}-leg` : ""}`}
                   </span>
-                  <span className="num price">{(Number(p.yesWad) / 1e16).toFixed(1)}%</span>
+                  <span className="num price">
+                    {(Number(p.yesWad) / 1e16).toFixed(1)}%
+                  </span>
                   <span className="when">
                     {p.positionId !== null && target.positions ? (
-                      <a href={`${EXPLORER}/nft/${target.positions}/${p.positionId}`} target="_blank" rel="noreferrer">
+                      <a
+                        href={`${EXPLORER}/nft/${target.positions}/${p.positionId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         {ago(p.time)}
                       </a>
                     ) : (
@@ -239,7 +349,8 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
           <summary>Resolution details</summary>
           {target.kind === "fixture" ? (
             <p className="fine">
-              {target.source}. Reference fixture: prices are fixed at 50% and positions are not onchain.
+              {target.source}. Reference fixture: prices are fixed at 50% and
+              positions are not onchain.
             </p>
           ) : (
             <p className="fine">
@@ -247,7 +358,12 @@ export function EventSheet({ target, onClose }: { target: SheetTarget; onClose: 
               {live ? (
                 <>
                   Resolved by{" "}
-                  <a href={`${EXPLORER}/address/${live.resolver}`} target="_blank" rel="noreferrer" className="mono">
+                  <a
+                    href={`${EXPLORER}/address/${live.resolver}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mono"
+                  >
                     {live.resolver.slice(0, 6)}…{live.resolver.slice(-4)}
                   </a>
                   . Outcomes are final once posted onchain.

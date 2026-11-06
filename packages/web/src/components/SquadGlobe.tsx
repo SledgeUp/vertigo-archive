@@ -3,7 +3,13 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import type { Address } from "viem";
-import { formatCoord, orbit, placeFor, type GeoPoint, type GlobeMarker } from "@vertigo/design";
+import {
+  formatCoord,
+  orbit,
+  placeFor,
+  type GeoPoint,
+  type GlobeMarker,
+} from "@vertigo/design";
 import manifest from "../../../../deployments/11155111.json";
 import { readSquadEvents, type SquadEvent } from "../lib/squad-events";
 import { loadEventHistory, type EventHistory } from "../lib/event-history";
@@ -27,10 +33,15 @@ const MUMBAI = placeFor("Mumbai", "mumbai");
 const SAMPLE_ID = "fx:squad";
 
 /** Squads deployed on Sepolia; shown around the fixture sample and readable without a wallet. */
-const listed = manifest as typeof manifest & { citySquads?: { squads: { name: string; engine: string }[] } };
+const listed = manifest as typeof manifest & {
+  citySquads?: { squads: { name: string; engine: string }[] };
+};
 const DEPLOYED: DeployedSquad[] = [
   { name: "Public market", engine: manifest.engine as Address, isPublic: true },
-  ...[...manifest.hackathonSquads.squads, ...(listed.citySquads?.squads ?? [])].map((s) => ({
+  ...[
+    ...manifest.hackathonSquads.squads,
+    ...(listed.citySquads?.squads ?? []),
+  ].map((s) => ({
     name: s.name,
     engine: s.engine as Address,
     isPublic: false,
@@ -55,11 +66,17 @@ export function SquadGlobe({
   markets,
   chosen,
   labels,
+  liveMode = false,
+  pools,
+  onBuy,
 }: {
   markets: FixtureEvent[];
   /** Event ids in the current slip, in order. */
   chosen: number[];
   labels: string[];
+  liveMode?: boolean;
+  pools?: { name: string; engine: Address }[];
+  onBuy?: (engine: Address, eventId: number, yes: boolean) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [events, setEvents] = useState<SquadEvent[] | null>(null);
@@ -67,7 +84,32 @@ export function SquadGlobe({
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [histories, setHistories] = useState<Record<number, EventHistory>>({});
 
-  const squad = DEPLOYED.find((s) => s.id === selected) ?? null;
+  const deployed = useMemo(
+    () =>
+      pools
+        ? pools.map((p) => ({
+            ...p,
+            id: `live:${p.engine}`,
+            at: placeFor(
+              p.name,
+              p.engine,
+              p.engine.toLowerCase() === manifest.engine.toLowerCase(),
+            ),
+          }))
+        : DEPLOYED,
+    [pools],
+  );
+  const openEvent = (id: number) => {
+    if (!squad) return;
+    setSheet({
+      kind: "live",
+      engine: squad.engine,
+      eventId: id,
+      squad: squad.name,
+      onBuy: onBuy ? (yes) => onBuy(squad.engine, id, yes) : undefined,
+    });
+  };
+  const squad = deployed.find((s) => s.id === selected) ?? null;
 
   useEffect(() => {
     setEvents(null);
@@ -76,7 +118,13 @@ export function SquadGlobe({
     let live = true;
     readSquadEvents(squad.engine)
       .then((list) => live && setEvents(list))
-      .catch(() => live && setError("Could not read this squad from Sepolia. Try again shortly."));
+      .catch(
+        () =>
+          live &&
+          setError(
+            "Could not read this squad from Sepolia. Try again shortly.",
+          ),
+      );
     return () => {
       live = false;
     };
@@ -100,7 +148,7 @@ export function SquadGlobe({
   }, [squad, events]);
 
   const markers = useMemo<GlobeMarker[]>(() => {
-    const list: GlobeMarker[] = DEPLOYED.map((s) => ({
+    const list: GlobeMarker[] = deployed.map((s) => ({
       id: s.id,
       lat: s.at.lat,
       lng: s.at.lng,
@@ -111,29 +159,31 @@ export function SquadGlobe({
       weight: 0.35,
       pinned: true,
     }));
-    list.push({
-      id: SAMPLE_ID,
-      lat: MUMBAI.lat,
-      lng: MUMBAI.lng,
-      label: "Mumbai builders",
-      detail: "Sample squad",
-      kind: "squad",
-      weight: 0.8,
-      pinned: true,
-    });
-    markets.forEach((m, i) => {
-      const at = orbit(MUMBAI, i, markets.length, 6);
+    if (!liveMode)
       list.push({
-        id: `fx:${m.id}`,
-        lat: at.lat,
-        lng: at.lng,
-        label: labels[m.id] ?? m.question,
-        detail: m.state === 2 ? "Final" : "Yes 50%",
-        kind: "event",
-        tone: chosen.includes(m.id) ? "accent" : "silver",
-        pinned: chosen.includes(m.id),
+        id: SAMPLE_ID,
+        lat: MUMBAI.lat,
+        lng: MUMBAI.lng,
+        label: "Mumbai builders",
+        detail: "Sample squad",
+        kind: "squad",
+        weight: 0.8,
+        pinned: true,
       });
-    });
+    if (!liveMode)
+      markets.forEach((m, i) => {
+        const at = orbit(MUMBAI, i, markets.length, 6);
+        list.push({
+          id: `fx:${m.id}`,
+          lat: at.lat,
+          lng: at.lng,
+          label: labels[m.id] ?? m.question,
+          detail: m.state === 2 ? "Final" : "Yes 50%",
+          kind: "event",
+          tone: chosen.includes(m.id) ? "accent" : "silver",
+          pinned: chosen.includes(m.id),
+        });
+      });
     if (squad && events) {
       events.forEach((e, i) => {
         const at = orbit(squad.at, i, events.length, 5);
@@ -142,23 +192,33 @@ export function SquadGlobe({
           lat: at.lat,
           lng: at.lng,
           label: (e.text || `Event ${e.id}`).slice(0, 44),
-          detail: e.resolved ? OUTCOME[e.outcome] : e.yes === null ? undefined : `Yes ${(e.yes * 100).toFixed(1)}%`,
+          detail: e.resolved
+            ? OUTCOME[e.outcome]
+            : e.yes === null
+              ? undefined
+              : `Yes ${(e.yes * 100).toFixed(1)}%`,
           kind: "event",
-          tone: e.resolved ? (["no", "yes", "void"] as const)[e.outcome] : "silver",
+          tone: e.resolved
+            ? (["no", "yes", "void"] as const)[e.outcome]
+            : "silver",
         });
       });
     }
     return list;
-  }, [markets, chosen, labels, selected, squad, events]);
+  }, [markets, chosen, labels, selected, squad, events, deployed, liveMode]);
 
   const select = (id: string | null) => {
     if (!id) return setSelected(null);
     if (id.startsWith("fx:") && id !== SAMPLE_ID) {
-      document.getElementById(`event-${id.slice(3)}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document
+        .getElementById(`event-${id.slice(3)}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     if (id.startsWith("ev:")) {
-      document.getElementById(`squad-${id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      document
+        .getElementById(`squad-${id}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
     setSelected((prev) => (prev === id ? null : id));
@@ -171,7 +231,9 @@ export function SquadGlobe({
       <div className="constellation-stage v-survey">
         <Globe
           markers={markers}
-          arcs={chosen.slice(1).map((id, i) => ({ from: `fx:${chosen[i]}`, to: `fx:${id}` }))}
+          arcs={chosen
+            .slice(1)
+            .map((id, i) => ({ from: `fx:${chosen[i]}`, to: `fx:${id}` }))}
           selectedId={selected}
           onSelect={select}
           zoom
@@ -179,14 +241,23 @@ export function SquadGlobe({
           fallback={<span className="fine">3D view unavailable</span>}
         />
         {selected && (
-          <aside className="squad-panel" aria-label={squad ? `${squad.name} events` : "Sample squad"}>
+          <aside
+            className="squad-panel"
+            aria-label={squad ? `${squad.name} events` : "Sample squad"}
+          >
             <header>
               <div>
-                <span className="mini-label">{squad ? "Live on Sepolia" : "Sample squad · fixture"}</span>
+                <span className="mini-label">
+                  {squad ? "Live on Sepolia" : "Sample squad · fixture"}
+                </span>
                 <h3>{squad ? squad.name : "Mumbai builders"}</h3>
                 {focus && <span className="v-coord">{formatCoord(focus)}</span>}
               </div>
-              <button className="text-button" onClick={() => setSelected(null)} aria-label="Close squad panel">
+              <button
+                className="text-button"
+                onClick={() => setSelected(null)}
+                aria-label="Close squad panel"
+              >
                 ×
               </button>
             </header>
@@ -196,16 +267,24 @@ export function SquadGlobe({
                 {!events && !error && (
                   <div className="squad-panel-loading">
                     <div className="v-skeleton" style={{ height: 14 }} />
-                    <div className="v-skeleton" style={{ height: 14, width: "70%" }} />
-                    <div className="v-skeleton" style={{ height: 14, width: "85%" }} />
+                    <div
+                      className="v-skeleton"
+                      style={{ height: 14, width: "70%" }}
+                    />
+                    <div
+                      className="v-skeleton"
+                      style={{ height: 14, width: "85%" }}
+                    />
                   </div>
                 )}
-                {events && events.length === 0 && <p className="fine">No events defined yet.</p>}
+                {events && events.length === 0 && (
+                  <p className="fine">No events defined yet.</p>
+                )}
                 {events && events.length > 0 && (
                   <SquadActivity
                     events={events}
                     histories={histories}
-                    onOpen={(id) => setSheet({ kind: "live", engine: squad.engine, eventId: id, squad: squad.name })}
+                    onOpen={openEvent}
                   />
                 )}
                 {events && (
@@ -214,27 +293,55 @@ export function SquadGlobe({
                       <li key={e.id} id={`squad-ev:${e.id}`}>
                         <button
                           className="squad-event"
-                          onClick={() =>
-                            setSheet({ kind: "live", engine: squad.engine, eventId: e.id, squad: squad.name })
-                          }
+                          onClick={() => openEvent(e.id)}
                           aria-label={`Open market: ${e.text || `event ${e.id}`}`}
                         >
-                          <span className="v-index">{String(e.id).padStart(2, "0")}</span>
+                          <span className="v-index">
+                            {String(e.id).padStart(2, "0")}
+                          </span>
                           <div>
-                            <p>{e.text || <span className="mono fine">{e.criteriaHash.slice(0, 18)}…</span>}</p>
+                            <p>
+                              {e.text || (
+                                <span className="mono fine">
+                                  {e.criteriaHash.slice(0, 18)}…
+                                </span>
+                              )}
+                            </p>
                             <span className="fine">
-                              {e.resolved ? `Final: ${OUTCOME[e.outcome]}` : e.state === 1 ? "Closed" : "Open"} · closes{" "}
-                              {new Date(e.closesAt * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                              {e.resolved
+                                ? `Final: ${OUTCOME[e.outcome]}`
+                                : e.state === 1
+                                  ? "Closed"
+                                  : "Open"}{" "}
+                              · closes{" "}
+                              {new Date(e.closesAt * 1000).toLocaleString(
+                                undefined,
+                                {
+                                  month: "short",
+                                  day: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                },
+                              )}
                             </span>
                           </div>
                           <span className="squad-yes-col">
-                            <span className="num squad-yes">{e.yes === null ? "—" : `${(e.yes * 100).toFixed(1)}%`}</span>
+                            <span className="num squad-yes">
+                              {e.yes === null
+                                ? "—"
+                                : `${(e.yes * 100).toFixed(1)}%`}
+                            </span>
                             {histories[e.id] && (
                               <Sparkline
                                 values={
                                   histories[e.id]!.points.length
-                                    ? histories[e.id]!.points.map((p) => Number(p.yesWad) / 1e18)
-                                    : [Number(histories[e.id]!.currentYesWad) / 1e18]
+                                    ? histories[e.id]!.points.map(
+                                        (p) => Number(p.yesWad) / 1e18,
+                                      )
+                                    : [
+                                        Number(histories[e.id]!.currentYesWad) /
+                                          1e18,
+                                      ]
                                 }
                               />
                             )}
@@ -244,19 +351,29 @@ export function SquadGlobe({
                     ))}
                   </ol>
                 )}
-                <p className="fine">Live on Sepolia. Select a market to see its price history and activity.</p>
+                <p className="fine">
+                  Live on Sepolia. Select a market to see its price history and
+                  activity.
+                </p>
               </>
             ) : (
               <>
-                <p className="fine">{markets.length} fixture events orbit this squad. Pick sides in the list below.</p>
+                <p className="fine">
+                  {markets.length} fixture events orbit this squad. Pick sides
+                  in the list below.
+                </p>
                 <ol className="squad-events">
                   {markets.map((m) => (
                     <li key={m.id}>
-                      <span className="v-index">{String(m.id).padStart(2, "0")}</span>
+                      <span className="v-index">
+                        {String(m.id).padStart(2, "0")}
+                      </span>
                       <div>
                         <p>{m.question}</p>
                         <span className="fine">
-                          {m.state === 2 ? `Final: ${OUTCOME[m.outcome ?? 0]}` : "Open · fixture"}
+                          {m.state === 2
+                            ? `Final: ${OUTCOME[m.outcome ?? 0]}`
+                            : "Open · fixture"}
                         </span>
                       </div>
                       <span className="num squad-yes">50%</span>
@@ -270,7 +387,9 @@ export function SquadGlobe({
       </div>
       {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
       <div className="graph-caption">
-        <span>Select a squad name to zoom in · grey squads are live on Sepolia</span>
+        <span>
+          Select a squad name to zoom in · grey squads are live on Sepolia
+        </span>
         <span className="v-coord">{formatCoord(focus ?? MUMBAI)}</span>
       </div>
     </>

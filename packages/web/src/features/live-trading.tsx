@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   createWalletClient,
   createPublicClient,
@@ -12,14 +12,11 @@ import {
 } from "viem";
 import { sepolia } from "viem/chains";
 import { createClient } from "@vertigo/protocol-client";
-import dynamic from "next/dynamic";
-import {
-  displayName,
-  formatCoord,
-  orbit,
-  placeFor,
-  type GlobeMarker,
-} from "@vertigo/design";
+import { displayName } from "@vertigo/design";
+import { SquadGlobe } from "../components/SquadGlobe";
+import { LiveMarketGrid } from "../components/LiveMarketGrid";
+import { LIVE_ENGINES, loadEngineHistory } from "../lib/event-history";
+import { addMarketLeg } from "../lib/trading-selection";
 import { Voting } from "./voting";
 import { Activity } from "./activity";
 import { EnsOutcomes } from "./ens-outcomes";
@@ -27,6 +24,9 @@ import { Squads } from "./squads";
 import { EventSheet, type SheetTarget } from "../components/EventSheet";
 import { EnsPermissions } from "./ens-permissions";
 const api = createClient();
+const EMPTY_EVENTS: any[] = [];
+const EMPTY_IDS: number[] = [];
+const EMPTY_LABELS: string[] = [];
 const permit2Abi = [
   {
     type: "function",
@@ -44,10 +44,7 @@ const permit2Abi = [
     ],
   },
 ] as const;
-const Globe = dynamic(() => import("@vertigo/design/globe"), {
-  ssr: false,
-  loading: () => <div className="v-globe" />,
-});
+
 type Tx = { to: Address; data: Hex; value?: string };
 export function LiveTrading({
   wallet,
@@ -117,8 +114,10 @@ export function LiveTrading({
     );
   }
   useEffect(() => {
-    setQuote(null);
     setLegs([]);
+  }, [engine]);
+  useEffect(() => {
+    setQuote(null);
     setPositions([]);
     setCursor(1);
     setMarket(null);
@@ -319,6 +318,9 @@ export function LiveTrading({
     setQuote(null);
     await load();
     await list(true);
+    void loadEngineHistory(market.engine, true)
+      .then(() => setHistoryRevision((v) => v + 1))
+      .catch(() => {});
     setNotice("Purchase confirmed. Position NFT is held by your wallet.");
   }
   async function verifyConfirmed() {
@@ -339,6 +341,72 @@ export function LiveTrading({
     { id: "public", name: "Public market", address: "public" },
   ];
   const current = engines.find((e) => e.id === engine);
+  const livePools = useMemo(
+    () =>
+      squadData?.engines?.map((e: any) => ({
+        name: e.name,
+        engine: e.address as Address,
+      })) || LIVE_ENGINES,
+    [squadData],
+  );
+  const [incoming, setIncoming] = useState<{
+    engine: Address;
+    eventId: number;
+    yes: boolean;
+  } | null>(null);
+  const [switchRequest, setSwitchRequest] = useState<typeof incoming>(null);
+  const [historyRevision, setHistoryRevision] = useState(0);
+  function applyMarket(target: NonNullable<typeof incoming>) {
+    setIncoming(target);
+    setQuote(null);
+    setEngine(
+      squadData?.engines.find(
+        (e: any) => e.address.toLowerCase() === target.engine.toLowerCase(),
+      )?.id || target.engine.toLowerCase(),
+    );
+  }
+  function queueMarket(address: Address, eventId: number, yes: boolean) {
+    if (busy) {
+      setError("Finish the current wallet action first.");
+      return;
+    }
+    const target = { engine: address, eventId, yes };
+    if (
+      legs.length &&
+      market?.engine?.toLowerCase() !== address.toLowerCase()
+    ) {
+      setSwitchRequest(target);
+      return;
+    }
+    applyMarket(target);
+  }
+  useEffect(() => {
+    if (
+      !incoming ||
+      !market ||
+      market.engine.toLowerCase() !== incoming.engine.toLowerCase()
+    )
+      return;
+    const event = market.events.find((e: any) => e.id === incoming.eventId);
+    if (
+      !event ||
+      event.state !== 0 ||
+      Number(event.closesAt) <= Date.now() / 1000
+    )
+      setError("This event is closed or unavailable. Choose an open market.");
+    else {
+      try {
+        setLegs(addMarketLeg(legs, incoming.eventId, incoming.yes));
+        setError("");
+        document
+          .getElementById("trading-slip")
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    }
+    setIncoming(null);
+  }, [incoming, market]);
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
@@ -359,50 +427,7 @@ export function LiveTrading({
         .includes(search.toLowerCase()),
   );
 
-  const center = placeFor(
-    current?.name ?? engine,
-    current?.address ?? engine,
-    engine === "public",
-  );
   const openEvents: any[] = market?.events ?? [];
-  const markers: GlobeMarker[] = [
-    ...engines.map((e) => {
-      const at = placeFor(e.name, e.address ?? e.id, e.id === "public");
-      return {
-        id: e.id,
-        lat: at.lat,
-        lng: at.lng,
-        label: displayName(e.ensName || e.name),
-        kind: e.id === "public" ? ("public" as const) : ("squad" as const),
-        tone: e.id === engine ? ("accent" as const) : ("silver" as const),
-        weight: e.id === engine ? 0.9 : 0.4,
-        pinned: true,
-      };
-    }),
-    ...openEvents.map((e, i) => {
-      const at = orbit(center, i, openEvents.length);
-      return {
-        id: `event:${e.id}`,
-        lat: at.lat,
-        lng: at.lng,
-        label: (
-          e.title ||
-          e.publishedText ||
-          e.question ||
-          `Event ${e.id}`
-        ).slice(0, 44),
-        detail: `Yes ${(Number(e.probability) * 100).toFixed(1)}%`,
-        kind: "event" as const,
-        tone: legs.some((l) => l.eventId === e.id)
-          ? ("accent" as const)
-          : ("silver" as const),
-      };
-    }),
-  ];
-  const arcs = legs.slice(1).map((l, i) => ({
-    from: `event:${legs[i]!.eventId}`,
-    to: `event:${l.eventId}`,
-  }));
   const eventName = (id: number) => {
     const e = openEvents.find((x) => x.id === id);
     return e ? e.title || e.publishedText || e.question : `Event ${id}`;
@@ -446,46 +471,36 @@ export function LiveTrading({
         </div>
       )}
 
+      {switchRequest && (
+        <div className="message" role="status">
+          <p>
+            This market is in another pool. Replace your current slip to switch?
+          </p>
+          <button
+            disabled={busy}
+            onClick={() => {
+              setLegs([]);
+              applyMarket(switchRequest);
+              setSwitchRequest(null);
+            }}
+          >
+            Replace slip and switch
+          </button>
+          <button onClick={() => setSwitchRequest(null)}>
+            Keep current slip
+          </button>
+        </div>
+      )}
       <div className="lt-explore" hidden={activeTab !== "Explore"}>
         <div className="lt-main">
-          <div className="lt-stage v-survey">
-            <Globe
-              markers={markers}
-              arcs={arcs}
-              selectedId={engine}
-              distance={3.8}
-              zoom
-              onSelect={(id) => {
-                if (!id || busy) return;
-                if (id.startsWith("event:")) {
-                  document
-                    .getElementById(`live-${id.replace(":", "-")}`)
-                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
-                  return;
-                }
-                setError("");
-                setEngine(id);
-              }}
-              ariaLabel="Globe of live markets. Select a squad to trade its events."
-              fallback={<span className="fine">3D view unavailable</span>}
-            />
-            <div className="lt-hud" aria-hidden="true">
-              <div>
-                <span className="v-index">Market</span>
-                <strong>
-                  {displayName(current?.ensName || current?.name || engine)}
-                </strong>
-                <span className="v-coord">{formatCoord(center)}</span>
-              </div>
-              <div className="lt-hud-right">
-                <span className="v-index">Open events</span>
-                <strong className="num">
-                  {openEvents.filter((e) => e.state === 0).length}
-                </strong>
-              </div>
-            </div>
-          </div>
-
+          <SquadGlobe
+            markets={EMPTY_EVENTS}
+            chosen={EMPTY_IDS}
+            labels={EMPTY_LABELS}
+            liveMode
+            pools={livePools}
+            onBuy={queueMarket}
+          />
           <div className="lt-toolbar">
             <label className="lt-market">
               <span>Market</span>
@@ -576,143 +591,168 @@ export function LiveTrading({
             </div>
           )}
 
-          {market && (
-            <div className="market-browser">
-              <div className="market-browser-head">
-                <div>
-                  <span className="mini-label">
-                    {current?.name || "Markets"}
-                  </span>
-                  <h2>
-                    Explore events <small>{market.events.length}</small>
-                  </h2>
+          <LiveMarketGrid
+            pools={livePools}
+            onBuy={queueMarket}
+            revision={historyRevision}
+          />
+          <details className="pool-event-list">
+            <summary>Build a slip from this pool</summary>
+            {market && (
+              <div className="market-browser">
+                <div className="market-browser-head">
+                  <div>
+                    <span className="mini-label">
+                      {current?.name || "Markets"}
+                    </span>
+                    <h2>
+                      Explore events <small>{market.events.length}</small>
+                    </h2>
+                  </div>
+                  <label className="market-search">
+                    <span className="sr-only">Search this pool</span>
+                    <input
+                      type="search"
+                      placeholder="Search this pool…"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </label>
                 </div>
-                <label className="market-search">
-                  <span className="sr-only">Search this pool</span>
-                  <input
-                    type="search"
-                    placeholder="Search this pool…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </label>
-              </div>
-              {categories.length > 0 && (
-                <div className="category-filters" aria-label="Event categories">
-                  {["All", ...categories].map((c) => (
-                    <button
-                      key={c}
-                      aria-pressed={category === c}
-                      onClick={() => setCategory(c)}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {!shownEvents.length && (
-                <p role="status">
-                  No matching events. Try another search or category.
-                </p>
-              )}
-            </div>
-          )}
-          {market && (
-            <div className="live-events">
-              {shownEvents.map((e: any, index: number) => {
-                const prob = Number(e.probability) * 100;
-                const chosen = legs.find((l) => l.eventId === e.id);
-                return (
-                  <article
-                    key={e.id}
-                    id={`live-event-${e.id}`}
-                    className={`is-clickable${chosen ? " is-chosen" : ""}`}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Open market: ${e.publishedText || e.question}`}
-                    onClick={(ev) => {
-                      if ((ev.target as HTMLElement).closest("button, a")) return;
-                      setSheet({
-                        kind: "live",
-                        engine: market.engine,
-                        positions: market.positions,
-                        eventId: e.id,
-                        squad: displayName(current?.ensName || current?.name || engine),
-                        onBuy: e.state === 0 && !busy ? (yes) => select(e.id, yes) : undefined,
-                        unavailable: "This market is no longer open.",
-                      });
-                    }}
-                    onKeyDown={(ev) => {
-                      if (ev.target !== ev.currentTarget || (ev.key !== "Enter" && ev.key !== " ")) return;
-                      ev.preventDefault();
-                      (ev.currentTarget as HTMLElement).click();
-                    }}
+                {categories.length > 0 && (
+                  <div
+                    className="category-filters"
+                    aria-label="Event categories"
                   >
-                    <header>
-                      <span className="v-index">
-                        {e.category || `Event ${e.id}`}
-                      </span>
-                      <span
-                        className={`state state-${stateOf(e).toLowerCase()}`}
+                    {["All", ...categories].map((c) => (
+                      <button
+                        key={c}
+                        aria-pressed={category === c}
+                        onClick={() => setCategory(c)}
                       >
-                        {stateOf(e)}
-                      </span>
-                    </header>
-                    <h3>{e.title || e.publishedText || e.question}</h3>
-                    {e.measurementDate && (
-                      <p className="fine">
-                        English Wikipedia views ·{" "}
-                        {new Date(
-                          `${e.measurementDate}T00:00:00Z`,
-                        ).toLocaleDateString(undefined, {
-                          day: "numeric",
-                          month: "short",
-                          timeZone: "UTC",
-                        })}{" "}
-                        UTC
-                      </p>
-                    )}
-                    <details className="event-rules">
-                      <summary>How this resolves</summary>
-                      <p>{e.publishedText || e.question}</p>
-                      <p className="mono">
-                        Resolver {e.resolver} · Criteria {e.criteriaHash}
-                      </p>
-                    </details>
-                    <div className="prob">
-                      <span className="num">{prob.toFixed(1)}</span>
-                      <small>% Yes</small>
-                      <span className="prob-bar">
-                        <i style={{ width: `${Math.min(100, prob)}%` }} />
-                      </span>
-                    </div>
-                    <div className="sides">
-                      {[true, false].map((yes) => (
-                        <button
-                          key={String(yes)}
-                          className={`side ${yes ? "yes" : "no"}`}
-                          aria-pressed={legs.some(
-                            (l) => l.eventId === e.id && l.yes === yes,
-                          )}
-                          disabled={busy || e.state !== 0}
-                          onClick={() => select(e.id, yes)}
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!shownEvents.length && (
+                  <p role="status">
+                    No matching events. Try another search or category.
+                  </p>
+                )}
+              </div>
+            )}
+            {market && (
+              <div className="live-events">
+                {shownEvents.map((e: any, index: number) => {
+                  const prob = Number(e.probability) * 100;
+                  const chosen = legs.find((l) => l.eventId === e.id);
+                  return (
+                    <article
+                      key={e.id}
+                      id={`live-event-${e.id}`}
+                      className={`is-clickable${chosen ? " is-chosen" : ""}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Open market: ${e.publishedText || e.question}`}
+                      onClick={(ev) => {
+                        if ((ev.target as HTMLElement).closest("button, a"))
+                          return;
+                        setSheet({
+                          kind: "live",
+                          engine: market.engine,
+                          positions: market.positions,
+                          eventId: e.id,
+                          squad: displayName(
+                            current?.ensName || current?.name || engine,
+                          ),
+                          onBuy:
+                            e.state === 0 && !busy
+                              ? (yes) => select(e.id, yes)
+                              : undefined,
+                          unavailable: "This market is no longer open.",
+                        });
+                      }}
+                      onKeyDown={(ev) => {
+                        if (
+                          ev.target !== ev.currentTarget ||
+                          (ev.key !== "Enter" && ev.key !== " ")
+                        )
+                          return;
+                        ev.preventDefault();
+                        (ev.currentTarget as HTMLElement).click();
+                      }}
+                    >
+                      <header>
+                        <span className="v-index">
+                          {e.category || `Event ${e.id}`}
+                        </span>
+                        <span
+                          className={`state state-${stateOf(e).toLowerCase()}`}
                         >
-                          {yes ? "Yes" : "No"}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="fine meta">
-                      Closes{" "}
-                      {new Date(Number(e.closesAt) * 1000).toLocaleString()}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                          {stateOf(e)}
+                        </span>
+                      </header>
+                      <h3>{e.title || e.publishedText || e.question}</h3>
+                      {e.measurementDate && (
+                        <p className="fine">
+                          English Wikipedia views ·{" "}
+                          {new Date(
+                            `${e.measurementDate}T00:00:00Z`,
+                          ).toLocaleDateString(undefined, {
+                            day: "numeric",
+                            month: "short",
+                            timeZone: "UTC",
+                          })}{" "}
+                          UTC
+                        </p>
+                      )}
+                      <details className="event-rules">
+                        <summary>How this resolves</summary>
+                        <p>{e.publishedText || e.question}</p>
+                        <p className="mono">
+                          Resolver {e.resolver} · Criteria {e.criteriaHash}
+                        </p>
+                      </details>
+                      <div className="prob">
+                        <span className="num">{prob.toFixed(1)}</span>
+                        <small>% Yes</small>
+                        <span className="prob-bar">
+                          <i style={{ width: `${Math.min(100, prob)}%` }} />
+                        </span>
+                      </div>
+                      <div className="sides">
+                        {[true, false].map((yes) => (
+                          <button
+                            key={String(yes)}
+                            className={`side ${yes ? "yes" : "no"}`}
+                            aria-pressed={legs.some(
+                              (l) => l.eventId === e.id && l.yes === yes,
+                            )}
+                            disabled={busy || e.state !== 0}
+                            onClick={() => select(e.id, yes)}
+                          >
+                            {yes ? "Yes" : "No"}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="fine meta">
+                        Closes{" "}
+                        {new Date(Number(e.closesAt) * 1000).toLocaleString()}
+                      </p>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </details>
         </div>
 
-        <aside className="lt-console" aria-label="Funds console">
+        <aside
+          id="trading-slip"
+          className="lt-console"
+          aria-label="Funds console"
+        >
           <div className="lt-console-head">
             <span className="mini-label">Your prediction</span>
             <span className="slip-count">

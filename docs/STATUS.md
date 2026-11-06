@@ -1,5 +1,47 @@
 # Vertigo implementation status
 
+## Live Explore integration — 7 November 2026
+
+Live mode now uses the shared squad globe, activity panels, aggregate market
+grid and price-history sheets. All 12 discovered engines are included, including
+the 15 community events. Fixture squad markers are excluded in live mode.
+Market sheets reached from either the grid or the globe add the exact pool,
+event and side to the real trading slip. Repeated sheet selections are
+idempotent, up to three events can be combined within a pool, and changing
+pools asks before replacing a nonempty slip. Connecting a wallet preserves
+the selected events. The existing World check, fresh quote, operator-selected
+venue, approvals, purchase confirmation and claim paths remain in use.
+
+Market history refreshes after a confirmed purchase and can also be refreshed
+manually. Seeded activity remains explicitly labelled. Browser checks verified
+live prices/history, globe volume/movers, grid-to-slip and globe-to-slip routing,
+and replacement of a cross-pool slip with the correct side. No public wallet
+transaction was submitted for this UI update. Workspace checks passed: 371 tests
+(109 app/helpers, 210 contracts, 17 pricing, 35 SDK), six optional fork cases
+skipped, and both production builds. Final web types/build also passed after
+the last UI refinements.
+
+## Local setup refresh and seeded activity — 7 November 2026
+
+Main is current through `97450ad` (PR #22). Pinned submodules and frozen install
+verified; shared pricing/client packages rebuilt and generated Next caches
+cleared. Frontend :3000, live API :4000 and admin :3100 are running. Existing
+World Sandbox configuration and secrets were retained. Live gate signer matches
+the existing API key and manifest: `0x38BCD55282726c1f85579484C546a37e12dd9e8a`.
+
+The manifest records 62 seeded trades from ten synthetic-identity wallets. These
+are real test-network transactions, not World verification evidence or organic
+user activity. Added compact provenance labels to both the aggregate grid and
+live trading screen. Live read-only checks show Mumbai now has 13 members with
+13 distinct nonzero gate bindings. A new Mumbai vote would therefore need seven
+matching ballots; previously frozen electorates remain unchanged. The new
+ENS demo should use a dedicated squad with only the intended three members.
+
+At the initial setup check, A's aggregate LiveMarketGrid was mounted in fixture
+mode only. The live integration above now resolves that layout difference.
+No mode change or public contract write was performed. Frontend type checks
+passed.
+
 ## Seeded demo activity (2026-11-06)
 
 There are 62 real trades across 10 engines from **10 labelled demo wallets**, using the normal 1inch
