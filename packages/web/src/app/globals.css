@@ -2414,3 +2414,54 @@ footer {
   padding: var(--s-2) 0;
   border-top: 1px solid var(--line);
 }
+
+/* ---------------------------------------------------------------- live market grid */
+
+.live-grid-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.live-filters {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.live-filters .filter {
+  white-space: nowrap;
+}
+
+.live-card h3 {
+  min-height: 2.8em;
+}
+
+.live-card-stats {
+  color: var(--text-3);
+  font: 400 var(--fs-12) / 1.4 var(--font-mono);
+}
+
+.live-card .probability small.up {
+  color: var(--yes);
+}
+
+.live-card .probability small.down {
+  color: var(--no);
+}
+
+.live-card .event-bottom {
+  align-items: center;
+}
+
+.live-grid-note {
+  margin-top: var(--s-3);
+}
+
+.sample-section .events-heading h2 {
+  color: var(--text-2);
+}
+
+.live-more {
+  align-self: center;
+  margin-top: var(--s-4);
+}
