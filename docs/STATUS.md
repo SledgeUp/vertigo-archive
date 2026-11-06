@@ -1,5 +1,35 @@
 # Vertigo implementation status
 
+## App-wide audit and deployment reconciliation — 7 November 2026
+
+Pulled PR #27 and installed its locked dependencies, preserving async storage,
+Redis/serverless hosting and the read-only RPC proxy. Removed the navbar network
+badge, collection widgets, duplicate Explore pool dropdown/event browser, seeded
+activity banner, repeated network copy and footer prototype label. World
+verification is in the navbar; test funding is next to the trade balance.
+Explore now has search, topic categories and compact squad filters. Position
+cards show selected questions/sides and labelled scenario payouts. Market sheets
+use short questions with full rules under Resolution details; percentages no
+longer appear as fixed cent prices. The duplicate Positions activity feed is
+removed; squad history stays in its dedicated view.
+
+Positions load automatically when entering the portfolio or changing wallets or
+pools, with loading/error/retry states and stale-response protection. SDK log
+reads split provider-limited ranges without hiding failures. Local RPC was a
+single rate-limited public node; the gitignored local configuration now uses the
+existing deployed read-only proxy first and retains the public fallback. World,
+ENS, capacity keys and identity storage were unchanged.
+
+Validation: 388 tests (112 app/helpers, 220 contracts, 18 pricing, 38 SDK), all
+three production builds, and final frontend checks passed; six optional fork
+cases skipped. Real API history returned 13 public entries. The actual API
+positions service returned Mumbai #1 claimed/#2 open for 0x0345…34A0 and #3–6
+open for 0x860e…03d2, with correct single-event sell eligibility. Browser checks
+covered repaired activity, categories/search, chart-to-slip pool/side routing,
+portfolio empty states and mobile layout. No new wallet transaction or World
+App verification was performed. Hosted World App tests still require user
+signatures; these checks do not claim a new hosted buy/sell/resolve/claim cycle.
+
 ## Activity integrated into squad navigation — 7 November 2026
 
 Moved the trailing squad activity feed into a fifth workspace view, Activity.

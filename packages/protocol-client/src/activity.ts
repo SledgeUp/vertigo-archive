@@ -1,3 +1,4 @@
+import { readLogRange } from "./log-range.js";
 import { getAbiItem, type Address, type PublicClient } from 'viem';
 import { lopmmEngineAbi, squadVoteResolverAbi } from './abi.js';
 
@@ -56,10 +57,10 @@ export async function readActivity(
   for (let start = options.fromBlock; start <= latest; start += chunk) {
     const toBlock = start + chunk - 1n > latest ? latest : start + chunk - 1n;
     const [trades, claims, resolutions, imports] = await Promise.all([
-      client.getLogs({ address: engine, event: tradeEvent, fromBlock: start, toBlock }),
-      client.getLogs({ address: engine, event: claimEvent, fromBlock: start, toBlock }),
-      client.getLogs({ address: engine, event: resolveEvent, fromBlock: start, toBlock }),
-      options.voteResolver ? client.getLogs({ address: options.voteResolver, event: getAbiItem({ abi: squadVoteResolverAbi, name: 'ProposedFromEns' }), args: { engine }, fromBlock: start, toBlock }) : Promise.resolve([]),
+      readLogRange((fromBlock, toBlock) => client.getLogs({ address: engine, event: tradeEvent, fromBlock, toBlock }), start, toBlock),
+      readLogRange((fromBlock, toBlock) => client.getLogs({ address: engine, event: claimEvent, fromBlock, toBlock }), start, toBlock),
+      readLogRange((fromBlock, toBlock) => client.getLogs({ address: engine, event: resolveEvent, fromBlock, toBlock }), start, toBlock),
+      options.voteResolver ? readLogRange((fromBlock, toBlock) => client.getLogs({ address: options.voteResolver!, event: getAbiItem({ abi: squadVoteResolverAbi, name: 'ProposedFromEns' }), args: { engine }, fromBlock, toBlock }), start, toBlock) : Promise.resolve([]),
     ]);
     for (const log of imports) items.push({ kind: 'ens-import', blockNumber: log.blockNumber, logIndex: log.logIndex, transactionHash: log.transactionHash, eventId: log.args.eventId!, payloadHash: log.args.payloadHash!, eventNode: log.args.eventNode!, resolver: log.args.resolver! });
     for (const log of trades) {

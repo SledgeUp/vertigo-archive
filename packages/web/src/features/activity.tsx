@@ -60,7 +60,10 @@ export function Activity({
     } catch (e) {
       if (expected === generation.current)
         setError(
-          e instanceof Error ? e.message : "History could not be loaded.",
+          e instanceof Error &&
+            e.message !== "The request could not be completed."
+            ? e.message
+            : "History is temporarily unavailable. Please retry shortly.",
         );
     } finally {
       if (expected === generation.current) {

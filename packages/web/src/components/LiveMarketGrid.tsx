@@ -8,8 +8,8 @@ import {
   type EventHistory,
 } from "../lib/event-history";
 import { EventSheet, type SheetTarget } from "./EventSheet";
+import community from "../../../../deployments/community-events.json";
 import { Sparkline } from "./Sparkline";
-import manifest from "../../../../deployments/11155111.json";
 
 interface Card {
   squad: string;
@@ -34,6 +34,22 @@ const cleanText = (text: string, id: number) =>
     .replace(/^[^:]{0,40} squad:\s*/i, "")
     .replace(/^ETHGlobal [^:]+:\s*/i, "");
 
+function metadata(c: Card) {
+  return community.events.find(
+    (e) =>
+      e.engine.toLowerCase() === c.engine.toLowerCase() &&
+      e.eventId === c.history.eventId &&
+      e.criteria === c.history.text,
+  );
+}
+function categoryOf(c: Card) {
+  return (
+    metadata(c)?.category ||
+    (/\b(ETH|BTC|SOL|Ethereum|Bitcoin|Chainlink|gwei)\b/i.test(c.history.text)
+      ? "Crypto"
+      : "Squad picks")
+  );
+}
 /**
  * The real markets on Sepolia: live Yes price, move since open, sparkline, trades and volume,
  * read straight from the engines (no backend needed). Most active first; filter by squad.
@@ -53,6 +69,8 @@ export function LiveMarketGrid({
   const [cards, setCards] = useState<Card[]>([]);
   const [failed, setFailed] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
   const [squad, setSquad] = useState("All");
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -92,13 +110,19 @@ export function LiveMarketGrid({
     () =>
       cards
         .filter((c) => squad === "All" || c.squad === squad)
+        .filter((c) => category === "All" || categoryOf(c) === category)
+        .filter((c) =>
+          `${c.squad} ${c.history.text}`
+            .toLowerCase()
+            .includes(search.toLowerCase()),
+        )
         .filter((c) => c.history.state !== 2 || squad !== "All")
         .sort(
           (a, b) =>
             b.history.tradeCount - a.history.tradeCount ||
             a.history.closesAt - b.history.closesAt,
         ),
-    [cards, squad],
+    [cards, squad, category, search],
   );
   const totals = useMemo(
     () => ({
@@ -117,7 +141,7 @@ export function LiveMarketGrid({
   return (
     <section className="live-grid-section">
       <div className="events-heading">
-        <h2>Live markets</h2>
+        <h2>Explore markets</h2>
         <button
           className="secondary"
           disabled={loading}
@@ -127,22 +151,55 @@ export function LiveMarketGrid({
         </button>
         <span>
           {loading
-            ? "Reading Sepolia…"
+            ? "Loading markets…"
             : `${totals.open} open · ${totals.trades} trades onchain`}
         </span>
       </div>
-      <p className="fine">
-        Activity includes {manifest.demoActivity.trades} seeded demo trades.
-        Seed wallets use synthetic identities, not World ID verifications.
-      </p>
+
+      <div className="market-discovery">
+        <label className="market-search">
+          <span className="sr-only">Search markets</span>
+          <input
+            type="search"
+            placeholder="Search markets or squads…"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setExpanded(true);
+            }}
+          />
+        </label>
+        <div className="market-categories" aria-label="Market categories">
+          {["All", ...new Set(cards.map(categoryOf))].map((name) => (
+            <button
+              key={name}
+              aria-pressed={category === name}
+              onClick={() => {
+                setCategory(name);
+                setExpanded(true);
+              }}
+            >
+              {name}
+              <span>
+                {
+                  cards.filter((c) => name === "All" || categoryOf(c) === name)
+                    .length
+                }
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <span className="mini-label">Squads</span>
       <div
         className="filters live-filters"
         role="group"
-        aria-label="Filter by squad"
+        aria-label="Browse markets by squad"
       >
         {squads.map((name) => (
           <button
             key={name}
+            aria-pressed={squad === name}
             className={squad === name ? "filter selected-filter" : "filter"}
             onClick={() => {
               setSquad(name);
@@ -191,7 +248,7 @@ export function LiveMarketGrid({
                   className="event-card live-card is-clickable"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Open market: ${h.text}`}
+                  aria-label={`Open market: ${metadata(c)?.title || cleanText(h.text, h.eventId)}`}
                   onClick={() =>
                     setSheet({
                       kind: "live",
@@ -217,7 +274,7 @@ export function LiveMarketGrid({
                     <span className="category squad">{c.squad}</span>
                     <span>{status}</span>
                   </div>
-                  <h3>{cleanText(h.text, h.eventId)}</h3>
+                  <h3>{metadata(c)?.title || cleanText(h.text, h.eventId)}</h3>
                   <div className="live-card-stats">
                     <span>
                       {h.tradeCount} {h.tradeCount === 1 ? "trade" : "trades"} ·{" "}
@@ -249,6 +306,11 @@ export function LiveMarketGrid({
           )}
         </div>
       )}
+      {!loading && !shown.length && (
+        <div className="empty-state">
+          No matching markets. Try another category, squad or search.
+        </div>
+      )}
       {!loading && squad === "All" && !expanded && shown.length > 12 && (
         <button
           className="secondary live-more"
@@ -262,12 +324,7 @@ export function LiveMarketGrid({
           Some squads couldn't be read from Sepolia right now.
         </p>
       )}
-      <p className="fine live-grid-note">
-        Read live from Sepolia. Open a market for its chart and activity;
-        {onBuy
-          ? "choose Yes or No to add it to your trading slip."
-          : "use the practice markets below for sample trades."}
-      </p>
+
       {sheet && (
         <EventSheet
           target={{

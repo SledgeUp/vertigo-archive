@@ -513,7 +513,6 @@ export default function Home() {
       <header className="topbar">
         <a className="brand" href="/" aria-label="Vertigo home">
           <span className="brand-word">VERTIGO</span>
-          <span className="beta">Sepolia</span>
         </a>
         <nav aria-label="Main navigation">
           {["Explore", "Positions", "Squad"].map((t) => (
@@ -529,6 +528,17 @@ export default function Home() {
             </button>
           ))}
         </nav>
+        {config?.mode === "live" && (
+          <button
+            className="world-nav"
+            disabled={!!busy || !wallet}
+            onClick={() => void run("world", startWorld)}
+          >
+            {worldStatus?.verified
+              ? "✓ World verified"
+              : "Verify with World ID"}
+          </button>
+        )}
         <button
           className="wallet"
           disabled={!!busy}
@@ -579,7 +589,10 @@ export default function Home() {
         </div>
       )}
       <div className="shell">
-        <section className="heading" hidden={config?.mode === "live" && tab === "Squad"}>
+        <section
+          className="heading"
+          hidden={config?.mode === "live" && tab !== "Explore"}
+        >
           <div>
             <h1>
               Pick a market.
@@ -643,7 +656,9 @@ export default function Home() {
                   <section className="events-section sample-section">
                     <div className="events-heading">
                       <h2>Practice markets</h2>
-                      <span>{markets.length} sample events · build a demo slip</span>
+                      <span>
+                        {markets.length} sample events · build a demo slip
+                      </span>
                     </div>
                     <div
                       className="filters"
@@ -674,7 +689,8 @@ export default function Home() {
                           tabIndex={0}
                           aria-label={`Open market: ${m.question}`}
                           onClick={(e) => {
-                            if ((e.target as HTMLElement).closest("button")) return;
+                            if ((e.target as HTMLElement).closest("button"))
+                              return;
                             setSheet({
                               kind: "fixture",
                               eventId: m.id,
@@ -683,11 +699,18 @@ export default function Home() {
                               source: m.source,
                               state: m.state,
                               outcome: m.outcome,
-                              onBuy: m.state === 0 ? (yes) => choose(m.id, yes) : undefined,
+                              onBuy:
+                                m.state === 0
+                                  ? (yes) => choose(m.id, yes)
+                                  : undefined,
                             });
                           }}
                           onKeyDown={(e) => {
-                            if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                            if (
+                              e.target !== e.currentTarget ||
+                              (e.key !== "Enter" && e.key !== " ")
+                            )
+                              return;
                             e.preventDefault();
                             (e.currentTarget as HTMLElement).click();
                           }}
@@ -1189,7 +1212,6 @@ export default function Home() {
             <strong>VERTIGO</strong>
           </span>
           <span>Prediction markets for every squad.</span>
-          <span>ETHGlobal Mumbai · testnet prototype</span>
         </footer>
       </div>
       {worldRequest && (

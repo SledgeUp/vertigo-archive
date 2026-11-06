@@ -102,10 +102,11 @@ export function EventSheet({
   }, [onClose]);
 
   const live = target.kind === "live" ? history : null;
-  const title =
+  const fullTitle =
     target.kind === "fixture"
       ? target.question
       : live?.text || target.text || `Event ${target.eventId}`;
+  const title = fullTitle.split(/\s+Resolve YES if/)[0];
   const yes =
     target.kind === "fixture"
       ? 0.5
@@ -275,9 +276,9 @@ export function EventSheet({
                   onClose();
                 }}
               >
-                Buy Yes{" "}
+                Choose Yes{" "}
                 <span className="num">
-                  {yes !== null ? `${(yes * 100).toFixed(0)}¢` : ""}
+                  {yes !== null ? `${(yes * 100).toFixed(1)}%` : ""}
                 </span>
               </button>
               <button
@@ -288,9 +289,9 @@ export function EventSheet({
                   onClose();
                 }}
               >
-                Buy No{" "}
+                Choose No{" "}
                 <span className="num">
-                  {yes !== null ? `${((1 - yes) * 100).toFixed(0)}¢` : ""}
+                  {yes !== null ? `${((1 - yes) * 100).toFixed(1)}%` : ""}
                 </span>
               </button>
             </>

@@ -1,3 +1,4 @@
+import { readLogRange } from "./log-range.js";
 import {
   LopmmMarket,
   findAffordableTarget,
@@ -333,10 +334,10 @@ export async function readPositionsOf(
   for (let start = options.fromBlock; start <= latest; start += chunk) {
     // Public RPC nodes can disagree on the head by one block. Let the serving node
     // choose its own head for the final chunk; ownerOf still verifies current holdings.
-    const toBlock = start + chunk - 1n >= latest ? 'latest' as const : start + chunk - 1n;
+    const toBlock = start + chunk - 1n >= latest ? latest : start + chunk - 1n;
     const [incoming, outgoing] = await Promise.all([
-      client.getLogs({ address: positions, event: transferEvent, args: { to: owner }, fromBlock: start, toBlock }),
-      client.getLogs({ address: positions, event: transferEvent, args: { from: owner }, fromBlock: start, toBlock }),
+      readLogRange((fromBlock, toBlock) => client.getLogs({ address: positions, event: transferEvent, args: { to: owner }, fromBlock, toBlock: toBlock === latest ? "latest" : toBlock }), start, toBlock),
+      readLogRange((fromBlock, toBlock) => client.getLogs({ address: positions, event: transferEvent, args: { from: owner }, fromBlock, toBlock: toBlock === latest ? "latest" : toBlock }), start, toBlock),
     ]);
     for (const log of [...incoming, ...outgoing]) if (log.args.tokenId !== undefined) candidates.add(log.args.tokenId);
     for (const log of outgoing) {
