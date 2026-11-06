@@ -398,3 +398,5 @@ export * from './amount.js';
 // Subjective squad voting and engine activity feeds.
 export * from './voting.js';
 export * from './activity.js';
+// Uniswap v4 venue: venue switch reads and Universal Router trade builders.
+export * from './uniswap.js';
