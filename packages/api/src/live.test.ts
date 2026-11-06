@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   readPositionsOf: vi.fn(),
   readSquadMeta: vi.fn(),
   readSquads: vi.fn(),
+  readVenue: vi.fn(),
+  buildUniswapTrade: vi.fn(),
 }));
 vi.mock("@vertigo/protocol-client/engine", async (original) => ({
   ...(await original<typeof import("@vertigo/protocol-client/engine")>()),
@@ -31,6 +33,8 @@ vi.mock("@vertigo/protocol-client/engine", async (original) => ({
   readPositionsOf: mocks.readPositionsOf,
   readSquadMeta: mocks.readSquadMeta,
   readSquads: mocks.readSquads,
+  readVenue: mocks.readVenue,
+  buildUniswapTrade: mocks.buildUniswapTrade,
 }));
 const a = "0x0000000000000000000000000000000000000001",
   b = "0x0000000000000000000000000000000000000002",
@@ -72,6 +76,7 @@ function setup() {
     squadEnsNode: namehash("squad.example.eth"),
   };
   const live = new LiveService(manifest, "https://rpc.invalid", store, world);
+  mocks.readVenue.mockResolvedValue({ mode: 0, venues: ["oneinch"], hook: null, poolKey: null });
   mocks.client.getChainId.mockResolvedValue(11155111);
   mocks.client.readContract.mockImplementation(
     async ({ functionName, args }: any) =>
@@ -396,4 +401,57 @@ it("keeps Mumbai ENS checks when the engine is selected by address", async () =>
   const { live } = setup();
   mocks.client.getEnsText.mockResolvedValue(a);
   await expect(live.ready(b)).rejects.toThrow(/ENS engine/);
+});
+
+function okQuote() {
+  return {
+    ok: true,
+    snapshot: { engine: a, gate: a, router: a, collateral: a, positions: a, encodedOrder: "0x", stateVersion: 7n },
+    selection: { mask: 1, side: 1, eventIds: [0] },
+    positionId: 2n,
+    stateVersion: 7n,
+    requestedWad: 600000000000000000n,
+    totalPaymentUsdc: 4990000n,
+    maxPaymentUsdc: 5000000n,
+    allowance: { remainingUsdc: 10000000n },
+    quote: { schemaVersion: "0.1.0", mode: "live", total: "4.99", budget: "5", premium: "4.975", fee: "0.015", warnings: [], payoutTable: [{ pattern: 1, label: "Y", payout: "7", net: "2.01" }] },
+  };
+}
+const poolKey = { currency0: a, currency1: b, fee: 0, tickSpacing: 1, hooks: b };
+
+it("prepares a Uniswap v4 trade when the engine accepts it and the member picks it", async () => {
+  const { live, store } = setup();
+  bind(store);
+  mocks.quoteByAmount.mockResolvedValue(okQuote());
+  mocks.readVenue.mockResolvedValue({ mode: 2, venues: ["oneinch", "uniswap"], hook: b, poolKey });
+  mocks.buildUniswapTrade.mockReturnValue({
+    approvals: { token: { to: a, data: "0x1111", value: 0n }, permit2: { to: b, data: "0x2222", value: 0n } },
+    trade: { to: b, data: "0x3333", value: 0n },
+  });
+  mocks.buildAmountTrade.mockClear();
+  const q = await live.quote(session, { ...request, venue: "uniswap" });
+  expect(mocks.buildUniswapTrade).toHaveBeenCalledWith(expect.anything(), expect.anything(), { poolKey });
+  expect(mocks.buildAmountTrade).not.toHaveBeenCalled();
+  expect(mocks.client.readContract).toHaveBeenCalledWith(expect.objectContaining({ functionName: "check" }));
+  expect(q).toMatchObject({
+    venue: "uniswap",
+    transaction: { to: b, data: "0x3333" },
+    approvals: [{ kind: "erc20", amount: "4990000" }, { kind: "permit2", amount: "4990000" }],
+  });
+  expect(store.list("live-quote")).toHaveLength(1);
+});
+
+it("refuses a venue the engine has switched off and defaults to Uniswap when it is the only one", async () => {
+  const { live, store } = setup();
+  bind(store);
+  mocks.quoteByAmount.mockResolvedValue(okQuote());
+  await expect(live.quote(session, { ...request, venue: "uniswap" })).rejects.toMatchObject({ code: "VENUE_DISABLED" });
+  mocks.readVenue.mockResolvedValue({ mode: 1, venues: ["uniswap"], hook: b, poolKey });
+  await expect(live.quote(session, { ...request, venue: "oneinch" })).rejects.toMatchObject({ code: "VENUE_DISABLED" });
+  mocks.buildUniswapTrade.mockReturnValue({
+    approvals: { token: { to: a, data: "0x1111", value: 0n }, permit2: { to: b, data: "0x2222", value: 0n } },
+    trade: { to: b, data: "0x3333", value: 0n },
+  });
+  const q = await live.quote(session, request);
+  expect(q.venue).toBe("uniswap");
 });

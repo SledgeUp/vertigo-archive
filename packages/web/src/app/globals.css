@@ -1606,3 +1606,53 @@ footer {
     display: none !important;
   }
 }
+
+/* ---------------------------------------------------------------- settlement venue */
+
+.lt-venue {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.lt-venue button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  border-right: 1px solid var(--line-2);
+  background: var(--ink-0);
+  color: var(--text-2);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+
+.lt-venue button:last-child {
+  border-right: 0;
+}
+
+.lt-venue b {
+  font: 500 var(--fs-13) / 1.2 var(--font-sans);
+}
+
+.lt-venue span {
+  color: var(--text-3);
+  font: 400 var(--fs-11) / 1.2 var(--font-mono);
+}
+
+.lt-venue button:hover:not(:disabled) {
+  background: var(--ink-2);
+}
+
+.lt-venue button[aria-checked="true"] {
+  background: var(--ink-3);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.lt-venue-note {
+  margin-top: calc(var(--s-2) * -1);
+}

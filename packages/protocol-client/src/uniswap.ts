@@ -56,7 +56,8 @@ export async function readVenue(client: PublicClient, engine: Address): Promise<
     client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'venueMode' }).catch(() => 0),
     client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'uniswapHook' }).catch(() => zeroAddress),
   ]);
-  const venueMode = (mode > 2 ? 0 : mode) as VenueMode;
+  const numeric = Number(mode);
+  const venueMode: VenueMode = numeric === 1 || numeric === 2 ? numeric : 0;
   let poolKey: PoolKey | null = null;
   if (hook !== zeroAddress) {
     const key = await client.readContract({ address: hook, abi: vertigoUniswapHookAbi, functionName: 'poolKeyOf', args: [engine] });

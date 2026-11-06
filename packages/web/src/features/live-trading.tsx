@@ -26,6 +26,23 @@ import { EnsOutcomes } from "./ens-outcomes";
 import { Squads } from "./squads";
 import { EnsPermissions } from "./ens-permissions";
 const api = createClient();
+const permit2Abi = [
+  {
+    type: "function",
+    name: "allowance",
+    stateMutability: "view",
+    inputs: [
+      { name: "user", type: "address" },
+      { name: "token", type: "address" },
+      { name: "spender", type: "address" },
+    ],
+    outputs: [
+      { name: "amount", type: "uint160" },
+      { name: "expiration", type: "uint48" },
+      { name: "nonce", type: "uint48" },
+    ],
+  },
+] as const;
 const Globe = dynamic(() => import("@vertigo/design/globe"), {
   ssr: false,
   loading: () => <div className="v-globe" />,
@@ -62,6 +79,7 @@ export function LiveTrading({
     [market, setMarket] = useState<any>(null),
     [legs, setLegs] = useState<{ eventId: number; yes: boolean }[]>([]),
     [budget, setBudget] = useState("2"),
+    [venue, setVenue] = useState<"oneinch" | "uniswap">("oneinch"),
     [quote, setQuote] = useState<any>(null),
     [positions, setPositions] = useState<any[]>([]),
     [cursor, setCursor] = useState<number | null>(1),
@@ -212,6 +230,7 @@ export function LiveTrading({
         engineId: engine,
         legs,
         budget: budget.trim(),
+        venue: activeVenue,
       }),
     );
   }
@@ -219,29 +238,58 @@ export function LiveTrading({
     if (Date.now() / 1000 >= quote.expiresAt)
       throw new Error("Quote expired. Review a fresh quote.");
     const { pc } = clients();
-    await pc.call({
-      account: wallet!,
-      to: quote.quote.to,
-      data: quote.quote.data,
-    });
-    const allowance = await pc.readContract({
-      address: market.collateral,
-      abi: erc20Abi,
-      functionName: "allowance",
-      args: [wallet!, market.router],
-    });
-    if (allowance < BigInt(quote.totalPaymentUsdc)) {
-      await send(quote.approve);
+    if (quote.venue === "uniswap") {
+      // Uniswap v4: collateral -> Permit2 -> Universal Router, each only when missing.
+      for (const a of quote.approvals ?? []) {
+        const needed = BigInt(a.amount);
+        if (a.kind === "erc20") {
+          const current = await pc.readContract({
+            address: a.token,
+            abi: erc20Abi,
+            functionName: "allowance",
+            args: [wallet!, a.spender],
+          });
+          if (current < needed) await send(a.tx);
+        } else {
+          const [amount, expiration] = await pc.readContract({
+            address: a.permit2,
+            abi: permit2Abi,
+            functionName: "allowance",
+            args: [wallet!, a.token, a.spender],
+          });
+          if (amount < needed || expiration <= Math.floor(Date.now() / 1000))
+            await send(a.tx);
+        }
+      }
+      if (Date.now() / 1000 >= quote.expiresAt)
+        throw new Error(
+          "Approvals succeeded but the quote expired. Get a fresh quote; approvals remain onchain.",
+        );
+    } else {
+      await pc.call({
+        account: wallet!,
+        to: quote.quote.to,
+        data: quote.quote.data,
+      });
+      const allowance = await pc.readContract({
+        address: market.collateral,
+        abi: erc20Abi,
+        functionName: "allowance",
+        args: [wallet!, market.router],
+      });
+      if (allowance < BigInt(quote.totalPaymentUsdc)) {
+        await send(quote.approve);
+      }
+      if (Date.now() / 1000 >= quote.expiresAt)
+        throw new Error(
+          "Approval succeeded but quote expired. Get a fresh quote; approval remains onchain.",
+        );
+      await pc.call({
+        account: wallet!,
+        to: quote.quote.to,
+        data: quote.quote.data,
+      });
     }
-    if (Date.now() / 1000 >= quote.expiresAt)
-      throw new Error(
-        "Approval succeeded but quote expired. Get a fresh quote; approval remains onchain.",
-      );
-    await pc.call({
-      account: wallet!,
-      to: quote.quote.to,
-      data: quote.quote.data,
-    });
     const h = await send(quote.transaction);
     setConfirmedTrade({ quoteId: quote.id, hash: h });
     setQuote(null);
@@ -252,7 +300,11 @@ export function LiveTrading({
     setQuote(null);
     await load();
     await list(true);
-    setNotice("Purchase confirmed. Position NFT is held by your wallet.");
+    setNotice(
+      quote.venue === "uniswap"
+        ? "Purchase confirmed through Uniswap v4. Position NFT is held by your wallet."
+        : "Purchase confirmed through 1inch Aqua. Position NFT is held by your wallet.",
+    );
   }
   async function verifyConfirmed() {
     await api.request("/api/live/confirm", confirmedTrade);
@@ -272,6 +324,8 @@ export function LiveTrading({
     { id: "public", name: "Public market", address: "public" },
   ];
   const current = engines.find((e) => e.id === engine);
+  const venues: ("oneinch" | "uniswap")[] = market?.venue?.venues ?? ["oneinch"];
+  const activeVenue = venues.includes(venue) ? venue : venues[0]!;
   const center = placeFor(
     current?.name ?? engine,
     current?.address ?? engine,
@@ -598,6 +652,30 @@ export function LiveTrading({
           <p className="fine">
             Includes fees. Any unused tokens stay in your wallet.
           </p>
+          {venues.length > 1 ? (
+            <div className="lt-venue" role="radiogroup" aria-label="Settlement venue">
+              {venues.map((v) => (
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={activeVenue === v}
+                  disabled={busy}
+                  onClick={() => {
+                    setVenue(v);
+                    setQuote(null);
+                  }}
+                >
+                  <b>{v === "uniswap" ? "Uniswap v4" : "1inch Aqua"}</b>
+                  <span>{v === "uniswap" ? "Universal Router · hook" : "SwapVM router"}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="fine lt-venue-note">
+              Settles via{" "}
+              {activeVenue === "uniswap" ? "Uniswap v4 (hook)" : "1inch Aqua · SwapVM"}
+            </p>
+          )}
           <button
             className="primary full"
             disabled={busy || !wallet || !legs.length}
@@ -667,7 +745,9 @@ export function LiveTrading({
                 }
                 onClick={() => void run(buy)}
               >
-                Approve if needed, then buy position
+                {quote.venue === "uniswap"
+                  ? "Approve if needed, then buy on Uniswap v4"
+                  : "Approve if needed, then buy on 1inch"}
               </button>
             </div>
           )}

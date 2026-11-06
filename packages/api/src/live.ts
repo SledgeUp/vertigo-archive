@@ -28,6 +28,10 @@ import {
   selectionFromLegs,
   lopmmEngineAbi,
   capacityGateAbi,
+  readVenue,
+  buildUniswapTrade,
+  UNISWAP_SEPOLIA,
+  type Venue,
 } from "@vertigo/protocol-client/engine";
 import { VertigoError, type Engine, type Leg } from "@vertigo/interfaces";
 import { Store } from "./store";
@@ -284,10 +288,12 @@ export class LiveService {
           args: [wallet],
         })
       : null;
+    const venue = await readVenue(this.client, engine);
     return wire({
       engineId: id,
       voteResolver: this.manifest.voteResolver,
       ...snap,
+      venue: { mode: venue.mode, venues: venue.venues, hook: venue.hook },
       events: events.filter((e) => e.criteriaHash !== "0x" + "00".repeat(32)),
       balance,
       squad,
@@ -308,6 +314,7 @@ export class LiveService {
       engineId: string;
       legs: Leg[];
       budget: string;
+      venue?: Venue;
     },
   ) {
     if (
@@ -351,8 +358,72 @@ export class LiveService {
         "BUDGET_EXCEEDED",
         "The quote exceeds your maximum payment.",
       );
+    const venueInfo = await readVenue(this.client, engine);
+    const venue: Venue =
+      b.venue ?? (venueInfo.venues.includes("oneinch") ? "oneinch" : "uniswap");
+    if (!venueInfo.venues.includes(venue))
+      throw new VertigoError(
+        "VENUE_DISABLED",
+        venue === "uniswap"
+          ? "This squad does not accept Uniswap trades right now."
+          : "This squad trades on Uniswap only right now.",
+        409,
+      );
     const auth = await this.world.issueCapacity(s, engine);
     const authorization = { voucher: auth.voucher, signature: auth.signature };
+    if (venue === "uniswap") {
+      if (!venueInfo.poolKey)
+        throw new VertigoError("VENUE_DISABLED", "This squad has no Uniswap pool.", 409);
+      const uni = buildUniswapTrade(result, authorization, { poolKey: venueInfo.poolKey });
+      // The engine runs the same voucher and capacity checks in the hook; check them now
+      // without a transaction (the router call itself needs the Permit2 approvals first).
+      await this.client.readContract({
+        address: result.snapshot.gate,
+        abi: capacityGateAbi,
+        functionName: "check",
+        args: [engine, s.wallet, result.totalPaymentUsdc, encodeCapacityAuth(authorization)],
+      });
+      const quote = wire({
+        ...result.quote,
+        id: randomUUID(),
+        owner: s.wallet,
+        engineId: b.engineId,
+        engine,
+        expiresAt: Number(deadline),
+        snapshot: result.snapshot,
+        selection: result.selection,
+        positionId: result.positionId,
+        totalPaymentUsdc: result.totalPaymentUsdc,
+        allowance: result.allowance,
+        venue,
+        transaction: uni.trade,
+        approvals: [
+          {
+            kind: "erc20",
+            token: result.snapshot.collateral,
+            spender: UNISWAP_SEPOLIA.permit2,
+            amount: result.totalPaymentUsdc,
+            tx: uni.approvals.token,
+          },
+          {
+            kind: "permit2",
+            token: result.snapshot.collateral,
+            spender: UNISWAP_SEPOLIA.universalRouter,
+            permit2: UNISWAP_SEPOLIA.permit2,
+            amount: result.totalPaymentUsdc,
+            tx: uni.approvals.permit2,
+          },
+        ],
+        rows: result.quote.payoutTable.map((row) => ({
+          scenario: row.label,
+          payout: row.payout,
+          net: row.net,
+        })),
+        authorizationEnvironment: auth.environment,
+      });
+      this.store.set("live-quote", quote.id, quote);
+      return quote;
+    }
     const { approve, trade } = buildAmountTrade(result, authorization);
     const quoteCall = buildQuoteCall({
       router: result.snapshot.router,
@@ -396,6 +467,7 @@ export class LiveService {
       })),
       authorizationEnvironment: auth.environment,
       approve,
+      venue,
     });
     this.store.set("live-quote", quote.id, quote);
     return quote;
