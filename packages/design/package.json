@@ -1,0 +1,32 @@
+{
+  "name": "@vertigo/design",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Vertigo design system: tokens, primitives, geo placement and the operator globe.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./globe": "./src/globe/Globe.tsx",
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css"
+  },
+  "scripts": {
+    "generate:land": "node scripts/generate-land-mask.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "3.1.1",
+    "@types/react": "19.2.2",
+    "@types/three": "0.187.0",
+    "@types/topojson-client": "3.1.5",
+    "d3-geo": "3.1.2",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  }
+}

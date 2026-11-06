@@ -1,0 +1,78 @@
+/* Vertigo design tokens. One dark theme: graphite ground, silver line work, one cobalt/ice accent. */
+:root {
+  color-scheme: dark;
+
+  /* Ground and surfaces */
+  --ink-0: #060708;
+  --ink-1: #0c0d10;
+  --ink-2: #121418;
+  --ink-3: #1a1d22;
+  --ink-4: #23272e;
+
+  /* Line work */
+  --line: rgb(212 218 226 / 0.09);
+  --line-2: rgb(212 218 226 / 0.16);
+  --line-3: rgb(212 218 226 / 0.28);
+
+  /* Text */
+  --text: #e8eaed;
+  --text-2: #a4abb5;
+  --text-3: #6c727c;
+  --silver: #c9ced6;
+
+  /* Accent: cobalt to ice */
+  --cobalt-900: #0b1a33;
+  --cobalt-700: #183a72;
+  --cobalt-500: #2f62b8;
+  --ice-300: #9fbbe4;
+  --ice-100: #d6e2f3;
+  --accent: var(--ice-300);
+  --accent-strong: var(--ice-100);
+  --accent-ink: #08101e;
+
+  /* Outcomes and status (desaturated) */
+  --yes: #8fc4b7;
+  --yes-ink: rgb(143 196 183 / 0.12);
+  --no: #d39a8c;
+  --no-ink: rgb(211 154 140 / 0.12);
+  --void: #cdbb8e;
+  --void-ink: rgb(205 187 142 / 0.12);
+  --warn: #d8b878;
+  --danger: #e0907e;
+
+  --focus: 0 0 0 2px var(--ink-0), 0 0 0 4px var(--ice-300);
+
+  /* Type */
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-11: 0.6875rem;
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-20: 1.25rem;
+  --fs-28: 1.75rem;
+  --fs-40: 2.5rem;
+  --fs-56: 3.5rem;
+
+  /* Space (4px grid) and shape */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --r-1: 2px;
+  --r-2: 4px;
+  --r-3: 8px;
+
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.8);
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 120ms;
+  --t-base: 200ms;
+  --t-slow: 420ms;
+}
