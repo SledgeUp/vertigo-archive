@@ -79,7 +79,6 @@ export function LiveTrading({
     [market, setMarket] = useState<any>(null),
     [legs, setLegs] = useState<{ eventId: number; yes: boolean }[]>([]),
     [budget, setBudget] = useState("2"),
-    [venue, setVenue] = useState<"oneinch" | "uniswap">("oneinch"),
     [quote, setQuote] = useState<any>(null),
     [positions, setPositions] = useState<any[]>([]),
     [cursor, setCursor] = useState<number | null>(1),
@@ -230,7 +229,6 @@ export function LiveTrading({
         engineId: engine,
         legs,
         budget: budget.trim(),
-        venue: activeVenue,
       }),
     );
   }
@@ -238,6 +236,8 @@ export function LiveTrading({
     if (Date.now() / 1000 >= quote.expiresAt)
       throw new Error("Quote expired. Review a fresh quote.");
     const { pc } = clients();
+    // The engine's venue is chosen by the operator in the admin portal; the backend returns the
+    // matching transactions, so the member never picks one.
     if (quote.venue === "uniswap") {
       // Uniswap v4: collateral -> Permit2 -> Universal Router, each only when missing.
       for (const a of quote.approvals ?? []) {
@@ -300,11 +300,7 @@ export function LiveTrading({
     setQuote(null);
     await load();
     await list(true);
-    setNotice(
-      quote.venue === "uniswap"
-        ? "Purchase confirmed through Uniswap v4. Position NFT is held by your wallet."
-        : "Purchase confirmed through 1inch Aqua. Position NFT is held by your wallet.",
-    );
+    setNotice("Purchase confirmed. Position NFT is held by your wallet.");
   }
   async function verifyConfirmed() {
     await api.request("/api/live/confirm", confirmedTrade);
@@ -324,8 +320,6 @@ export function LiveTrading({
     { id: "public", name: "Public market", address: "public" },
   ];
   const current = engines.find((e) => e.id === engine);
-  const venues: ("oneinch" | "uniswap")[] = market?.venue?.venues ?? ["oneinch"];
-  const activeVenue = venues.includes(venue) ? venue : venues[0]!;
   const center = placeFor(
     current?.name ?? engine,
     current?.address ?? engine,
@@ -652,30 +646,6 @@ export function LiveTrading({
           <p className="fine">
             Includes fees. Any unused tokens stay in your wallet.
           </p>
-          {venues.length > 1 ? (
-            <div className="lt-venue" role="radiogroup" aria-label="Settlement venue">
-              {venues.map((v) => (
-                <button
-                  key={v}
-                  role="radio"
-                  aria-checked={activeVenue === v}
-                  disabled={busy}
-                  onClick={() => {
-                    setVenue(v);
-                    setQuote(null);
-                  }}
-                >
-                  <b>{v === "uniswap" ? "Uniswap v4" : "1inch Aqua"}</b>
-                  <span>{v === "uniswap" ? "Universal Router · hook" : "SwapVM router"}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="fine lt-venue-note">
-              Settles via{" "}
-              {activeVenue === "uniswap" ? "Uniswap v4 (hook)" : "1inch Aqua · SwapVM"}
-            </p>
-          )}
           <button
             className="primary full"
             disabled={busy || !wallet || !legs.length}
@@ -745,9 +715,7 @@ export function LiveTrading({
                 }
                 onClick={() => void run(buy)}
               >
-                {quote.venue === "uniswap"
-                  ? "Approve if needed, then buy on Uniswap v4"
-                  : "Approve if needed, then buy on 1inch"}
+                Approve if needed, then buy position
               </button>
             </div>
           )}

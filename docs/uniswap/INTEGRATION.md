@@ -79,6 +79,11 @@ sequenceDiagram
 
 ## The venue switch
 
+**Only the operator chooses the venue.** It's done in the admin portal, and members never see or
+pick one. The backend reads the engine's onchain mode for every quote: Uniswap-only engines get a
+Universal Router transaction, and every other engine gets the 1inch transaction. Any venue a client
+sends is ignored.
+
 `engine.venueMode`: **0** = 1inch only (the default, so behaviour before the upgrade is unchanged),
 **1** = Uniswap only, **2** = both. It's set by the engine owner through `setVenue(mode, hook)`,
 from the **Venues** page of Vertigo Command or the engine drawer on the Command globe. The engine
