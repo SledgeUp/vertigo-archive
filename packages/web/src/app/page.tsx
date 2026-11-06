@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
   createWalletClient,
   createPublicClient,
@@ -27,34 +27,9 @@ import { discoverWallets, type BrowserWallet } from "../lib/wallets";
 import { worldVerificationFailure } from "../lib/world-errors";
 import { LiveTrading } from "../features/live-trading";
 import { EnsPermissions } from "../features/ens-permissions";
-import dynamic from "next/dynamic";
-import { formatCoord, orbit, placeFor, type GlobeMarker } from "@vertigo/design";
-import manifest from "../../../../deployments/11155111.json";
+import { SquadGlobe } from "../components/SquadGlobe";
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
-const MUMBAI = placeFor("Mumbai", "mumbai");
-/** Squads deployed on Sepolia, shown as context around the fixture sample (trade them in live mode). */
-const DEPLOYED_SQUADS: GlobeMarker[] = [
-  { name: "Public market", engine: manifest.engine, isPublic: true },
-  ...manifest.hackathonSquads.squads.map((s) => ({ name: s.name, engine: s.engine, isPublic: false })),
-].map(({ name, engine, isPublic }) => {
-  const at = placeFor(name, engine, isPublic);
-  return {
-    id: `live:${engine}`,
-    lat: at.lat,
-    lng: at.lng,
-    label: name,
-    detail: "Live on Sepolia",
-    kind: isPublic ? "public" : "squad",
-    tone: "muted",
-    weight: 0.35,
-    pinned: true,
-  };
-});
-const Globe = dynamic(() => import("@vertigo/design/globe"), {
-  ssr: false,
-  loading: () => <div className="v-globe" />,
-});
 const short = [
   "ETH ↑",
   "BTC ↑",
@@ -300,34 +275,7 @@ export default function Home() {
     (m) => filter === "All events" || m.cluster === filter,
   );
   const chainCorrect = config?.mode === "fixture";
-  const fixtureMarkers: GlobeMarker[] = [
-    ...DEPLOYED_SQUADS,
-    {
-      id: "fx:squad",
-      lat: MUMBAI.lat,
-      lng: MUMBAI.lng,
-      label: "Mumbai builders",
-      detail: "Sample squad",
-      kind: "squad",
-      weight: 0.8,
-      pinned: true,
-    },
-    ...markets.map((m, i) => {
-      const at = orbit(MUMBAI, i, markets.length, 6);
-      return {
-        id: `fx:${m.id}`,
-        lat: at.lat,
-        lng: at.lng,
-        label: short[m.id] ?? m.question,
-        detail: m.state === 2 ? "Final" : "Yes 50%",
-        kind: "event" as const,
-        tone: legs.some((l) => l.eventId === m.id)
-          ? ("accent" as const)
-          : ("silver" as const),
-        pinned: legs.some((l) => l.eventId === m.id),
-      };
-    }),
-  ];
+  const chosenIds = useMemo(() => legs.map((l) => l.eventId), [legs]);
   return (
     <main>
       <dialog
@@ -509,29 +457,7 @@ export default function Home() {
                       </div>
                       <span className="subtle-tag">{markets.length} fixture events</span>
                     </div>
-                    <div className="constellation-stage v-survey">
-                      <Globe
-                        markers={fixtureMarkers}
-                        arcs={legs.slice(1).map((l, i) => ({
-                          from: `fx:${legs[i]!.eventId}`,
-                          to: `fx:${l.eventId}`,
-                        }))}
-                        onSelect={(id) => {
-                          if (!id?.startsWith("fx:") || id === "fx:squad") return;
-                          document
-                            .getElementById(`event-${id.slice(3)}`)
-                            ?.scrollIntoView({ behavior: "smooth", block: "center" });
-                        }}
-                        ariaLabel="Globe of sample events around the Mumbai squad. Select events using the list below."
-                        fallback={<span className="fine">3D view unavailable</span>}
-                      />
-                    </div>
-                    <div className="graph-caption">
-                      <span>
-                        Mumbai sample in fixture mode · grey squads trade in live mode
-                      </span>
-                      <span className="v-coord">{formatCoord(MUMBAI)}</span>
-                    </div>
+                    <SquadGlobe markets={markets} chosen={chosenIds} labels={short} />
                   </section>
                   <section className="events-section">
                     <div className="events-heading">
