@@ -1,0 +1,20 @@
+{
+  "verifiedAtUtc": "2026-11-06T06:18:37.683Z",
+  "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+  "positionId": "1",
+  "eventId": 0,
+  "criteria": "Squad finishes its prepared pitch within three minutes",
+  "criteriaHash": "0x970141fb3da0da98ac4e2e657bf549c64b9e589bfc67b64996f947fd68861056",
+  "resolved": true,
+  "outcome": "Yes",
+  "state": 2,
+  "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+  "resolutionHash": "0xe183ec90767815f5a07bcb239c3cdb27be371f452040cd80fdc54be7c32a4fe9",
+  "resolutionCaller": "0xcf320df356a9ea972acb29dc5c6c5b032c5a6a5e",
+  "resolutionMethod": "closeAndResolve",
+  "authorizedCallerVerified": true,
+  "claimed": true,
+  "payoutUsdc": "400000",
+  "payoutMatchesStoredTable": true,
+  "note": "Technical resolution and settlement verified; the real-world pitch duration is not independently established by onchain data."
+}

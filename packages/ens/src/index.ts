@@ -88,3 +88,13 @@ export {
   checkWrite,
   verifyPermissionReceipt,
 } from "./permissions";
+
+export {
+  OUTCOME_KEY,
+  extendedResolverAbi,
+  buildExtendedTextRead,
+  decodeExtendedTextRead,
+  eventOutcomeName,
+  encodeOutcomeRecord,
+  decodeOutcomeRecord,
+} from "./outcomes";

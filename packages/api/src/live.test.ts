@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   buildQuoteCall: vi.fn(),
   readPositionsOf: vi.fn(),
   readSquadMeta: vi.fn(),
+  readSquads: vi.fn(),
 }));
 vi.mock("@vertigo/protocol-client/engine", async (original) => ({
   ...(await original<typeof import("@vertigo/protocol-client/engine")>()),
@@ -29,6 +30,7 @@ vi.mock("@vertigo/protocol-client/engine", async (original) => ({
   buildQuoteCall: mocks.buildQuoteCall,
   readPositionsOf: mocks.readPositionsOf,
   readSquadMeta: mocks.readSquadMeta,
+  readSquads: mocks.readSquads,
 }));
 const a = "0x0000000000000000000000000000000000000001",
   b = "0x0000000000000000000000000000000000000002",
@@ -53,6 +55,7 @@ function setup() {
   };
   const world = new WorldService(store, config);
   const manifest = {
+    factory: a,
     registry: a,
     deployedAtBlock: 1,
     chainId: 11155111,
@@ -346,4 +349,51 @@ it("reads current NFT holdings from the deployment block and only enables payabl
   expect(result.positions[1].payoutUsdc).toBe("123456");
   expect(result.positions[0].claim).toBeNull();
   expect(result.nextCursor).toBeNull();
+});
+
+it("discovers factory squads without duplicating the two named markets", async () => {
+  const { live } = setup();
+  const c = "0x0000000000000000000000000000000000000003";
+  mocks.readSquads.mockResolvedValue([
+    { engine: a, positions: a, name: "Public" },
+    { engine: b, positions: a, name: "Mumbai" },
+    { engine: c, positions: a, name: "Friends" },
+  ]);
+  const result = await live.squads();
+  expect(result.engines.map((e: any) => e.id)).toEqual(["public", "mumbai", c]);
+  await expect(live.ready(c)).resolves.toMatchObject({ engine: c });
+});
+it("recovers a factory squad after API restart and checks its position contract", async () => {
+  const { live } = setup();
+  const c = "0x0000000000000000000000000000000000000003";
+  const original = mocks.client.readContract.getMockImplementation()!;
+  mocks.client.readContract.mockImplementation(async (r: any) =>
+    r.functionName === "indexOf"
+      ? 1n
+      : r.functionName === "squadAt"
+        ? { engine: c, positions: b, name: "Friends" }
+        : original(r),
+  );
+  await expect(live.ready(c)).rejects.toThrow(/Position token/);
+  mocks.readEngine.mockResolvedValue({
+    engine: c,
+    gate: a,
+    router: a,
+    collateral: a,
+    positions: b,
+  });
+  await expect(live.ready(c)).resolves.toMatchObject({ positions: b });
+});
+it("does not accept an arbitrary engine that was not created by the factory", async () => {
+  const { live } = setup();
+  mocks.client.readContract.mockResolvedValue(0n);
+  await expect(
+    live.ready("0x0000000000000000000000000000000000000003"),
+  ).rejects.toMatchObject({ code: "INVALID_ENGINE" });
+  expect(mocks.readEngine).not.toHaveBeenCalled();
+});
+it("keeps Mumbai ENS checks when the engine is selected by address", async () => {
+  const { live } = setup();
+  mocks.client.getEnsText.mockResolvedValue(a);
+  await expect(live.ready(b)).rejects.toThrow(/ENS engine/);
 });

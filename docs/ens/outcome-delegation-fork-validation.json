@@ -1,0 +1,10 @@
+{
+  "network": "Sepolia fork only",
+  "block": 12074825,
+  "resolver": "0xFb1dbd6d6a93cB1724909D4C8A2370FfbfA91ed6",
+  "testsPassed": 3,
+  "testsSkipped": 0,
+  "counterexample": "Grant org.vertigo.outcome using event1 setter calldata; delegate successfully writes both event1 and event2, but another key is rejected.",
+  "broadcast": false,
+  "test": "packages/contracts/test/integration/EnsPermissionFork.t.sol"
+}

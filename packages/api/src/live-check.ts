@@ -22,7 +22,17 @@ try {
   const wallet = process.argv[2];
   if (wallet && !isAddress(wallet))
     throw new Error("Expected a public wallet address.");
-  for (const id of ["mumbai", "public"]) {
+  const discovery = await live.squads();
+  console.log(
+    JSON.stringify({
+      factory: discovery.factory,
+      squads: discovery.squads.map((s: any) => ({
+        name: s.name,
+        engine: s.engine,
+      })),
+    }),
+  );
+  for (const id of discovery.engines.map((e: any) => e.id)) {
     const market = await live.market(id);
     const holdings = wallet
       ? await live.positions(id, wallet as `0x${string}`)

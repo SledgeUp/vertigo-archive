@@ -172,6 +172,9 @@ export function createApp(options: AppOptions = {}) {
       protocolReady: !!live,
     } satisfies Config);
   });
+  app.get("/api/live/squads", async (c) =>
+    c.json(await liveService().squads()),
+  );
   app.get("/api/live/market", async (c) =>
     c.json(
       await liveService().market(

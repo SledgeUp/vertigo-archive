@@ -25,7 +25,7 @@ contract EnsPermissionForkTest is Test {
     function setUp() public {
         string memory rpc = vm.envOr("SEPOLIA_RPC", string(""));
         if (bytes(rpc).length == 0) vm.skip(true);
-        vm.createSelectFork(rpc, 12_071_003);
+        vm.createSelectFork(rpc, vm.envOr("ENS_FORK_BLOCK", uint256(12_071_003)));
     }
 
     function testGrantWriteRevokeAndRejectedWrites() public {
@@ -60,6 +60,41 @@ contract EnsPermissionForkTest is Test {
             name, abi.encodeWithSignature("text(bytes32,string)", bytes32(0), key)
         );
         assertEq(abi.decode(result, (string)), "delegate proof");
+    }
+
+    function testOutcomeGrantIsNotIsolatedToOneEventName() public {
+        bytes memory event1 = abi.encodePacked(hex"066576656e7431", name);
+        bytes memory event2 = abi.encodePacked(hex"066576656e7432", name);
+        string memory outcomeKey = "org.vertigo.outcome";
+        vm.prank(owner);
+        resolver.grantSetterRoles(
+            abi.encodeCall(resolver.setText, (event1, outcomeKey, "")), delegate
+        );
+        vm.startPrank(delegate);
+        resolver.setText(event1, outcomeKey, "event one");
+        // The same grant authorizes the other event: names are not part of the role resource.
+        resolver.setText(event2, outcomeKey, "event two");
+        vm.expectRevert();
+        resolver.setText(event2, "org.vertigo.chain", "wrong key");
+        vm.stopPrank();
+        assertEq(
+            abi.decode(
+                resolver.resolve(
+                    event1, abi.encodeWithSignature("text(bytes32,string)", bytes32(0), outcomeKey)
+                ),
+                (string)
+            ),
+            "event one"
+        );
+        assertEq(
+            abi.decode(
+                resolver.resolve(
+                    event2, abi.encodeWithSignature("text(bytes32,string)", bytes32(0), outcomeKey)
+                ),
+                (string)
+            ),
+            "event two"
+        );
     }
 
     function testScopedRevocationDoesNotRemoveBroaderRootAccess() public {

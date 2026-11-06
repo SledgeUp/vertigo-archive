@@ -22,6 +22,8 @@ import {
   encodeCapacityAuth,
   readPositionsOf,
   readSquadMeta,
+  readSquads,
+  vertigoFactoryAbi,
   buildClaimTransaction,
   selectionFromLegs,
   lopmmEngineAbi,
@@ -44,6 +46,7 @@ export interface LiveManifest {
   aquaRegistry: string;
   squadName: string;
   squadEnsNode: string;
+  factory?: string;
   registry: string;
   deployedAtBlock: number;
   [key: string]: unknown;
@@ -63,6 +66,27 @@ export class LiveService {
   ) {
     this.client = createEngineReadClient(rpc);
   }
+  readonly discovered = new Map<
+    string,
+    { engine: Address; positions: Address; name: string }
+  >();
+  async squads() {
+    if (!this.manifest.factory || (await this.client.getChainId()) !== 11155111)
+      throw new Error("Sepolia factory is unavailable.");
+    const squads = await readSquads(
+      this.client,
+      this.manifest.factory as Address,
+    );
+    for (const squad of squads)
+      this.discovered.set(squad.engine.toLowerCase(), squad);
+    return wire({
+      factory: this.manifest.factory,
+      registry: this.manifest.registry,
+      collateral: this.manifest.collateral,
+      squads,
+      engines: this.engines(),
+    });
+  }
   engines(): Engine[] {
     return [
       {
@@ -79,10 +103,26 @@ export class LiveService {
         ensName: this.manifest.squadName,
         chainId: 11155111,
       },
+      ...[...this.discovered.values()]
+        .filter(
+          (s) =>
+            !eq(s.engine, this.manifest.engine) &&
+            !eq(s.engine, this.manifest.squadEngine),
+        )
+        .map((s) => ({
+          id: s.engine.toLowerCase(),
+          address: s.engine,
+          name: s.name,
+          ensName: null,
+          chainId: 11155111,
+        })),
     ];
   }
   engine(id: string) {
-    const e = this.engines().find((x) => x.id === id);
+    id = typeof id === "string" ? id.toLowerCase() : id;
+    const e = this.engines().find(
+      (x) => x.id === id || x.address?.toLowerCase() === id,
+    );
     if (!e)
       throw new VertigoError(
         "INVALID_ENGINE",
@@ -91,15 +131,48 @@ export class LiveService {
     return e.address as Address;
   }
   async ready(id: string) {
-    const m = this.manifest,
-      engine = this.engine(id);
+    const m = this.manifest;
+    if (typeof id !== "string")
+      throw new VertigoError("INVALID_ENGINE", "Choose a Vertigo squad.");
+    id = id.toLowerCase();
+    if (eq(id, m.engine)) id = "public";
+    if (eq(id, m.squadEngine)) id = "mumbai";
+    if (
+      !this.engines().some((e) => e.id === id) &&
+      /^0x[0-9a-fA-F]{40}$/.test(id) &&
+      m.factory
+    ) {
+      const index = await this.client.readContract({
+        address: m.factory as Address,
+        abi: vertigoFactoryAbi,
+        functionName: "indexOf",
+        args: [id as Address],
+      });
+      if (index > 0n) {
+        const squad = await this.client.readContract({
+          address: m.factory as Address,
+          abi: vertigoFactoryAbi,
+          functionName: "squadAt",
+          args: [index - 1n],
+        });
+        if (!eq(squad.engine, id)) throw new Error("Factory squad mismatch.");
+        this.discovered.set(id.toLowerCase(), squad);
+      }
+    }
+    const engine = this.engine(id.toLowerCase());
     if (m.chainId !== 11155111 || (await this.client.getChainId()) !== 11155111)
       throw new Error("Expected Ethereum Sepolia.");
     const snap = await readEngine(this.client, engine as Address);
     for (const key of ["gate", "router", "collateral"] as const)
       if (!eq(snap[key], m[key]))
         throw new Error(`Deployed ${key} differs from the manifest.`);
-    if (!eq(snap.positions, id === "public" ? m.positions : m.squadPositions))
+    const expectedPositions =
+      id === "public"
+        ? m.positions
+        : id === "mumbai"
+          ? m.squadPositions
+          : this.discovered.get(id.toLowerCase())?.positions;
+    if (!expectedPositions || !eq(snap.positions, expectedPositions))
       throw new Error("Position token differs from manifest.");
     const [registry, decimals] = await Promise.all([
       this.client.readContract({

@@ -414,10 +414,12 @@ export default function Home() {
               <i>Y</i>
             </span>
             <div>
-              <strong>Mumbai builders</strong>
+              <strong>
+                {config?.mode === "live" ? "Sepolia squads" : "Mumbai builders"}
+              </strong>
               <small>
                 {config?.mode === "live"
-                  ? "ENS-linked Sepolia squad"
+                  ? "Create, join and trade with friends"
                   : "Sample squad · 2 members"}
               </small>
             </div>
@@ -439,6 +441,8 @@ export default function Home() {
         )}
         {config?.mode === "live" && (
           <LiveTrading
+            activeTab={tab}
+            onTrade={() => setTab("Explore")}
             wallet={wallet}
             provider={connectedWallet?.provider}
             onVerify={() => void run("world", startWorld)}
