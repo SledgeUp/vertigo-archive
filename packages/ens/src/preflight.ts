@@ -18,7 +18,7 @@ if (labels.length !== 2 || labels[1] !== "eth")
 const registrar = "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3";
 const client = createPublicClient({
   chain: sepolia,
-  transport: http(process.env.RPC_URL, { timeout: 15000 }),
+  transport: http(process.env.RPC_URL?.split(",")[0]?.trim(), { timeout: 15000 }),
 });
 if ((await client.getChainId()) !== sepolia.id)
   throw new Error("RPC is not Sepolia.");
