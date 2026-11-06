@@ -1,5 +1,14 @@
 # Vertigo implementation status
 
+## Uniswap squads and second activity round (2026-11-07)
+
+Tokyo, Bengaluru, Singapore and Dubai now trade on Uniswap v4 only (operator `setVenue(1, hook)`);
+Mumbai stays dual and the other squads stay on 1inch. A second seeding round added 73 buys
+(42 through 1inch Aqua, 31 through Uniswap v4) and 15 sells, each on the squad's selected venue,
+including the first trades on Internet Pulse and Culture Club. Demo traders are the same labelled
+wallets with synthetic human IDs; vouchers were signed with the backend capacity signer, so the gate
+signer was not rotated. Receipts: `deployments/11155111.json` → `venueSplit`, `demoActivity2`.
+
 ## Reconciled PRs 23–26 — 7 November 2026
 
 Integrated upstream sell-back support, Uniswap evidence and RPC fallbacks with
