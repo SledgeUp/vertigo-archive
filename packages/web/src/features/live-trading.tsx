@@ -385,6 +385,18 @@ export function LiveTrading({
     { id: "public", name: "Public market", address: "public" },
   ];
   const current = engines.find((e) => e.id === engine);
+  function openEvent(e: any) {
+    if (!market) return;
+    setSheet({
+      kind: "live",
+      engine: market.engine,
+      positions: market.positions,
+      eventId: e.id,
+      squad: displayName(current?.ensName || current?.name || engine),
+      onBuy: e.state === 0 && !busy ? (yes) => select(e.id, yes) : undefined,
+      unavailable: "This market is no longer open.",
+    });
+  }
   function tradeFromGrid(address: string, eventId: number, yes: boolean) {
     const target =
       engines.find((e) => String(e.address).toLowerCase() === address.toLowerCase())?.id ??
@@ -517,9 +529,8 @@ export function LiveTrading({
               onSelect={(id) => {
                 if (!id || busy) return;
                 if (id.startsWith("event:")) {
-                  document
-                    .getElementById(`live-${id.replace(":", "-")}`)
-                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  const e = openEvents.find((x) => `event:${x.id}` === id);
+                  if (e) openEvent(e);
                   return;
                 }
                 setError("");
@@ -691,15 +702,7 @@ export function LiveTrading({
                     aria-label={`Open market: ${e.publishedText || e.question}`}
                     onClick={(ev) => {
                       if ((ev.target as HTMLElement).closest("button, a")) return;
-                      setSheet({
-                        kind: "live",
-                        engine: market.engine,
-                        positions: market.positions,
-                        eventId: e.id,
-                        squad: displayName(current?.ensName || current?.name || engine),
-                        onBuy: e.state === 0 && !busy ? (yes) => select(e.id, yes) : undefined,
-                        unavailable: "This market is no longer open.",
-                      });
+                      openEvent(e);
                     }}
                     onKeyDown={(ev) => {
                       if (ev.target !== ev.currentTarget || (ev.key !== "Enter" && ev.key !== " ")) return;
