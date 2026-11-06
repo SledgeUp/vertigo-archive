@@ -479,7 +479,7 @@ export function createApp(options: AppOptions = {}) {
       );
     return c.json(
       await readRecords(
-        options.rpcUrl,
+        options.rpcUrl.split(",")[0]!.trim(),
         options.resolver,
         c.req.query("name") ?? "",
       ),
@@ -504,7 +504,8 @@ export function createApp(options: AppOptions = {}) {
         503,
       );
     return {
-      rpc: options.rpcUrl,
+      // ENS clients take one URL; RPC_URL may list fallbacks for the engine reads.
+      rpc: options.rpcUrl.split(",")[0]!.trim(),
       resolver: options.resolver,
       parent: options.parent,
     };
