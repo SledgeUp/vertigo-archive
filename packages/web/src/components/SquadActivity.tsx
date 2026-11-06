@@ -34,12 +34,12 @@ export function SquadActivity({
   if (!loaded.length) return <div className="v-skeleton" style={{ height: 96 }} />;
   const byId = new Map(events.map((e) => [e.id, e]));
 
-  const trades = new Map<string, { time: number; eventId: number; side: number; premium: bigint; legs: number }>();
+  const trades = new Map<string, { time: number; eventId: number; side: number; premium: bigint; legs: number; kind: "buy" | "sell" }>();
   for (const h of loaded) {
     for (const p of h.points) {
       if (p.positionId === null) continue;
-      const key = p.positionId.toString();
-      if (!trades.has(key)) trades.set(key, { time: p.time, eventId: h.eventId, side: p.side ?? 1, premium: p.premiumUsdc, legs: p.legs });
+      const key = `${p.positionId}:${p.kind ?? "buy"}`;
+      if (!trades.has(key)) trades.set(key, { time: p.time, eventId: h.eventId, side: p.side ?? 1, premium: p.premiumUsdc, legs: p.legs, kind: p.kind ?? "buy" });
     }
   }
   const recent = [...trades.values()].sort((a, b) => b.time - a.time).slice(0, 5);
@@ -85,7 +85,7 @@ export function SquadActivity({
         <span className="mini-label">Recent trades</span>
         {recent.map((t, i) => (
           <button key={i} className="sa-row" onClick={() => onOpen(t.eventId)}>
-            <span className={`sa-side ${t.side === 1 ? "yes" : "no"}`}>{t.side === 1 ? "Yes" : "No"}</span>
+            <span className={`sa-side ${t.side === 1 ? "yes" : "no"}`}>{t.kind === "sell" ? "Sold" : t.side === 1 ? "Yes" : "No"}</span>
             <span className="sa-text">
               {t.legs > 1 ? `${t.legs}-leg parlay · ` : ""}
               {shortText(byId.get(t.eventId), t.eventId)}

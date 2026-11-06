@@ -216,9 +216,8 @@ export function SquadGlobe({
       return;
     }
     if (id.startsWith("ev:")) {
-      document
-        .getElementById(`squad-${id}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const eventId = Number(id.slice(3));
+      if (events?.some((event) => event.id === eventId)) openEvent(eventId);
       return;
     }
     setSelected((prev) => (prev === id ? null : id));

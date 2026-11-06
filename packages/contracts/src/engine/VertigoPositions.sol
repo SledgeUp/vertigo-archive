@@ -40,6 +40,14 @@ contract VertigoPositions is ERC721 {
         uint256[] payoutsWad
     );
     event PositionClaimed(uint256 indexed positionId, uint256 amountUsdc);
+    event PositionSold(uint256 indexed positionId, uint64 stateVersion, uint256 refundUsdc);
+
+    /// @notice A position sold back to its engine before resolution.
+    struct Sale {
+        uint64 stateVersion;
+        uint64 soldAt;
+        uint128 refundUsdc;
+    }
 
     // Set once by initialize(). Every positions contract is a BeaconProxy of one upgradeable
     // implementation: storage is append-only after the inherited ERC721 layout.
@@ -48,6 +56,8 @@ contract VertigoPositions is ERC721 {
     string private tokenName;
     string private tokenSymbol;
     mapping(uint256 => Position) private records;
+    /// @notice Sale record by position ID; stateVersion is the engine version the sale replaced.
+    mapping(uint256 => Sale) public sales;
 
     /// @dev Locks the implementation (non-zero nextId); proxies are initialized by the factory.
     constructor() ERC721("", "") {
@@ -101,6 +111,18 @@ contract VertigoPositions is ERC721 {
         record.claimed = true;
         record.claimedUsdc = amountUsdc.toUint128();
         emit PositionClaimed(positionId, amountUsdc);
+    }
+
+    /// @notice Closes a position sold back before resolution; it can no longer be claimed.
+    function markSold(uint256 positionId, uint256 refundUsdc, uint64 stateVersion)
+        external
+        onlyEngine
+    {
+        Position storage record = records[positionId];
+        record.claimed = true;
+        record.claimedUsdc = refundUsdc.toUint128();
+        sales[positionId] = Sale(stateVersion, uint64(block.timestamp), refundUsdc.toUint128());
+        emit PositionSold(positionId, stateVersion, refundUsdc);
     }
 
     function position(uint256 positionId) external view returns (Position memory) {

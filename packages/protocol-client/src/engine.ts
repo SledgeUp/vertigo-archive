@@ -1,7 +1,7 @@
 import { sepolia } from "viem/chains";
 import { Address as SdkAddress, HexString, Order, SwapVMContract, TakerTraits } from '@1inch/swap-vm-sdk';
 import {
-  createPublicClient, http,
+  createPublicClient, fallback, http,
   encodeAbiParameters,
   encodeFunctionData,
   encodePacked,
@@ -389,8 +389,19 @@ export async function readSquads(client: PublicClient, factory: Address) {
 }
 
 /** API read client uses the SDK-compatible viem version pinned in this package. */
+/**
+ * Read client for one RPC URL or a comma-separated list. With several, requests fall back in
+ * order (e.g. a keyed provider first, a public node for wide log ranges the first one refuses);
+ * concurrent reads are batched into multicalls to stay under rate limits.
+ */
 export function createEngineReadClient(rpc: string): PublicClient {
-  return createPublicClient({chain: sepolia,transport: http(rpc,{timeout:15000})});
+  const urls = rpc.split(',').map((url) => url.trim()).filter(Boolean);
+  const transports = urls.map((url) => http(url, { timeout: 15000 }));
+  return createPublicClient({
+    chain: sepolia,
+    batch: { multicall: true },
+    transport: transports.length > 1 ? fallback(transports) : transports[0]!,
+  });
 }
 
 // Amount-based quoting, positions and registry readers.
@@ -400,3 +411,4 @@ export * from './voting.js';
 export * from './activity.js';
 // Uniswap v4 venue: venue switch reads and Universal Router trade builders.
 export * from './uniswap.js';
+export * from './sell.js';

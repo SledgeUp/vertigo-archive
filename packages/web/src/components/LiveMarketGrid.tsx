@@ -37,7 +37,8 @@ const cleanText = (text: string, id: number) =>
 /**
  * The real markets on Sepolia: live Yes price, move since open, sparkline, trades and volume,
  * read straight from the engines (no backend needed). Most active first; filter by squad.
- * Clicking a card opens the market sheet.
+ * Clicking a card opens the market sheet; with `onBuy` (live mode) its Buy Yes / No switches the
+ * trading slip to that squad and adds the leg.
  */
 export function LiveMarketGrid({
   pools = LIVE_ENGINES,
@@ -105,7 +106,7 @@ export function LiveMarketGrid({
         cards.flatMap((c) =>
           c.history.points
             .filter((p) => p.positionId !== null)
-            .map((p) => `${c.engine}:${p.positionId}`),
+            .map((p) => `${c.engine}:${p.positionId}:${p.kind ?? "buy"}`),
         ),
       ).size,
       open: cards.filter((c) => c.history.state === 0).length,

@@ -13,9 +13,11 @@ const trades = [
   { mask: 0b110, side: 3, requestedWad: 3n * 10n ** 17n }, // does not touch event 0
 ];
 
-function stubClient({ tamper = false } = {}) {
+function stubClient({ tamper = false, sellFirst = false } = {}) {
   const live = new LopmmMarket({ engineId: ENGINE, eventCount: 8, liquidityWad: config.liquidityWad, feeBps: 30n, probabilityFloorWad: config.floorWad });
-  trades.forEach((t) => live.tradeOrder(t.mask, t.side, t.requestedWad));
+  const payouts = trades.map((t) => live.tradeOrder(t.mask, t.side, t.requestedWad).payoutTable.map((r) => r.payoutWad));
+  // Position 1 sold back after the three purchases (it replaced state version 3).
+  if (sellFirst) live.applySale(trades[0].mask, payouts[0]);
   return {
     readContract: async ({ functionName, args }) => {
       switch (functionName) {
@@ -26,8 +28,10 @@ function stubClient({ tamper = false } = {}) {
         case 'nextId': return BigInt(trades.length + 1);
         case 'position': {
           const t = trades[Number(args[0]) - 1];
-          return { ...t, stateVersion: args[0] - 1n, createdAt: 1_700_000_000n + args[0], premiumUsdc: 1_000_000n * args[0] };
+          return { ...t, stateVersion: args[0] - 1n, createdAt: 1_700_000_000n + args[0], premiumUsdc: 1_000_000n * args[0], payoutsWad: payouts[Number(args[0]) - 1] };
         }
+        case 'sales':
+          return sellFirst && args[0] === 1n ? [3n, 1_700_000_100n, 500_000n] : [0n, 0n, 0n];
         default: throw new Error(functionName);
       }
     },
@@ -52,4 +56,13 @@ test('falls back to the current price only when the replay disagrees with the en
   assert.equal(h.consistent, false);
   assert.deepEqual(h.points, []);
   assert.equal(h.currentYesWad, WAD / 3n);
+});
+
+test('replays a sale back at its recorded state version', async () => {
+  const h = await readEventHistory(stubClient({ sellFirst: true }), ENGINE, 0);
+  assert.equal(h.consistent, true);
+  assert.deepEqual(h.points.slice(1).map((p) => [p.positionId, p.kind]), [[1n, 'buy'], [2n, 'buy'], [1n, 'sell']]);
+  assert.ok(h.points.at(-1).yesWad < h.points.at(-2).yesWad, 'selling Yes lowers the price');
+  assert.equal(h.points.at(-1).premiumUsdc, 500_000n);
+  assert.equal(h.points.at(-1).time, 1_700_000_100);
 });

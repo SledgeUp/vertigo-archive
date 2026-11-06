@@ -6,6 +6,7 @@ import {
   custom,
   formatUnits,
   erc20Abi,
+  parseAbi,
   type Address,
   type Hex,
   type EIP1193Provider,
@@ -74,6 +75,7 @@ export function LiveTrading({
     void refreshSquads().catch((e) => setError(e.message));
   }, []);
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  const [sales, setSales] = useState<Record<string, any>>({});
   const [engine, setEngine] = useState("mumbai"),
     [market, setMarket] = useState<any>(null),
     [legs, setLegs] = useState<{ eventId: number; yes: boolean }[]>([]),
@@ -118,6 +120,7 @@ export function LiveTrading({
   }, [engine]);
   useEffect(() => {
     setQuote(null);
+    setSales({});
     setPositions([]);
     setCursor(1);
     setMarket(null);
@@ -334,6 +337,43 @@ export function LiveTrading({
     await list(true);
     await load();
     setNotice("Claim confirmed and position refreshed.");
+  }
+  async function priceSale(p: any) {
+    const sale = await api.request("/api/live/sell", {
+      engineId: engine,
+      positionId: String(p.positionId),
+    });
+    setSales((all) => ({ ...all, [String(p.positionId)]: sale }));
+  }
+  async function sell(p: any) {
+    const id = String(p.positionId);
+    let sale = sales[id];
+    if (!sale || Date.now() / 1000 >= sale.expiresAt) {
+      await priceSale(p);
+      throw new Error("The sale price refreshed. Check it and sell again.");
+    }
+    const { pc } = clients();
+    // One position approval to the contract that moves it: the 1inch router or the engine.
+    const approved = await pc.readContract({
+      address: market.positions,
+      abi: parseAbi(["function getApproved(uint256) view returns (address)"]),
+      functionName: "getApproved",
+      args: [BigInt(id)],
+    });
+    if (approved.toLowerCase() !== String(sale.spender).toLowerCase()) await send(sale.approve);
+    try {
+      await send(sale.transaction);
+    } catch (e) {
+      // The price moved between quote and signature; drop the stale quote so the next click reprices.
+      setSales((all) => ({ ...all, [id]: undefined }));
+      throw e;
+    }
+    setSales((all) => ({ ...all, [id]: undefined }));
+    await list(true);
+    await load();
+    setNotice(
+      `Sold position #${id} for ${sale.refund} test tokens via ${sale.venue === "uniswap" ? "Uniswap v4" : "1inch Aqua"}.`,
+    );
   }
 
   const engines: any[] = squadData?.engines || [
@@ -970,23 +1010,55 @@ export function LiveTrading({
                 ))}
               </div>
               <p>
-                {p.payoutUsdc === null
-                  ? "Exact payout will be known when all selected events resolve."
-                  : `${p.status === "claimed" ? "Paid" : "Final payout"}: ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens`}
+                {p.status === "sold"
+                  ? `Sold for ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens (paid ${formatUnits(BigInt(p.paidUsdc), 6)}).`
+                  : p.payoutUsdc === null
+                    ? "Exact payout will be known when all selected events resolve."
+                    : `${p.status === "claimed" ? "Paid" : "Final payout"}: ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens`}
               </p>
-              <button
-                className={p.canClaim ? "primary full" : "secondary full"}
-                disabled={busy || !p.canClaim}
-                onClick={() => void run(() => claim(p))}
-              >
-                {p.status === "lost"
-                  ? "Close zero-payout position"
-                  : "Simulate and claim"}
-              </button>
-              <p className="fine">
-                Claims need every selected event resolved and this wallet to
-                hold the NFT.
-              </p>
+              {p.canSell ? (
+                <>
+                  {sales[String(p.positionId)] ? (
+                    <button
+                      className="primary full"
+                      disabled={busy}
+                      onClick={() => void run(() => sell(p))}
+                    >
+                      Sell for {sales[String(p.positionId)].refund} test tokens
+                    </button>
+                  ) : (
+                    <button
+                      className="secondary full"
+                      disabled={busy}
+                      onClick={() => void run(() => priceSale(p))}
+                    >
+                      Get sell price
+                    </button>
+                  )}
+                  <p className="fine">
+                    {sales[String(p.positionId)]
+                      ? `Paid ${sales[String(p.positionId)].paid} · fee ${sales[String(p.positionId)].fee} · via ${sales[String(p.positionId)].venue === "uniswap" ? "Uniswap v4" : "1inch Aqua"}. The price holds until someone else trades.`
+                      : "Sell back to the market before the event closes, or hold to resolution."}
+                  </p>
+                </>
+              ) : p.status === "sold" ? null : (
+                <>
+                  <button
+                    className={p.canClaim ? "primary full" : "secondary full"}
+                    disabled={busy || !p.canClaim}
+                    onClick={() => void run(() => claim(p))}
+                  >
+                    {p.status === "lost"
+                      ? "Close zero-payout position"
+                      : "Simulate and claim"}
+                  </button>
+                  <p className="fine">
+                    {p.status === "open" && p.legs.length > 1
+                      ? "Multi-event positions are held to resolution."
+                      : "Claims need every selected event resolved and this wallet to hold the NFT."}
+                  </p>
+                </>
+              )}
             </article>
           ))}
         </div>

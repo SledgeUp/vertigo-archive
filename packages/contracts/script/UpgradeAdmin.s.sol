@@ -6,6 +6,7 @@ import {stdJson} from "forge-std/StdJson.sol";
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {UpgradeableBeacon} from "@openzeppelin/contracts/proxy/beacon/UpgradeableBeacon.sol";
 import {LopmmEngine} from "../src/engine/LopmmEngine.sol";
+import {LopmmEngineLens} from "../src/lopmm/LopmmEngineLens.sol";
 import {VertigoRegistry} from "../src/registry/VertigoRegistry.sol";
 
 /// @notice Admin-portal rollout on an existing deployment: upgrades every engine (beacon) to the
@@ -28,7 +29,7 @@ contract UpgradeAdmin is Script {
         require(beacon.owner() == operator, "Deployer is not the beacon owner");
 
         vm.startBroadcast(key);
-        implementation = address(new LopmmEngine());
+        implementation = address(new LopmmEngine(new LopmmEngineLens()));
         beacon.upgradeTo(implementation);
         registry = VertigoRegistry(
             address(

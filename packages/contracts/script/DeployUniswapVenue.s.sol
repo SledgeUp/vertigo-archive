@@ -7,6 +7,7 @@ import {UpgradeableBeacon} from "@openzeppelin/contracts/proxy/beacon/Upgradeabl
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {LopmmEngine} from "../src/engine/LopmmEngine.sol";
+import {LopmmEngineLens} from "../src/lopmm/LopmmEngineLens.sol";
 import {VertigoFactory} from "../src/squads/VertigoFactory.sol";
 import {VertigoUniswapHook, IVertigoEngine} from "../src/adapters/uniswap/VertigoUniswapHook.sol";
 
@@ -42,7 +43,7 @@ contract DeployUniswapVenue is Script {
         UpgradeableBeacon beacon = UpgradeableBeacon(json.readAddress(".engineBeacon"));
         require(beacon.owner() == vm.addr(key), "Deployer is not the beacon owner");
         vm.startBroadcast(key);
-        address implementation = address(new LopmmEngine());
+        address implementation = address(new LopmmEngine(new LopmmEngineLens()));
         beacon.upgradeTo(implementation);
         vm.stopBroadcast();
         require(beacon.implementation() == implementation, "Beacon not upgraded");

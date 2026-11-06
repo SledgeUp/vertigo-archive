@@ -15,6 +15,7 @@ import {ISwapVM} from "swap-vm/src/interfaces/ISwapVM.sol";
 import {AquaSwapVMRouter} from "swap-vm/src/routers/AquaSwapVMRouter.sol";
 import {TakerTraitsLib} from "swap-vm/src/libs/TakerTraits.sol";
 import {LopmmEngine} from "../../src/engine/LopmmEngine.sol";
+import {LopmmEngineLens} from "../../src/lopmm/LopmmEngineLens.sol";
 import {VertigoPositions} from "../../src/engine/VertigoPositions.sol";
 import {CapacityGate} from "../../src/identity/CapacityGate.sol";
 import {LopmmPricing as Pricing} from "../../src/lopmm/LopmmPricing.sol";
@@ -42,6 +43,14 @@ struct ExactInputSingleParams {
     bytes hookData;
 }
 
+struct ExactOutputSingleParams {
+    PoolKey poolKey;
+    bool zeroForOne;
+    uint128 amountOut;
+    uint128 amountInMaximum;
+    bytes hookData;
+}
+
 /// @notice Sepolia fork: the live engine (upgraded in-fork to the venue-aware implementation),
 /// the live CapacityGate, and the official Uniswap v4 PoolManager + Universal Router.
 /// Run with SEPOLIA_RPC set; skipped otherwise.
@@ -58,6 +67,8 @@ contract UniswapHookForkTest is Test {
     bytes1 internal constant V4_SWAP = 0x10;
     uint8 internal constant SWAP_EXACT_IN_SINGLE = 0x06;
     uint8 internal constant SETTLE = 0x0b;
+    uint8 internal constant SWAP_EXACT_OUT_SINGLE = 0x08;
+    uint8 internal constant TAKE_ALL = 0x0f;
 
     LopmmEngine internal engine;
     VertigoPositions internal positions;
@@ -79,9 +90,13 @@ contract UniswapHookForkTest is Test {
         usdc = engine.collateral();
 
         UpgradeableBeacon beacon = UpgradeableBeacon(json.readAddress(".engineBeacon"));
-        address implementation = address(new LopmmEngine());
+        address implementation = address(new LopmmEngine(new LopmmEngineLens()));
         vm.prank(beacon.owner());
         beacon.upgradeTo(implementation);
+        UpgradeableBeacon positionsBeacon = UpgradeableBeacon(json.readAddress(".positionsBeacon"));
+        address positionsImplementation = address(new VertigoPositions());
+        vm.prank(positionsBeacon.owner());
+        positionsBeacon.upgradeTo(positionsImplementation);
         vm.prank(gate.owner());
         gate.rotateSigner(vm.addr(SIGNER_KEY));
 
@@ -160,6 +175,129 @@ contract UniswapHookForkTest is Test {
             .execute(abi.encodePacked(V4_SWAP), inputs, block.timestamp + 300);
     }
 
+    function sellViaRouter(uint256 id, uint256 refund) internal {
+        bool zeroForOne = Currency.unwrap(key.currency0) == address(positions);
+        bytes[] memory params = new bytes[](2);
+        params[0] = abi.encode(
+            ExactOutputSingleParams({
+                poolKey: key,
+                zeroForOne: zeroForOne,
+                amountOut: uint128(refund),
+                amountInMaximum: 0,
+                hookData: abi.encode(id)
+            })
+        );
+        params[1] = abi.encode(address(usdc), refund);
+        bytes[] memory inputs = new bytes[](1);
+        inputs[0] = abi.encode(abi.encodePacked(SWAP_EXACT_OUT_SINGLE, TAKE_ALL), params);
+        vm.prank(trader);
+        IUniversalRouter(UNIVERSAL_ROUTER)
+            .execute(abi.encodePacked(V4_SWAP), inputs, block.timestamp + 300);
+    }
+
+    function sellQuote(uint256 id) internal view returns (uint256 refund) {
+        VertigoPositions.Position memory r = positions.position(id);
+        (refund,,) = engine.lens()
+            .previewSell(engine.config(), engine.selectedBooks(r.mask)[0], r.payoutsWad);
+    }
+
+    function buyViaUniswap(uint16 mask, uint256 nonce)
+        internal
+        returns (uint256 id, Pricing.Preview memory p)
+    {
+        uint256 requested;
+        (requested, p) = preview(mask, 1);
+        id = positions.nextId();
+        swapViaRouter(p.totalPaymentUsdc, takerData(mask, 1, requested, nonce));
+    }
+
+    /// @dev Sell back through the Universal Router: exact output of the refund, zero input. The
+    /// engine takes the NFT from the seller and the pool curve still never moves.
+    function testUniswapSellPaysRefundAndReleasesReserve() public {
+        uint16 mask = uint16(1) << openEvent;
+        (uint256 id, Pricing.Preview memory p) = buyViaUniswap(mask, 11);
+        uint256 reserved = engine.reservedUsdc();
+        uint64 version = engine.stateVersion();
+        (uint160 priceBefore,,,) = POOL_MANAGER.getSlot0(key.toId());
+        uint256 refund = sellQuote(id);
+        uint256 balance = usdc.balanceOf(trader);
+
+        vm.prank(trader);
+        positions.approve(address(engine), id);
+        sellViaRouter(id, refund);
+
+        assertEq(usdc.balanceOf(trader), balance + refund);
+        assertLe(refund, p.totalPaymentUsdc);
+        assertEq(positions.ownerOf(id), address(engine));
+        assertTrue(positions.position(id).claimed);
+        assertEq(engine.reservedUsdc(), reserved - p.maximumPayoutUsdc);
+        assertEq(engine.stateVersion(), version + 1);
+        (uint64 soldVersion,, uint128 soldFor) = positions.sales(id);
+        assertEq(soldVersion, version);
+        assertEq(soldFor, refund);
+        (uint160 priceAfter,,,) = POOL_MANAGER.getSlot0(key.toId());
+        assertEq(priceAfter, priceBefore, "pool curve must not move");
+    }
+
+    function testUniswapSellRejectsWrongRefundAndNonHolder() public {
+        uint16 mask = uint16(1) << openEvent;
+        (uint256 id,) = buyViaUniswap(mask, 12);
+        uint256 refund = sellQuote(id);
+        vm.prank(trader);
+        positions.approve(address(engine), id);
+        vm.expectRevert();
+        sellViaRouter(id, refund + 1);
+
+        address other = makeAddr("other");
+        bool zeroForOne = Currency.unwrap(key.currency0) == address(positions);
+        bytes[] memory params = new bytes[](2);
+        params[0] = abi.encode(
+            ExactOutputSingleParams({
+                poolKey: key,
+                zeroForOne: zeroForOne,
+                amountOut: uint128(refund),
+                amountInMaximum: 0,
+                hookData: abi.encode(id)
+            })
+        );
+        params[1] = abi.encode(address(usdc), refund);
+        bytes[] memory inputs = new bytes[](1);
+        inputs[0] = abi.encode(abi.encodePacked(SWAP_EXACT_OUT_SINGLE, TAKE_ALL), params);
+        vm.prank(other);
+        vm.expectRevert();
+        IUniversalRouter(UNIVERSAL_ROUTER)
+            .execute(abi.encodePacked(V4_SWAP), inputs, block.timestamp + 300);
+        assertEq(positions.ownerOf(id), trader);
+    }
+
+    /// @dev The same Uniswap-bought position sold on 1inch: exact-in of the NFT for collateral
+    /// through the live AquaSwapVMRouter, against the live engine's shipped strategy.
+    function testAquaSellOnLiveRouter() public {
+        uint16 mask = uint16(1) << openEvent;
+        (uint256 id, Pricing.Preview memory p) = buyViaUniswap(mask, 13);
+        uint256 refund = sellQuote(id);
+        TakerTraitsLib.Args memory args;
+        args.isExactIn = true;
+        args.isFirstTransferFromTaker = true;
+        args.useTransferFromAndAquaPush = true;
+        args.threshold = abi.encode(refund);
+        args.deadline = uint40(block.timestamp + 60);
+        args.instructionsArgs = abi.encodePacked(engine.stateVersion());
+        AquaSwapVMRouter router = AquaSwapVMRouter(payable(engine.router()));
+        ISwapVM.Order memory order = engine.order();
+        uint256 balance = usdc.balanceOf(trader);
+        vm.startPrank(trader);
+        positions.approve(address(router), id);
+        (, uint256 out,) =
+            router.swap(order, address(positions), address(usdc), id, TakerTraitsLib.build(args));
+        vm.stopPrank();
+        assertEq(out, refund);
+        assertEq(usdc.balanceOf(trader), balance + refund);
+        assertLe(refund, p.totalPaymentUsdc);
+        assertEq(positions.ownerOf(id), address(engine));
+        assertEq(usdc.allowance(address(engine), engine.router()), 0);
+    }
+
     function preview(uint16 mask, uint8 side)
         internal
         view
@@ -220,6 +358,31 @@ contract UniswapHookForkTest is Test {
         swapViaRouter(p2.totalPaymentUsdc, takerData(mask, 1, requested2, 8));
         assertEq(positions.ownerOf(uniId), trader);
         assertEq(engine.stateVersion(), afterAqua + 1);
+    }
+
+    /// @dev Full lifecycle for a Uniswap-bought position: trade through the Universal Router,
+    /// the event resolves, and the NFT holder claims the stored payout from the engine.
+    function testUniswapPositionResolvesAndClaims() public {
+        uint16 mask = uint16(1) << openEvent;
+        (uint256 requested, Pricing.Preview memory p) = preview(mask, 1);
+        uint256 id = positions.nextId();
+        swapViaRouter(p.totalPaymentUsdc, takerData(mask, 1, requested, 9));
+        assertEq(positions.ownerOf(id), trader);
+
+        vm.prank(engine.owner());
+        engine.closeAndResolve(openEvent, 1);
+
+        uint256 before = usdc.balanceOf(trader);
+        uint256 reservedBefore = engine.reservedUsdc();
+        vm.prank(trader);
+        uint256 paid = engine.claim(id);
+        assertGt(paid, p.totalPaymentUsdc, "a winning Yes pays more than it cost");
+        assertEq(usdc.balanceOf(trader), before + paid);
+        assertEq(engine.reservedUsdc(), reservedBefore - p.maximumPayoutUsdc);
+        assertTrue(positions.position(id).claimed);
+        vm.prank(trader);
+        vm.expectRevert(abi.encodeWithSelector(LopmmEngine.AlreadyClaimed.selector, id));
+        engine.claim(id);
     }
 
     function testWrongPaymentReverts() public {

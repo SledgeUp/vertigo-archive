@@ -6,7 +6,7 @@
   "deployedAtBlock": 12071512,
   "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
   "engineBeacon": "0xD6102a705f8Bdc36B3785bC66e68F6D3aBa2D298",
-  "engineImplementation": "0xA5154AB269c2F32243Ab87A31c09D92E96788d84",
+  "engineImplementation": "0xfca11Dc20879B3b14116E627B56eDF7977E92922",
   "eventsCloseAt": 1794079212,
   "factory": "0xc3595CEaEBa470A637B836bb7d27bA0E3852AF8F",
   "gate": "0xE6BECBC57c16412cE9458507A9b2C1a104391446",
@@ -451,15 +451,20 @@
   "uniswap": {
     "engineVenueImplementation": "0xA5154AB269c2F32243Ab87A31c09D92E96788d84",
     "pools": {
-      "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6": "0x1f4c2e227ebb133af280d0feabd6934600659bc87f4e519b85be2c43f915c2a9",
-      "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338": "0xce3a4cf839a0095003532568f3ec8201341dec8243939df8685e9cbdbd31e9c2",
-      "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D": "0xefac805bf31b4911aa8685e2903e108ab7725e6ee14a13e64ede3b03f8427c59",
-      "0x9e668534654de813CEA47FD9adc75c25764ef9d2": "0x3b2a5d7cc73911d360ecb4d6b71f844007857725ab4bce2f40a4b8174d064d8c",
-      "0x9fCe3649776e47C42D48906B5A299c7712F79993": "0x10d16a38cfed43bf0090649722ccae2e30a00dd4a4c75d76f17eadde717a95c4",
-      "0x7bc1512929FCd92a1D867c8805A59E3faF7f477b": "0x092d005c992c7aa94abb7ec2afc13b71902c137641e1f095f041a6d7121da51a",
-      "0x9423b0bb5254ae27bF54Ce88F2e226458555b156": "0x9d0bf5ba851f0a7f9a052cf4aedcf56a8a9c4deca91430988e088f60b2684a09"
+      "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6": "0xa1d996a84a59697eb035b9bbb9100cde44f0cffc75433fc71d3967071abc5cb2",
+      "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338": "0x75559cc70beb1b819a25f165365868d99935aa09c12a18da5a2ac089424ea62d",
+      "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D": "0x56850f8f5ac2670c370a070750040034d375e9024ba4450b2a5b584f479b181e",
+      "0x9e668534654de813CEA47FD9adc75c25764ef9d2": "0xc5830161351293075c2a228d5580afd871747f0c7650b4049c1a4803c6c2305d",
+      "0x9fCe3649776e47C42D48906B5A299c7712F79993": "0x79ac8ec0a515218a056cbff838a77a2dd303d8c03112ea55836b1c6cc9651c8a",
+      "0x7bc1512929FCd92a1D867c8805A59E3faF7f477b": "0xf8eac651bae8d8bc151454a3e8321465765387409579ff85411893ec1bd508b7",
+      "0x9423b0bb5254ae27bF54Ce88F2e226458555b156": "0xe68c80014152c99068eb4b686a970e9f3a3858742a808b7ab1512d151b338c61",
+      "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3": "0x1d497c5d1c4822c786fe47d79c359d4537af5db77a2ff44cd51d1cc24ff156c1",
+      "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd": "0x8f6d77d8530a152743ab43965e25a73d80f5c1b5795649ceb166530c4637675a",
+      "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384": "0xe0176409e9a1a15b65081a19970525852508cbc345da4eba1e625aa19ca7578b",
+      "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7": "0x0a3692d2738a98ef35eb59b6ed6b11c092d620263aa2cd670fc33fe74b2f2d26",
+      "0x52338Db74E49e0b476FDE04417B614CC3d6f6786": "0xdef7c26798e525992b86103240f7b6bff1524da912360f24ba5f890cf2efe1b0"
     },
-    "hook": "0x00470d494f07f0fc339fBf602273A179d914E888",
+    "hook": "0xDeC8924f6668e00bFa6114823F13f9B9F42AE888",
     "poolManager": "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543",
     "universalRouter": "0x3A9D48AB9751398BbFa63ad67599Bb04e4BdF98b",
     "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
@@ -607,5 +612,38 @@
     "note": "Seeded demo trading activity via packages/protocol-client/scripts/seed-activity.mjs: 62 real trades (1inch Aqua path, quoteByAmount + buildAmountTrade) by 10 demo wallets across Public, Mumbai, the five hackathon squads and the three city squads. Demo traders are labelled: deterministic wallets with synthetic human IDs keccak256('vertigo-demo-trader:<i>'), not World ID verifications. Vouchers were signed by a script key during a short gate-signer rotation; the signer was restored to the backend signer 0x38BCD55282726c1f85579484C546a37e12dd9e8a (manual restore after a rate-limited first pass: 0x21452b94b331f38f0267d72aabb15d08b77a886ccaa1ad06e25ff0227f587e54). Demo wallets were also added as squad members.",
     "trades": 62,
     "wallets": 10
+  },
+  "sell": {
+    "lens": "0xc88F9d760A220a91a37B1E7f62b497133B5122f7",
+    "engineImplementation": "0xfca11Dc20879B3b14116E627B56eDF7977E92922",
+    "positionsImplementation": "0x9ecba35B39Fa051B56d67ED3Df3fb52fE9ed9270",
+    "note": "Sell-back before resolution for single-event positions, on both venues. LopmmEngineLens prices the sale (LMSR inverse of the purchase, refund = cost drop less fee) and runs the engine's pure pricing, which keeps LopmmEngine under EIP-170. Engine and positions beacons upgraded in place; state, venue modes and records unchanged. The Uniswap hook was redeployed with a sell branch (exact-out swap to collateral) and all 12 factory engines registered; the previous hook 0x00470d494f07f0fc339fBf602273A179d914E888 no longer has a venue.",
+    "transactions": {
+      "lens": "0x263f9c1f9e22d9ebc81344d5f3a4bcfd3417467903312f2281b98849b283cf5f",
+      "engineImplementation": "0x56decbd13af7d3143eed52f1d5de6ea819daf5f0a3b9bcbb2d596380846ed80a",
+      "engineBeaconUpgrade": "0x51980b4822377bdbdc03863d0b5812f365611aff2cf9a10563d7c03636dd573b",
+      "positionsImplementation": "0x4b83239974843086eb96658baf57bed8df3059dd74fbb4186c49fa5a33a082e5",
+      "positionsBeaconUpgrade": "0xe3c61916a9c0be04a27a1cc22060a337515e3a2e37c48c7bd6535c8aae125980",
+      "hook": "0x81520318607965be394d5d6846d0febd9a15a8d4306d17841bb668531e056007",
+      "mumbaiSetVenue": "0xadd08cb9e25f518390674d15c15946d01cfae5ad464dda31d8dddd38bb2ec4c8"
+    },
+    "liveTrades": {
+      "note": "Operator demo wallet (deployer) with a labelled demo human ID, voucher signed by the backend capacity signer; Mumbai engine, event 1, 2 vTEST each. scripts/demo-sell.mjs.",
+      "uniswap": {
+        "positionId": 14,
+        "paid": "1.990112",
+        "refund": "1.978205",
+        "buy": "0x205ef5b0e3c3e22242495823dfea70728bb4f0102fbc8f383fd5b616262152c8",
+        "sell": "0xef87a830d3923e4bd553c85d380e4b08a726418bca44e1026be5410c4d216431"
+      },
+      "oneinch": {
+        "positionId": 15,
+        "paid": "1.990112",
+        "refund": "1.978205",
+        "buy": "0xfc31a0ceff10b033035cca7384b4eb6d216907b2368ccd548911374b1445be54",
+        "sell": "0x1781091733a424ea0c29eafc03c5a503d85df9a6417e2d4732dc34e75296cea1"
+      }
+    },
+    "hook": "0xDeC8924f6668e00bFa6114823F13f9B9F42AE888"
   }
 }

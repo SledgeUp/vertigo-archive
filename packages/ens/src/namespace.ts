@@ -20,7 +20,7 @@ if (parts.length !== 2 || parts[1] !== "eth")
 const registry = "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4";
 const client = createPublicClient({
   chain: sepolia,
-  transport: http(process.env.RPC_URL, { timeout: 15000 }),
+  transport: http(process.env.RPC_URL?.split(",")[0]?.trim(), { timeout: 15000 }),
 });
 if ((await client.getChainId()) !== sepolia.id)
   throw new Error("Expected Sepolia.");

@@ -108,6 +108,8 @@ Only one final scenario happens per position; we reserve its maximum, not the su
 
 At claim, the engine pays the stored applicable payout and releases that position's full reserved maximum. Later trades change future quotes, not an existing NFT's payout table. Different squad engines have separate funds: a Mumbai trade cannot draw on Culture Club's collateral. Both trading venues route into the same selected engine; venue choice does not create another liquidity pool for its positions.
 
+Single-event positions can also be sold back before their event closes. The engine reverses that position's book update, pays the current refund less a fee and releases its reserve. The refund can differ from the original payment. Multi-event positions must be held to resolution. See [sell-back details and live receipts](SELL.md).
+
 Void averages the stored payouts across binary outcomes consistent with the other resolved legs, with final rounding. It is not automatically a refund. Numerical parity tests and reserve checks are evidence about this implementation, not a general economic safety proof for the research mechanism.
 
 ## 6. ENSv2 in ordinary language

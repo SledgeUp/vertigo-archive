@@ -1,5 +1,17 @@
 # Vertigo implementation status
 
+## Reconciled PRs 23–25 — 7 November 2026
+
+Integrated upstream sell-back support, Uniswap evidence and RPC fallbacks with
+our live Explore layout and ENS booth diagrams. Kept one aggregate market grid,
+the shared globe panels, cross-pool slip confirmation and wallet recovery.
+Clicking an event dot now opens its market sheet. Sell quotes are cleared when
+the wallet or pool changes, and aggregate/globe activity counts buys and sales
+separately while counting each multi-event trade only once.
+
+Reconciled workspace checks passed: 383 tests (109 app/helpers, 220 contracts,
+18 pricing, 36 SDK), six optional fork cases skipped, and both production builds.
+
 ## Live Explore integration — 7 November 2026
 
 Live mode now uses the shared squad globe, activity panels, aggregate market
@@ -41,6 +53,14 @@ At the initial setup check, A's aggregate LiveMarketGrid was mounted in fixture
 mode only. The live integration above now resolves that layout difference.
 No mode change or public contract write was performed. Frontend type checks
 passed.
+
+## Sell-back on both venues (2026-11-07)
+
+Single-event positions can be sold back before resolution on 1inch Aqua and Uniswap v4; see
+[SELL.md](SELL.md). Engine and positions beacons upgraded in place (LopmmEngineLens added to keep
+the engine under EIP-170), Uniswap hook redeployed at `0xDeC8…E888` with all 12 factory engines
+registered. Live buy-and-sell on both venues confirmed on Sepolia; app Positions tab sells in live
+mode, and the live market grid buys into the slip.
 
 ## Seeded demo activity (2026-11-06)
 
