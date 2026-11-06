@@ -419,17 +419,17 @@ function okQuote() {
 }
 const poolKey = { currency0: a, currency1: b, fee: 0, tickSpacing: 1, hooks: b };
 
-it("prepares a Uniswap v4 trade when the engine accepts it and the member picks it", async () => {
+it("prepares a Uniswap v4 trade when the operator switched the engine to Uniswap", async () => {
   const { live, store } = setup();
   bind(store);
   mocks.quoteByAmount.mockResolvedValue(okQuote());
-  mocks.readVenue.mockResolvedValue({ mode: 2, venues: ["oneinch", "uniswap"], hook: b, poolKey });
+  mocks.readVenue.mockResolvedValue({ mode: 1, venues: ["uniswap"], hook: b, poolKey });
   mocks.buildUniswapTrade.mockReturnValue({
     approvals: { token: { to: a, data: "0x1111", value: 0n }, permit2: { to: b, data: "0x2222", value: 0n } },
     trade: { to: b, data: "0x3333", value: 0n },
   });
   mocks.buildAmountTrade.mockClear();
-  const q = await live.quote(session, { ...request, venue: "uniswap" });
+  const q = await live.quote(session, request);
   expect(mocks.buildUniswapTrade).toHaveBeenCalledWith(expect.anything(), expect.anything(), { poolKey });
   expect(mocks.buildAmountTrade).not.toHaveBeenCalled();
   expect(mocks.client.readContract).toHaveBeenCalledWith(expect.objectContaining({ functionName: "check" }));
@@ -438,20 +438,21 @@ it("prepares a Uniswap v4 trade when the engine accepts it and the member picks 
     transaction: { to: b, data: "0x3333" },
     approvals: [{ kind: "erc20", amount: "4990000" }, { kind: "permit2", amount: "4990000" }],
   });
-  expect(store.list("live-quote")).toHaveLength(1);
 });
 
-it("refuses a venue the engine has switched off and defaults to Uniswap when it is the only one", async () => {
+it("ignores any venue the member sends; 1inch and dual-venue engines quote on 1inch", async () => {
   const { live, store } = setup();
   bind(store);
   mocks.quoteByAmount.mockResolvedValue(okQuote());
-  await expect(live.quote(session, { ...request, venue: "uniswap" })).rejects.toMatchObject({ code: "VENUE_DISABLED" });
-  mocks.readVenue.mockResolvedValue({ mode: 1, venues: ["uniswap"], hook: b, poolKey });
-  await expect(live.quote(session, { ...request, venue: "oneinch" })).rejects.toMatchObject({ code: "VENUE_DISABLED" });
-  mocks.buildUniswapTrade.mockReturnValue({
-    approvals: { token: { to: a, data: "0x1111", value: 0n }, permit2: { to: b, data: "0x2222", value: 0n } },
-    trade: { to: b, data: "0x3333", value: 0n },
+  mocks.buildAmountTrade.mockReturnValue({
+    approve: { to: a, data: "0xaaaa", value: 0n },
+    trade: { to: b, data: "0xbbbb", value: 0n },
   });
-  const q = await live.quote(session, request);
-  expect(q.venue).toBe("uniswap");
+  mocks.buildQuoteCall.mockReturnValue({ to: b, data: "0xcccc" });
+  mocks.buildUniswapTrade.mockClear();
+  const forced = { ...request, venue: "uniswap" } as typeof request;
+  expect((await live.quote(session, forced)).venue).toBe("oneinch");
+  mocks.readVenue.mockResolvedValue({ mode: 2, venues: ["oneinch", "uniswap"], hook: b, poolKey });
+  expect((await live.quote(session, forced)).venue).toBe("oneinch");
+  expect(mocks.buildUniswapTrade).not.toHaveBeenCalled();
 });

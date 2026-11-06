@@ -18,7 +18,7 @@ export type Tab = (typeof TABS)[number];
 
 const HEADINGS: Record<Tab, [string, string]> = {
   Command: ["Command", "Every engine on Sepolia: collateral, liabilities and open markets."],
-  Venues: ["Venues", "Switch each engine between 1inch Aqua, Uniswap v4 or both. Enforced onchain."],
+  Venues: ["Venues", "Choose where each engine trades: 1inch Aqua or Uniswap v4. The app follows automatically."],
   "Events & parlays": ["Events & parlays", "Define events with frozen criteria and publish parlay presets."],
   Resolve: ["Resolve", "Post final outcomes. Results are immutable once written."],
   Votes: ["Votes", "Squad resolution: proposal, challenge, vote and finalize."],
