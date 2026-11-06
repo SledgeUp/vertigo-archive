@@ -65,6 +65,8 @@ export interface GlobeProps {
   ariaLabel?: string;
   /** Camera distance in globe radii (default 4.3). Smaller frames the selection more tightly. */
   distance?: number;
+  /** Camera distance while a marker is selected (default: 62% of distance). */
+  focusDistance?: number;
 }
 
 const TONES: Record<GlobeTone, string> = {
@@ -233,6 +235,7 @@ export function Globe({
   fallback,
   ariaLabel = "Interactive globe of markets",
   distance = 4.3,
+  focusDistance,
 }: GlobeProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Stage | null>(null);
@@ -545,15 +548,16 @@ export function Globe({
     }
   }, [arcs, markers]);
 
-  // Turn the selected marker to face the operator.
+  // Turn the selected marker to face the operator and move in on it.
   useEffect(() => {
     const node = selectedId ? stageRef.current?.nodes.get(selectedId) : null;
+    view.current.distance = node ? (focusDistance ?? distance * 0.62) : distance;
     if (!node) return;
     const p = toVector(node.marker.lat, node.marker.lng);
     const v = view.current;
     v.targetYaw = shortestTurn(v.yaw, -Math.atan2(p.x, p.z));
     v.targetPitch = Math.max(-0.95, Math.min(0.95, Math.atan2(p.y, Math.hypot(p.x, p.z))));
-  }, [selectedId, markers]);
+  }, [selectedId, markers, distance, focusDistance]);
 
   if (!supported) {
     return (
@@ -576,7 +580,19 @@ export function Globe({
                 if (el) labelRefs.current.set(marker.id, el);
                 else labelRefs.current.delete(marker.id);
               }}
-              className={`v-globe__label${focus ? " is-focus" : ""}${marker.id === selectedId ? " is-selected" : ""}${show ? "" : " is-hidden"}`}
+              className={`v-globe__label${focus ? " is-focus" : ""}${marker.id === selectedId ? " is-selected" : ""}${show ? "" : " is-hidden"}${onSelect && show ? " is-clickable" : ""}`}
+              role={onSelect && show ? "button" : undefined}
+              tabIndex={onSelect && show ? 0 : undefined}
+              aria-label={onSelect && show ? `Select ${marker.label}` : undefined}
+              onClick={show ? () => onSelect?.(marker.id) : undefined}
+              onKeyDown={(e) => {
+                if (show && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  onSelect?.(marker.id);
+                }
+              }}
+              onPointerEnter={() => setHoverId(marker.id)}
+              onPointerLeave={() => setHoverId((prev) => (prev === marker.id ? null : prev))}
             >
               {marker.id === selectedId && <span className="v-globe__reticle" aria-hidden="true" />}
               <span className="v-globe__name">{marker.label}</span>

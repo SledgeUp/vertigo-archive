@@ -400,6 +400,18 @@ kbd,
   transition: color var(--t-base) var(--ease);
 }
 
+.v-globe__label.is-clickable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.v-globe__label.is-clickable:hover .v-globe__name {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-3);
+  text-underline-offset: 3px;
+}
+
 .v-globe__label.is-hidden .v-globe__name,
 .v-globe__label.is-hidden .v-globe__detail {
   display: none;
