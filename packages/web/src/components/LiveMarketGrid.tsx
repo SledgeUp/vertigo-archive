@@ -197,6 +197,7 @@ export function LiveMarketGrid({
                       kind: "live",
                       engine: c.engine,
                       eventId: h.eventId,
+                      text: h.text,
                       squad: c.squad,
                     })
                   }
@@ -207,6 +208,7 @@ export function LiveMarketGrid({
                       kind: "live",
                       engine: c.engine,
                       eventId: h.eventId,
+                      text: h.text,
                       squad: c.squad,
                     });
                   }}

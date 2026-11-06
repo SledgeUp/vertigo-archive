@@ -12,6 +12,8 @@ export type SheetTarget =
       positions?: Address;
       eventId: number;
       squad: string;
+      /** Question shown while the onchain history loads. */
+      text?: string;
       /** Adds the leg to the slip; omit when this squad is not tradable here. */
       onBuy?: (yes: boolean) => void;
       unavailable?: string;
@@ -103,7 +105,7 @@ export function EventSheet({
   const title =
     target.kind === "fixture"
       ? target.question
-      : live?.text || `Event ${target.eventId}`;
+      : live?.text || target.text || `Event ${target.eventId}`;
   const yes =
     target.kind === "fixture"
       ? 0.5

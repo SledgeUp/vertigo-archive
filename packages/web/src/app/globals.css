@@ -1052,6 +1052,14 @@ td.neg {
   pointer-events: none;
 }
 
+.lt-stage .squad-panel {
+  z-index: 2;
+}
+
+.lt-stage.has-panel .lt-hud-right {
+  visibility: hidden;
+}
+
 .lt-hud > div {
   display: flex;
   flex-direction: column;

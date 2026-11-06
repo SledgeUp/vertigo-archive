@@ -105,6 +105,7 @@ export function SquadGlobe({
       kind: "live",
       engine: squad.engine,
       eventId: id,
+      text: events?.find((event) => event.id === id)?.text,
       squad: squad.name,
       onBuy: onBuy ? (yes) => onBuy(squad.engine, id, yes) : undefined,
     });

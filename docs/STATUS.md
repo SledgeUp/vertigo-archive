@@ -1,6 +1,6 @@
 # Vertigo implementation status
 
-## Reconciled PRs 23–25 — 7 November 2026
+## Reconciled PRs 23–26 — 7 November 2026
 
 Integrated upstream sell-back support, Uniswap evidence and RPC fallbacks with
 our live Explore layout and ENS booth diagrams. Kept one aggregate market grid,
@@ -8,6 +8,8 @@ the shared globe panels, cross-pool slip confirmation and wallet recovery.
 Clicking an event dot now opens its market sheet. Sell quotes are cleared when
 the wallet or pool changes, and aggregate/globe activity counts buys and sales
 separately while counting each multi-event trade only once.
+PR #26's squad-panel behavior is supplied by the shared globe component; its
+immediate market title while history loads is also preserved.
 
 Reconciled workspace checks passed: 383 tests (109 app/helpers, 220 contracts,
 18 pricing, 36 SDK), six optional fork cases skipped, and both production builds.

@@ -703,6 +703,7 @@ export function LiveTrading({
                           engine: market.engine,
                           positions: market.positions,
                           eventId: e.id,
+                          text: e.title || e.publishedText || e.question,
                           squad: displayName(
                             current?.ensName || current?.name || engine,
                           ),
