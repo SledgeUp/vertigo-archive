@@ -96,6 +96,8 @@ enforces it: `extruction` reverts `VenueDisabled` in mode 1, and `tradeFromHook`
 | Hook deployment (CREATE2, mined address) | [`0xf49a…9f4b`](https://sepolia.etherscan.io/tx/0xf49ab33d963a07273256f3900d966074f2793b7e284d6f1a8702fbae33309f4b) |
 | Mumbai pool registered | see `uniswap.transactions` in [`deployments/11155111.json`](../../deployments/11155111.json) |
 | Mumbai switched to both venues | [`0x665c…24da`](https://sepolia.etherscan.io/tx/0x665cc054dbd3087923d5e8c350a2881c45c4f097fca14df905a1b237668424da) |
+| **Live Uniswap v4 trade from the app** (Universal Router → PoolManager → hook → engine; position NFT #6 to the trader) | [`0xfe4e…9f09`](https://sepolia.etherscan.io/tx/0xfe4e8b7d750a6e9d2d1b0e4f1b0fa003d6387e54ba9f5620252c65d4f5679f09) |
+| Live 1inch Aqua trade on the same engine right before it (NFT #5); `stateVersion` 4 → 5 → 6 shows the shared book | [`0x6852…af13`](https://sepolia.etherscan.io/tx/0x6852ce4bd70229df8e92e591b88b1176e0f93a29abbc5f036b4c2b00370aaf13) |
 | Live switch test: Uniswap only, then back to both | [`0xf228…24f3`](https://sepolia.etherscan.io/tx/0xf228344aa02807bd231ddc6edc10ede317c59e0e6376c1b5215a103ad38224f3) → [`0x9d7f…5cb0`](https://sepolia.etherscan.io/tx/0x9d7f134145f8068325b76078de0f42d5f56cbb05247dd8ad55dca357ea025cb0) |
 
 Pool IDs per engine are in `deployments/11155111.json` under `uniswap.pools`.
@@ -122,5 +124,5 @@ Universal Router on an anvil fork.
 
 - vTEST is a valueless test token. The deployer owns the hook, the engines and the upgrade keys
   for the hackathon.
-- A live Uniswap trade from the app needs B's backend to issue the World ID voucher. The fork tests
-  and the e2e script use a signer that exists only inside the fork.
+- The fork tests and the e2e script use a signer that exists only inside the fork. The live trades
+  above used the real World ID voucher from the backend.

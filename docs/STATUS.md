@@ -14,8 +14,13 @@ Engines trade through Uniswap v4 as well as 1inch Aqua/SwapVM.
 - **Tests:** 10 fork tests run on the live Sepolia engine, PoolManager and Universal Router, plus a
   client end-to-end check on an anvil fork. 1inch tests are unchanged.
 
-Pending: a live Uniswap trade from the app, which needs B's World ID voucher signer. See
-[docs/uniswap/INTEGRATION.md](uniswap/INTEGRATION.md).
+**Live trades on the Mumbai engine** (World-verified wallet `0x860e…03d2`), sharing one book
+(`stateVersion` 4 → 5 → 6):
+- 1inch Aqua after the upgrade, NFT #5: [`0x6852…af13`](https://sepolia.etherscan.io/tx/0x6852ce4bd70229df8e92e591b88b1176e0f93a29abbc5f036b4c2b00370aaf13)
+- Uniswap v4 through the Universal Router and hook, NFT #6:
+  [`0xfe4e…9f09`](https://sepolia.etherscan.io/tx/0xfe4e8b7d750a6e9d2d1b0e4f1b0fa003d6387e54ba9f5620252c65d4f5679f09)
+
+See [docs/uniswap/INTEGRATION.md](uniswap/INTEGRATION.md).
 
 ## Main-app activity feed — 6 November 2026
 
