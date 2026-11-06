@@ -3,7 +3,13 @@
 export const lopmmEngineAbi = [
   {
     "type": "constructor",
-    "inputs": [],
+    "inputs": [
+      {
+        "name": "lens_",
+        "type": "address",
+        "internalType": "contract LopmmEngineLens"
+      }
+    ],
     "stateMutability": "nonpayable"
   },
   {
@@ -535,6 +541,19 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "function",
+    "name": "lens",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract LopmmEngineLens"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "liquidityWad",
     "inputs": [],
     "outputs": [
@@ -624,7 +643,7 @@ export const lopmmEngineAbi = [
     ],
     "outputs": [
       {
-        "name": "preview",
+        "name": "",
         "type": "tuple",
         "internalType": "struct LopmmPricing.Preview",
         "components": [
@@ -711,12 +730,12 @@ export const lopmmEngineAbi = [
         ]
       },
       {
-        "name": "version",
+        "name": "",
         "type": "uint64",
         "internalType": "uint64"
       },
       {
-        "name": "positionId",
+        "name": "",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -804,6 +823,34 @@ export const lopmmEngineAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "sellFromHook",
+    "inputs": [
+      {
+        "name": "seller",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "positionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "refund",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "to",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -1062,6 +1109,43 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "event",
+    "name": "PositionSold",
+    "inputs": [
+      {
+        "name": "positionId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "seller",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "stateVersion",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
+      },
+      {
+        "name": "refundUsdc",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "feeUsdc",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "TradeExecuted",
     "inputs": [
       {
@@ -1179,16 +1263,6 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "error",
-    "name": "InvalidBlocks",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "InvalidConfig",
-    "inputs": []
-  },
-  {
-    "type": "error",
     "name": "InvalidConfiguration",
     "inputs": []
   },
@@ -1205,17 +1279,7 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "error",
-    "name": "InvalidMathInput",
-    "inputs": []
-  },
-  {
-    "type": "error",
     "name": "InvalidOrderArgs",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "InvalidOutcome",
     "inputs": []
   },
   {
@@ -1231,11 +1295,6 @@ export const lopmmEngineAbi = [
   {
     "type": "error",
     "name": "InvalidSwap",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "InvalidTarget",
     "inputs": []
   },
   {
@@ -1260,11 +1319,6 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "error",
-    "name": "NegativeCost",
-    "inputs": []
-  },
-  {
-    "type": "error",
     "name": "NotPriced",
     "inputs": [
       {
@@ -1276,17 +1330,12 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "error",
-    "name": "NumericDomain",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "SafeCastOverflowedIntToUint",
+    "name": "NotSellable",
     "inputs": [
       {
-        "name": "value",
-        "type": "int256",
-        "internalType": "int256"
+        "name": "positionId",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },
@@ -1308,17 +1357,6 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "error",
-    "name": "SafeCastOverflowedUintToInt",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "SafeERC20FailedOperation",
     "inputs": [
       {
@@ -1327,11 +1365,6 @@ export const lopmmEngineAbi = [
         "internalType": "address"
       }
     ]
-  },
-  {
-    "type": "error",
-    "name": "ShareOverflow",
-    "inputs": []
   },
   {
     "type": "error",
@@ -1542,6 +1575,29 @@ export const vertigoPositionsAbi = [
         "name": "amountUsdc",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "markSold",
+    "inputs": [
+      {
+        "name": "positionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "refundUsdc",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "stateVersion",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [],
@@ -1802,6 +1858,35 @@ export const vertigoPositionsAbi = [
   },
   {
     "type": "function",
+    "name": "sales",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "stateVersion",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "soldAt",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "refundUsdc",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "setApprovalForAll",
     "inputs": [
       {
@@ -2000,6 +2085,31 @@ export const vertigoPositionsAbi = [
         "type": "uint256[]",
         "indexed": false,
         "internalType": "uint256[]"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "PositionSold",
+    "inputs": [
+      {
+        "name": "positionId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "stateVersion",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
+      },
+      {
+        "name": "refundUsdc",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
       }
     ],
     "anonymous": false
@@ -6641,6 +6751,37 @@ export const vertigoUniswapHookAbi = [
   },
   {
     "type": "event",
+    "name": "HookSale",
+    "inputs": [
+      {
+        "name": "engine",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "seller",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "positionId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "refund",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "HookTrade",
     "inputs": [
       {
@@ -6721,11 +6862,6 @@ export const vertigoUniswapHookAbi = [
   },
   {
     "type": "error",
-    "name": "ExactInputOnly",
-    "inputs": []
-  },
-  {
-    "type": "error",
     "name": "NoLiquidity",
     "inputs": []
   },
@@ -6758,6 +6894,457 @@ export const vertigoUniswapHookAbi = [
   {
     "type": "error",
     "name": "WrongInput",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "WrongSwapKind",
+    "inputs": []
+  }
+] as const;
+
+export const lopmmEngineLensAbi = [
+  {
+    "type": "function",
+    "name": "bounds",
+    "inputs": [
+      {
+        "name": "currentQuote",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "side",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "floor",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct LopmmPricing.Bounds",
+        "components": [
+          {
+            "name": "currentWad",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "minimumPaidWad",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "maximumWad",
+            "type": "int256",
+            "internalType": "int256"
+          },
+          {
+            "name": "available",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "previewOrder",
+    "inputs": [
+      {
+        "name": "config",
+        "type": "tuple",
+        "internalType": "struct LopmmPricing.Config",
+        "components": [
+          {
+            "name": "eventCount",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "liquidityWad",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "feeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "floorWad",
+            "type": "uint64",
+            "internalType": "uint64"
+          }
+        ]
+      },
+      {
+        "name": "mask",
+        "type": "uint16",
+        "internalType": "uint16"
+      },
+      {
+        "name": "books",
+        "type": "uint128[][]",
+        "internalType": "uint128[][]"
+      },
+      {
+        "name": "side",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "requestedWad",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "version",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "positionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct LopmmPricing.Preview",
+        "components": [
+          {
+            "name": "subsets",
+            "type": "uint16[]",
+            "internalType": "uint16[]"
+          },
+          {
+            "name": "targetWad",
+            "type": "uint256[]",
+            "internalType": "uint256[]"
+          },
+          {
+            "name": "quoteAfterWad",
+            "type": "uint256[]",
+            "internalType": "uint256[]"
+          },
+          {
+            "name": "deltasWad",
+            "type": "uint128[][]",
+            "internalType": "uint128[][]"
+          },
+          {
+            "name": "nextBlocksWad",
+            "type": "uint128[][]",
+            "internalType": "uint128[][]"
+          },
+          {
+            "name": "costsWad",
+            "type": "uint256[]",
+            "internalType": "uint256[]"
+          },
+          {
+            "name": "costWad",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "premiumUsdc",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "feeUsdc",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "totalPaymentUsdc",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "payoutsWad",
+            "type": "uint256[]",
+            "internalType": "uint256[]"
+          },
+          {
+            "name": "payoutsUsdc",
+            "type": "uint256[]",
+            "internalType": "uint256[]"
+          },
+          {
+            "name": "netUsdc",
+            "type": "int256[]",
+            "internalType": "int256[]"
+          },
+          {
+            "name": "maximumPayoutUsdc",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "noOp",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum LopmmPricing.Status"
+          }
+        ]
+      },
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "previewSell",
+    "inputs": [
+      {
+        "name": "config",
+        "type": "tuple",
+        "internalType": "struct LopmmPricing.Config",
+        "components": [
+          {
+            "name": "eventCount",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "liquidityWad",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "feeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "floorWad",
+            "type": "uint64",
+            "internalType": "uint64"
+          }
+        ]
+      },
+      {
+        "name": "book",
+        "type": "uint128[]",
+        "internalType": "uint128[]"
+      },
+      {
+        "name": "payoutsWad",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "refundUsdc",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "feeUsdc",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "nextBook",
+        "type": "uint128[]",
+        "internalType": "uint128[]"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "quote",
+    "inputs": [
+      {
+        "name": "config",
+        "type": "tuple",
+        "internalType": "struct LopmmPricing.Config",
+        "components": [
+          {
+            "name": "eventCount",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "liquidityWad",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "feeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "floorWad",
+            "type": "uint64",
+            "internalType": "uint64"
+          }
+        ]
+      },
+      {
+        "name": "mask",
+        "type": "uint16",
+        "internalType": "uint16"
+      },
+      {
+        "name": "books",
+        "type": "uint128[][]",
+        "internalType": "uint128[][]"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "settle",
+    "inputs": [
+      {
+        "name": "payoutsWad",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "outcomes",
+        "type": "uint8[]",
+        "internalType": "uint8[]"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "error",
+    "name": "BelowFloor",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidBlocks",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidConfig",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidMathInput",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidOutcome",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidSelection",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidTarget",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NegativeCost",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotSellable",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NumericDomain",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "SafeCastOverflowedIntToUint",
+    "inputs": [
+      {
+        "name": "value",
+        "type": "int256",
+        "internalType": "int256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "SafeCastOverflowedUintDowncast",
+    "inputs": [
+      {
+        "name": "bits",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "value",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "SafeCastOverflowedUintToInt",
+    "inputs": [
+      {
+        "name": "value",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ShareOverflow",
     "inputs": []
   }
 ] as const;

@@ -8,6 +8,12 @@ trader**, and the pool curve never runs. Winners claim from the engine.
 Network: **Ethereum Sepolia (11155111)**. The hook and the engine implementation are verified on
 Etherscan. All checks below were run on 2026-11-07.
 
+
+> **Update 2026-11-07:** the hook was redeployed with a sell branch at
+> [`0xDeC8…E888`](https://sepolia.etherscan.io/address/0xDeC8924f6668e00bFa6114823F13f9B9F42AE888#code)
+> (all 12 engines registered). The trade traced below went through the previous hook `0x0047…E888`,
+> which no longer has a venue. Selling back is documented in [SELL.md](../SELL.md).
+
 ## Uniswap prize requirements, with evidence
 
 | Requirement | Evidence |

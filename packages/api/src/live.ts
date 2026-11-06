@@ -30,6 +30,9 @@ import {
   capacityGateAbi,
   readVenue,
   buildUniswapTrade,
+  quoteSell,
+  buildAquaSell,
+  buildUniswapSell,
   UNISWAP_SEPOLIA,
   type Venue,
 } from "@vertigo/protocol-client/engine";
@@ -547,9 +550,13 @@ export class LiveService {
     // Cursor is an offset within this wallet's current holdings, not every token in the pool.
     const start = cursor - 1;
     const page = entries.slice(start, start + 25);
+    const now = Date.now() / 1000;
     return wire({
       positions: page.map((p) => ({
         ...p,
+        // Single-event positions can be sold back while their event is open.
+        canSell:
+          p.status === "open" && p.legs?.length === 1 && p.legs[0]!.closesAt > now,
         canClaim: p.status === "claimable" || p.status === "lost",
         claim:
           p.status === "claimable" || p.status === "lost"
@@ -558,6 +565,71 @@ export class LiveService {
       })),
       nextCursor:
         start + page.length < entries.length ? cursor + page.length : null,
+    });
+  }
+  /**
+   * Sale transactions for one of the wallet's positions, bound to the current state version.
+   * The venue follows the operator's onchain switch, as for purchases: Uniswap-only engines sell
+   * through the Universal Router, the others through 1inch Aqua.
+   */
+  async sell(s: Session, b: { engineId: string; positionId: string }) {
+    if (!b || typeof b.positionId !== "string" || !/^\d{1,20}$/.test(b.positionId))
+      throw new VertigoError("INVALID_SALE", "Choose a position to sell.");
+    const snap = await this.ready(b.engineId);
+    const engine = this.engine(b.engineId);
+    const positionId = BigInt(b.positionId);
+    const owner = await this.client
+      .readContract({
+        address: snap.positions,
+        abi: parseAbi(["function ownerOf(uint256) view returns (address)"]),
+        functionName: "ownerOf",
+        args: [positionId],
+      })
+      .catch(() => null);
+    if (!owner || !eq(owner, s.wallet))
+      throw new VertigoError("INVALID_SALE", "This wallet does not hold that position.", 403);
+    const q = await quoteSell(this.client, engine, positionId);
+    if (!q.ok) throw new VertigoError("NOT_SELLABLE", q.reason, 409);
+    const venueInfo = await readVenue(this.client, engine);
+    const venue: Venue = venueInfo.mode === 1 ? "uniswap" : "oneinch";
+    const deadline = BigInt(Math.floor(Date.now() / 1000) + 180);
+    const snapshot = await readEngine(this.client, engine);
+    let txs;
+    if (venue === "uniswap") {
+      if (!venueInfo.poolKey)
+        throw new VertigoError("VENUE_DISABLED", "This squad has no Uniswap pool.", 409);
+      txs = buildUniswapSell({
+        engine,
+        positions: snapshot.positions,
+        collateral: snapshot.collateral,
+        poolKey: venueInfo.poolKey,
+        positionId,
+        refundUsdc: q.refundUsdc,
+        deadline,
+      });
+    } else {
+      txs = buildAquaSell({
+        router: snapshot.router,
+        encodedOrder: snapshot.encodedOrder,
+        positions: snapshot.positions,
+        collateral: snapshot.collateral,
+        positionId,
+        stateVersion: q.stateVersion,
+        minRefundUsdc: q.refundUsdc,
+        deadline,
+      });
+    }
+    return wire({
+      positionId,
+      venue,
+      refund: formatUnits(q.refundUsdc, 6),
+      fee: formatUnits(q.feeUsdc, 6),
+      paid: formatUnits(q.paidUsdc, 6),
+      refundUsdc: q.refundUsdc,
+      expiresAt: Number(deadline),
+      spender: venue === "uniswap" ? engine : snapshot.router,
+      approve: txs.approve,
+      transaction: txs.trade,
     });
   }
   async mint(wallet: Address) {

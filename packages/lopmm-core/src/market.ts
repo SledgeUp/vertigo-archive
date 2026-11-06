@@ -298,6 +298,32 @@ export class LopmmMarket {
     this.apply(preview.nextSnapshot);
     return preview;
   }
+  /**
+   * Applies a single-event sale to the book exactly as LopmmEngineLens.previewSell does: the
+   * position's payouts leave its own block (shifted so no entry is negative), the block is
+   * canonicalized and the state version advances. Returns the gross refund before fees, WAD.
+   */
+  applySale(mask: number, payoutsWad: readonly bigint[]): bigint {
+    if (eventIds(mask, this.eventCount).length !== 1 || payoutsWad.length !== 2)
+      throw new RangeError("Only single-event positions can be sold");
+    const before = this.block(mask);
+    let shift = 0n;
+    for (let p = 0; p < 2; p++) {
+      const gap = payoutsWad[p]! - before[p]!;
+      if (gap > shift) shift = gap;
+    }
+    const after = before.map((v, p) => v + shift - payoutsWad[p]!);
+    const drop =
+      costWad(before, this.liquidityWad) + shift - costWad(after, this.liquidityWad);
+    const offset = after[0]! < after[1]! ? after[0]! : after[1]!;
+    const canonical = after.map((v) => v - offset);
+    if (canonical.some((v) => v > UINT128_MAX))
+      throw new RangeError("Pricing block exceeds supported range");
+    if (canonical.some((v) => v !== 0n)) this.blocks.set(mask, canonical);
+    else this.blocks.delete(mask);
+    this.stateVersion += 1n;
+    return drop;
+  }
   private apply(snapshot: MarketSnapshot): void {
     const next = LopmmMarket.fromSnapshot(snapshot);
     this.blocks = next.blocks;

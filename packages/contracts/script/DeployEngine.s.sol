@@ -6,6 +6,7 @@ import {IAqua} from "aqua/src/interfaces/IAqua.sol";
 import {AquaSwapVMRouter} from "swap-vm/src/routers/AquaSwapVMRouter.sol";
 import {LopmmPricing as Pricing} from "../src/lopmm/LopmmPricing.sol";
 import {LopmmEngine} from "../src/engine/LopmmEngine.sol";
+import {LopmmEngineLens} from "../src/lopmm/LopmmEngineLens.sol";
 import {VertigoPositions} from "../src/engine/VertigoPositions.sol";
 import {CapacityGate} from "../src/identity/CapacityGate.sol";
 import {VertigoTestCollateral} from "../src/spike/VertigoTestCollateral.sol";
@@ -67,7 +68,7 @@ contract DeployEngine is Script {
         // ENGINE_IMPLEMENTATION reuses an already-deployed implementation (e.g. a probe deploy).
         d.engineImplementation = vm.envOr("ENGINE_IMPLEMENTATION", address(0));
         if (d.engineImplementation == address(0)) {
-            d.engineImplementation = address(new LopmmEngine());
+            d.engineImplementation = address(new LopmmEngine(new LopmmEngineLens()));
         }
         d.engineBeacon = new UpgradeableBeacon(d.engineImplementation, operator);
         d.positionsBeacon = new UpgradeableBeacon(address(new VertigoPositions()), operator);

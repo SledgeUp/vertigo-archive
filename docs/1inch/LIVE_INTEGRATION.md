@@ -8,6 +8,10 @@ with real token transfers in both directions.
 
 Network: **Ethereum Sepolia (chain ID 11155111)**. All contracts are source-verified on Etherscan.
 
+
+> **Update 2026-11-07:** positions can also be sold back through the same Aqua strategy, as an
+> exact-in swap of the position for collateral. See [SELL.md](../SELL.md).
+
 ## Prize requirements, with evidence
 
 | Requirement                      | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |

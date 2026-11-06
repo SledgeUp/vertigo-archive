@@ -11,11 +11,12 @@ path, live addresses and transactions, see
 at the top of [docs/STATUS.md](docs/STATUS.md). Sections below describe earlier stages.
 
 **Uniswap v4 venue.** The same engines also trade through Uniswap v4: a custom-accounting
-`beforeSwap` hook ([`VertigoUniswapHook.sol`](packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L166-L187))
+`beforeSwap` hook ([`VertigoUniswapHook.sol`](packages/contracts/src/adapters/uniswap/VertigoUniswapHook.sol#L174-L211))
 moves the trader's payment from the PoolManager into the engine, which mints the position NFT to the
 trader; the pool curve never runs. Each engine's owner switches the venue onchain (1inch, Uniswap or
-both) with [`setVenue`](packages/contracts/src/engine/LopmmEngine.sol#L273), from the Venues page of
+both) with [`setVenue`](packages/contracts/src/engine/LopmmEngine.sol#L305), from the Venues page of
 the admin portal. Details and live addresses: **[docs/uniswap/INTEGRATION.md](docs/uniswap/INTEGRATION.md)**; live call trace and end-to-end checks: **[docs/uniswap/LIVE_INTEGRATION.md](docs/uniswap/LIVE_INTEGRATION.md)**.
+Positions can be sold back before resolution on both venues: **[docs/SELL.md](docs/SELL.md)**.
 Developer feedback: [FEEDBACK.md](FEEDBACK.md).
 
 ## Current build

@@ -28,9 +28,10 @@ const cleanText = (text: string, id: number) =>
 /**
  * The real markets on Sepolia: live Yes price, move since open, sparkline, trades and volume,
  * read straight from the engines (no backend needed). Most active first; filter by squad.
- * Clicking a card opens the market sheet.
+ * Clicking a card opens the market sheet; with `onBuy` (live mode) its Buy Yes / No switches the
+ * trading slip to that squad and adds the leg.
  */
-export function LiveMarketGrid() {
+export function LiveMarketGrid({ onBuy }: { onBuy?: (engine: Address, eventId: number, yes: boolean) => void } = {}) {
   const [cards, setCards] = useState<Card[]>([]);
   const [failed, setFailed] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -56,6 +57,14 @@ export function LiveMarketGrid() {
     };
   }, []);
 
+  const target = (c: Card): SheetTarget => ({
+    kind: "live",
+    engine: c.engine,
+    eventId: c.history.eventId,
+    squad: c.squad,
+    onBuy:
+      onBuy && c.history.state === 0 ? (yes: boolean) => onBuy(c.engine, c.history.eventId, yes) : undefined,
+  });
   const squads = useMemo(() => ["All", ...LIVE_ENGINES.map((e) => e.name).filter((n) => cards.some((c) => c.squad === n))], [cards]);
   const shown = useMemo(
     () =>
@@ -121,11 +130,11 @@ export function LiveMarketGrid() {
                 role="button"
                 tabIndex={0}
                 aria-label={`Open market: ${h.text}`}
-                onClick={() => setSheet({ kind: "live", engine: c.engine, eventId: h.eventId, squad: c.squad })}
+                onClick={() => setSheet(target(c))}
                 onKeyDown={(e) => {
                   if (e.key !== "Enter" && e.key !== " ") return;
                   e.preventDefault();
-                  setSheet({ kind: "live", engine: c.engine, eventId: h.eventId, squad: c.squad });
+                  setSheet(target(c));
                 }}
               >
                 <div className="card-meta">
@@ -160,8 +169,9 @@ export function LiveMarketGrid() {
       )}
       {failed > 0 && !loading && <p className="fine">Some squads couldn't be read from Sepolia right now.</p>}
       <p className="fine live-grid-note">
-        Read live from Sepolia. Open a market for its chart and activity; trading from this local build uses the sample
-        markets below.
+        {onBuy
+          ? "Read live from Sepolia. Open any market for its chart and activity, and buy straight into your slip."
+          : "Read live from Sepolia. Open a market for its chart and activity; trading from this local build uses the sample markets below."}
       </p>
       {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
     </section>
