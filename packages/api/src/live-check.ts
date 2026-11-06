@@ -11,7 +11,10 @@ const world = new WorldService(store, {
   rpId: e.WORLD_RP_ID!,
   signingKey: e.WORLD_RP_SIGNING_KEY!,
   action: e.WORLD_ACTION!,
-  environment: e.WORLD_EXPECTED_ENVIRONMENT as "staging" | "production",
+  environment: e.WORLD_EXPECTED_ENVIRONMENT as
+    | "staging"
+    | "sandbox"
+    | "production",
   humanSalt: e.HUMAN_ID_SALT!,
   capacityKey: e.CAPACITY_SIGNER_PRIVATE_KEY as `0x${string}`,
   gate: manifest.gate as `0x${string}`,

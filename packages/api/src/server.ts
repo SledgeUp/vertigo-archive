@@ -10,7 +10,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error("Invalid API_PORT.");
 if (
   env.WORLD_EXPECTED_ENVIRONMENT &&
-  !["staging", "production"].includes(env.WORLD_EXPECTED_ENVIRONMENT)
+  !["staging", "sandbox", "production"].includes(env.WORLD_EXPECTED_ENVIRONMENT)
 )
   throw new Error("Invalid World environment.");
 const origin = env.WEB_ORIGIN ?? "http://127.0.0.1:3000";
@@ -28,8 +28,9 @@ const { app, store } = createApp({
     rpId: env.WORLD_RP_ID ?? "",
     signingKey: env.WORLD_RP_SIGNING_KEY ?? "",
     action: env.WORLD_ACTION ?? "vertigo-capacity-v1",
-    environment: (env.WORLD_EXPECTED_ENVIRONMENT ?? "staging") as
+    environment: (env.WORLD_EXPECTED_ENVIRONMENT ?? "sandbox") as
       | "staging"
+      | "sandbox"
       | "production",
     humanSalt: env.HUMAN_ID_SALT ?? "",
     capacityKey: env.CAPACITY_SIGNER_PRIVATE_KEY as Address | undefined,

@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-11-06T07:44:10.910Z",
+  "wallets": [
+    {
+      "wallet": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "bound": true
+    },
+    {
+      "wallet": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+      "bound": true
+    },
+    {
+      "wallet": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+      "bound": false
+    }
+  ],
+  "distinctExistingHumans": true,
+  "candidateDistinctFromBoth": false
+}

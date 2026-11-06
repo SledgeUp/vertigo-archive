@@ -1,0 +1,15 @@
+--- a/src/components/Modal/index.tsx
++++ b/src/components/Modal/index.tsx
+@@ -266,7 +266,11 @@
+ 
+     setStatus(Status.Pending);
+ 
+-    const identityIndex = parseInt(activeIdentity.id, 10);
++    const identityIndex = activeIdentity.meta.idNumber;
++    if (!Number.isSafeInteger(identityIndex) || identityIndex < 0 || identityIndex > 999) {
++      setStatus(Status.Error);
++      return;
++    }
+     const endpoint = proofEndpoint(bridgeInitialData.proof_request);
+ 
+     try {

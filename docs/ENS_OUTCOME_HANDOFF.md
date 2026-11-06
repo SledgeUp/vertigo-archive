@@ -1,6 +1,8 @@
 # ENS outcome proposal validation — 6 November 2026
 
-Status: the design is NOT validated as written. The deployed resolver has no per-name role isolation. Do not deploy an outcome reader which treats a shared-resolver write as the designated proposer's authorization. No live resolver permissions, records or proxy implementation were changed in this validation. Existing squad work remains intact.
+Historical validation of the original unsigned design. The corrected signed implementation is now live; see [ENS_OUTCOME_SIGNATURE.md](ENS_OUTCOME_SIGNATURE.md). The main-app signing/publication/import flow has since been integrated locally and is awaiting its three-member public wallet test.
+
+Original status: the design is NOT validated as written. The deployed resolver has no per-name role isolation. Do not deploy an outcome reader which treats a shared-resolver write as the designated proposer's authorization. No live resolver permissions, records or proxy implementation were changed in this validation. Existing squad work remains intact.
 
 ## Reply to Engineer A's six points
 

@@ -24,6 +24,7 @@ import {
   type Address,
 } from "@vertigo/interfaces";
 import { discoverWallets, type BrowserWallet } from "../lib/wallets";
+import { worldVerificationFailure } from "../lib/world-errors";
 import { LiveTrading } from "../features/live-trading";
 import { EnsPermissions } from "../features/ens-permissions";
 import dynamic from "next/dynamic";
@@ -49,6 +50,7 @@ function money(v: string) {
   return v;
 }
 export default function Home() {
+  const worldFailure = useRef("");
   const [config, setConfig] = useState<Config | null>(null),
     [markets, setMarkets] = useState<MarketEvent[]>([]),
     [legs, setLegs] = useState<Leg[]>([]),
@@ -66,7 +68,7 @@ export default function Home() {
     [worldRequest, setWorldRequest] = useState<{
       appId: string;
       action: string;
-      environment: "staging" | "production";
+      environment: "staging" | "sandbox" | "production";
       signal: string;
       rp_context: RpContext;
     } | null>(null),
@@ -79,6 +81,11 @@ export default function Home() {
     verified: boolean;
     environment: string | null;
   } | null>(null);
+  useEffect(() => {
+    const stagingOpen = worldOpen && worldRequest?.environment === "staging";
+    document.body.classList.toggle("vertigo-world-staging", stagingOpen);
+    return () => document.body.classList.remove("vertigo-world-staging");
+  }, [worldOpen, worldRequest?.environment]);
   useEffect(() => {
     setWorldStatus(null);
     if (!wallet) return;
@@ -219,6 +226,8 @@ export default function Home() {
     setNotice(`${chosen.name} authenticated. No token transfer was requested.`);
   }
   async function startWorld() {
+    worldFailure.current = "";
+    setError("");
     if (!wallet) throw new Error("Connect and authenticate your wallet first.");
     const r = await api.request<NonNullable<typeof worldRequest>>(
       "/api/idkit/rp-signature",
@@ -985,11 +994,13 @@ export default function Home() {
                 </button>
                 <p role="status" className="fine">
                   {worldStatus?.verified
-                    ? worldStatus.environment === "staging"
-                      ? "✓ World test proof verified for this wallet"
-                      : worldStatus.environment === "production"
-                        ? "✓ World production proof verified for this wallet"
-                        : "✓ World proof previously accepted for this wallet (environment was not recorded)"
+                    ? worldStatus.environment === "sandbox"
+                      ? "✓ World Sandbox proof verified for this wallet"
+                      : worldStatus.environment === "staging"
+                        ? "✓ World test proof verified for this wallet"
+                        : worldStatus.environment === "production"
+                          ? "✓ World production proof verified for this wallet"
+                          : "✓ World proof previously accepted for this wallet (environment was not recorded)"
                     : wallet
                       ? "World proof not yet confirmed for this wallet"
                       : "Connect your wallet to check World verification"}
@@ -1031,6 +1042,7 @@ export default function Home() {
       </div>
       {worldRequest && (
         <IDKitRequestWidget
+          key={worldRequest.rp_context.nonce}
           open={worldOpen}
           onOpenChange={setWorldOpen}
           app_id={worldRequest.appId as `app_${string}`}
@@ -1040,22 +1052,31 @@ export default function Home() {
           rp_context={worldRequest.rp_context}
           preset={proofOfHuman({ signal: worldRequest.signal })}
           handleVerify={async (result) => {
-            const r = await api.request<{
-              verified: boolean;
-              warning?: string;
-              environment: string;
-            }>("/api/idkit/verify", result);
-            if (!r.verified) throw new Error("World proof was not verified.");
-            setWorldStatus({ verified: true, environment: r.environment });
-            setNotice(
-              r.warning ??
-                "World identity verified. Capacity remains subject to the deployed contract.",
-            );
+            try {
+              const r = await api.request<{
+                verified: boolean;
+                warning?: string;
+                environment: string;
+              }>("/api/idkit/verify", result);
+              if (!r.verified) throw new Error("World proof was not verified.");
+              setWorldStatus({ verified: true, environment: r.environment });
+              setNotice(
+                r.warning ??
+                  "World identity verified. Capacity remains subject to the deployed contract.",
+              );
+            } catch (error) {
+              const message = worldVerificationFailure(error);
+              worldFailure.current = message;
+              setError(message);
+              setWorldOpen(false);
+              throw new Error(message);
+            }
           }}
           onSuccess={() => setWorldOpen(false)}
           onError={() =>
             setError(
-              "World verification did not complete. Protected capacity was not granted.",
+              worldFailure.current ||
+                "World verification did not complete. Protected capacity was not granted.",
             )
           }
         />

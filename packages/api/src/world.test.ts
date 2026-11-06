@@ -116,12 +116,12 @@ it("reports only actual World bindings, not the sample demo identity", async () 
       .verified,
   ).toBe(false);
 });
-it("does not invent an environment for earlier verified bindings", () => {
+it("does not treat earlier environment-free bindings as current verification", () => {
   const { world, store } = setup();
   const s = session();
   store.set("wallet", s.wallet.toLowerCase(), { humanId: "legacy-binding" });
   expect(world.status(s)).toEqual({
-    verified: true,
+    verified: false,
     environment: null,
     verifiedAt: null,
   });
@@ -160,4 +160,70 @@ it("requires a fresh environment-bound World proof for capacity and binds each e
   await expect(
     expired.issueCapacity(s, "0x0000000000000000000000000000000000000004"),
   ).rejects.toThrow(/World ID again/);
+});
+
+it("verifies Sandbox proofs through the existing production verify endpoint", async () => {
+  const { store, fetcher } = setup();
+  const world = new WorldService(
+    store,
+    { ...config, environment: "sandbox" },
+    fetcher as typeof fetch,
+  );
+  const s = session();
+  const request = world.request(s);
+  expect(request.environment).toBe("sandbox");
+  const p = { ...proof(world, s), environment: "sandbox" };
+  fetcher.mockImplementation(
+    async () =>
+      new Response(JSON.stringify({ success: true, environment: "sandbox" }), {
+        status: 200,
+      }),
+  );
+  await expect(world.verify(s, p)).resolves.toMatchObject({
+    verified: true,
+    environment: "sandbox",
+  });
+  expect(fetcher).toHaveBeenCalledWith(
+    "https://developer.world.org/api/v4/verify/rp_unit_test",
+    expect.objectContaining({ method: "POST" }),
+  );
+  expect(world.status(s)).toMatchObject({
+    verified: true,
+    environment: "sandbox",
+  });
+});
+it("rejects staging proofs in Sandbox and keeps old bindings without granting capacity", async () => {
+  const { world: staging, store, fetcher } = setup();
+  const s = session();
+  await staging.verify(s, proof(staging, s));
+  const sandbox = new WorldService(
+    store,
+    { ...config, environment: "sandbox" },
+    fetcher as typeof fetch,
+  );
+  expect(sandbox.status(s).verified).toBe(false);
+  await expect(
+    sandbox.issueCapacity(s, "0x0000000000000000000000000000000000000004"),
+  ).rejects.toMatchObject({ code: "FRESH_WORLD_PROOF_REQUIRED" });
+  expect(store.get<any>("wallet", s.wallet.toLowerCase())?.environment).toBe(
+    "staging",
+  );
+  const calls = fetcher.mock.calls.length;
+  await expect(sandbox.verify(s, proof(sandbox, s))).rejects.toMatchObject({
+    code: "INVALID_PROOF",
+  });
+  expect(fetcher.mock.calls.length).toBe(calls);
+});
+it("fails closed when World returns staging for a Sandbox proof", async () => {
+  const { store, fetcher } = setup();
+  const sandbox = new WorldService(
+    store,
+    { ...config, environment: "sandbox" },
+    fetcher as typeof fetch,
+  );
+  const s = session();
+  await expect(
+    sandbox.verify(s, { ...proof(sandbox, s), environment: "sandbox" }),
+  ).rejects.toThrow(/expected environment/);
+  expect(sandbox.status(s).verified).toBe(false);
 });

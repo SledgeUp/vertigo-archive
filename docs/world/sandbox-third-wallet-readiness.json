@@ -1,0 +1,22 @@
+{
+  "verifiedAtUtc": "2026-11-06T10:24:42.736Z",
+  "wallet": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+  "environment": "sandbox",
+  "distinctFromBothExistingGateIdentities": true,
+  "budget": "1",
+  "quotedCost": "0.998925",
+  "rows": [
+    {
+      "scenario": "N",
+      "payout": "0",
+      "net": "-0.998925"
+    },
+    {
+      "scenario": "Y",
+      "payout": "1.931063",
+      "net": "0.932138"
+    }
+  ],
+  "routerSimulation": "passed",
+  "publicTransactionSent": false
+}

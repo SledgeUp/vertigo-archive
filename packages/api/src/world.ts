@@ -16,7 +16,7 @@ export interface WorldConfig {
   rpId: string;
   signingKey: string;
   action: string;
-  environment: "staging" | "production";
+  environment: "staging" | "sandbox" | "production";
   humanSalt: string;
   capacityKey?: Hex;
   gate?: Address;
@@ -45,6 +45,7 @@ export class WorldService {
     }>("wallet", session.wallet.toLowerCase());
     const matches =
       !!binding &&
+      binding.environment === this.config.environment &&
       (!binding.rpId || binding.rpId === this.config.rpId) &&
       (!binding.action || binding.action === this.config.action);
     return {

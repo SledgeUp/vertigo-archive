@@ -20,6 +20,7 @@ import {
   placeFor,
   type GlobeMarker,
 } from "@vertigo/design";
+import { EnsOutcomes } from "./ens-outcomes";
 import { Squads } from "./squads";
 import { EnsPermissions } from "./ens-permissions";
 const api = createClient();
@@ -773,6 +774,15 @@ export function LiveTrading({
               )?.id || id,
             )
           }
+        />
+        <EnsOutcomes
+          engine={engine}
+          market={market}
+          wallet={wallet}
+          clients={clients}
+          send={send}
+          run={run}
+          busy={busy}
         />
         <EnsPermissions wallet={wallet} provider={provider} parent={parent} />
       </div>

@@ -1595,3 +1595,14 @@ footer {
     display: none;
   }
 }
+
+/* IDKit 4.6 places its staging simulator link inside the desktop QR panel.
+   Keep that panel available on narrow screens during a staging request only. */
+@media (max-width: 1024px) {
+  body.vertigo-world-staging .idkit-desktop-only {
+    display: block !important;
+  }
+  body.vertigo-world-staging .idkit-mobile-only {
+    display: none !important;
+  }
+}

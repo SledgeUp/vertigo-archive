@@ -1,3 +1,4 @@
+import { EnsOutcomes } from "./ens-outcomes";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -22,7 +23,7 @@ import {
 import { Store } from "./store";
 import { FixtureProvider, DEMO_WALLET } from "./fixture-provider";
 import { Auth } from "./auth";
-import { LiveService, type LiveManifest } from "./live";
+import { wire, LiveService, type LiveManifest } from "./live";
 import { WorldService, type WorldConfig } from "./world";
 export interface AppOptions {
   store?: Store;
@@ -162,7 +163,7 @@ export function createApp(options: AppOptions = {}) {
           w.humanSalt.length >= 32
         ),
         appId: w?.appId ?? null,
-        environment: w?.environment ?? "staging",
+        environment: w?.environment ?? "sandbox",
         action: w?.action ?? "vertigo-capacity-v1",
       },
       ens: {
@@ -172,6 +173,32 @@ export function createApp(options: AppOptions = {}) {
       protocolReady: !!live,
     } satisfies Config);
   });
+  app.get("/api/live/ens-vote", async (c) =>
+    c.json(
+      wire(
+        await new EnsOutcomes(liveService()).preview(
+          c.req.query("engine") ?? "mumbai",
+          Number(c.req.query("event")),
+        ),
+      ),
+    ),
+  );
+  app.post("/api/live/ens-vote/prepare", async (c) =>
+    c.json(
+      await new EnsOutcomes(liveService()).prepare(
+        session(c),
+        await c.req.json(),
+      ),
+    ),
+  );
+  app.post("/api/live/ens-vote/submit", async (c) =>
+    c.json(
+      await new EnsOutcomes(liveService()).submit(
+        session(c),
+        await c.req.json(),
+      ),
+    ),
+  );
   app.get("/api/live/squads", async (c) =>
     c.json(await liveService().squads()),
   );

@@ -1,0 +1,45 @@
+{
+  "verifiedAtUtc": "2026-11-06T10:29:42.966Z",
+  "chainId": 11155111,
+  "hash": "0x26a642f29c9bb2c6a90ec7d23c540d66d66668f2d83ad9554a83f19d135b78c5",
+  "status": "success",
+  "block": "12075973",
+  "confirmations": "10",
+  "wallet": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+  "engine": "0xe527fe4c9c0a3967f613aa80b7861a366da54338",
+  "position": {
+    "positionId": "3",
+    "owner": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+    "eventIds": [
+      1
+    ],
+    "mask": 2,
+    "side": 1,
+    "claimed": false,
+    "stateVersion": "2",
+    "createdAt": "1793960856",
+    "premiumUsdc": "994951",
+    "feeUsdc": "2985",
+    "maxPayoutUsdc": "1889289",
+    "claimedUsdc": "0",
+    "requestedWad": "528981444525389066",
+    "payoutsWad": [
+      "0",
+      "1889288339860940200"
+    ]
+  },
+  "totalPaid": "0.997936",
+  "premium": "0.994951",
+  "fee": "0.002985",
+  "proofEnvironment": "sandbox",
+  "appBindingMatchesOnchainGate": true,
+  "threeDistinctGateIdentities": true,
+  "eligibleWallets": [
+    "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+    "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+    "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2"
+  ],
+  "savedQuoteMatched": true,
+  "explorer": "https://sepolia.etherscan.io/tx/0x26a642f29c9bb2c6a90ec7d23c540d66d66668f2d83ad9554a83f19d135b78c5",
+  "note": "The user broadcast this purchase. Identity identifiers are intentionally omitted. Squad registry membership and a vote still require the admin setup."
+}

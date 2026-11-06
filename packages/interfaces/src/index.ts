@@ -82,7 +82,7 @@ export interface Config {
   world: {
     configured: boolean;
     appId: string | null;
-    environment: "staging" | "production";
+    environment: "staging" | "sandbox" | "production";
     action: string;
   };
   ens: { configured: boolean; parentName: string | null };

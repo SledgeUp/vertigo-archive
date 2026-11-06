@@ -48,10 +48,15 @@ contract SquadVotingEnsForkTest is Test {
         vm.startPrank(owner);
         voter.upgradeToAndCall(
             address(new SquadVoteResolver()),
-            abi.encodeCall(
-                SquadVoteResolver.initializeEns,
-                (IVoteFactory(json.readAddress(".factory")), IUniversalResolver(UNIVERSAL_RESOLVER))
-            )
+            address(voter.factory()) == address(0)
+                ? abi.encodeCall(
+                    SquadVoteResolver.initializeEns,
+                    (
+                        IVoteFactory(json.readAddress(".factory")),
+                        IUniversalResolver(UNIVERSAL_RESOLVER)
+                    )
+                )
+                : bytes("")
         );
         voter.registerEnsName(address(mumbai), SQUAD_DNS);
 

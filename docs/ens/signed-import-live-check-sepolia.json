@@ -1,0 +1,22 @@
+{
+  "checkedAtUtc": "2026-11-06T07:36:38.064Z",
+  "upgradeHash": "0x23de38671ba0839cf56d08e9db8c837d23686f300b3348eb9cc3bfd51df6ea73",
+  "block": "12075052",
+  "implementation": "0x00000000000000000000000065a96d6a55b891ce95dd1da3f5f82c49c9d1dad0",
+  "context": {
+    "chainId": 11155111,
+    "resolver": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+    "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+    "eventId": 2,
+    "dnsName": "0x066576656e7432066d756d626169137665727469676f2d6d756d6261692d323032360365746800",
+    "eventNode": "0x18099a841430686d67e9e924e86b872b27cfd3e044d602d12ecc4241019ed9a0",
+    "criteriaHash": "0xbf26a82ca855ebd5912e2b20a908eef53e4e780415bd7d68f4787f2ceff57119",
+    "closesAt": "1794079212",
+    "proposer": "0x0000000000000000000000000000000000000000",
+    "phase": "none",
+    "maxDeadline": "1794079812"
+  },
+  "digest": "0x89279b2caffda1de4413f1ff7032e54fae0a43c1fd80d66fb91891ed069616c6",
+  "digestMatchesContract": true,
+  "broadcast": false
+}
