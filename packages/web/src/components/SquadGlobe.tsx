@@ -23,9 +23,14 @@ const MUMBAI = placeFor("Mumbai", "mumbai");
 const SAMPLE_ID = "fx:squad";
 
 /** Squads deployed on Sepolia; shown around the fixture sample and readable without a wallet. */
+const listed = manifest as typeof manifest & { citySquads?: { squads: { name: string; engine: string }[] } };
 const DEPLOYED: DeployedSquad[] = [
   { name: "Public market", engine: manifest.engine as Address, isPublic: true },
-  ...manifest.hackathonSquads.squads.map((s) => ({ name: s.name, engine: s.engine as Address, isPublic: false })),
+  ...[...manifest.hackathonSquads.squads, ...(listed.citySquads?.squads ?? [])].map((s) => ({
+    name: s.name,
+    engine: s.engine as Address,
+    isPublic: false,
+  })),
 ].map(({ name, engine, isPublic }) => ({
   id: `live:${engine}`,
   name,

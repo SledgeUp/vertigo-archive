@@ -584,5 +584,22 @@
         "feeUsdc": "0.005972"
       }
     ]
+  },
+  "citySquads": {
+    "note": "Demo city squads created by script/PopulateMarkets.s.sol on 2026-11-06: 10,000 vTEST funding each, 8 events closing 2026-11-09 12:00 UTC (resolver = deployer), published criteria and 3 parlay presets, Uniswap v4 pool registered (venue stays 1inch until switched in the admin portal). The same script filled Public events 3-7 and Mumbai events 5-7 with published criteria and presets.",
+    "squads": [
+      {
+        "name": "Bengaluru Squad",
+        "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384"
+      },
+      {
+        "name": "Singapore Squad",
+        "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7"
+      },
+      {
+        "name": "Dubai Squad",
+        "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786"
+      }
+    ]
   }
 }
