@@ -1,0 +1,11 @@
+{
+  "block": "12075059",
+  "eventNode": "0x18099a841430686d67e9e924e86b872b27cfd3e044d602d12ecc4241019ed9a0",
+  "criteriaHash": "0xbf26a82ca855ebd5912e2b20a908eef53e4e780415bd7d68f4787f2ceff57119",
+  "closesAt": "1794079212",
+  "deadline": "1794079812",
+  "payload": "v1;engine=0xe527fe4c9c0a3967f613aa80b7861a366da54338;event=2;outcome=YES;evidence=https://ethglobal.com/events/mumbai",
+  "typescriptDigest": "0xe7c136a04d436b5092421b9ea527a65a9ee98c12cdba737f5ca0c92923979dc1",
+  "contractDigest": "0xe7c136a04d436b5092421b9ea527a65a9ee98c12cdba737f5ca0c92923979dc1",
+  "match": true
+}

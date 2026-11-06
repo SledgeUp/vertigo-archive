@@ -17,13 +17,19 @@ Live on Sepolia (all contracts source-verified; addresses, receipts and upgrades
   event text and parlay presets; god-mode `closeAndResolve` for engine owners.
 - **Subjective resolution**: `SquadVoteResolver` (UUPS) — gate-verified, frozen electorate (≥3),
   10-minute proposal, 2-minute challenge, 5-minute strict-majority vote, Void on timeout; plugs in
-  as an event's resolver. See `packages/contracts/src/settlement/README.md`.
+  as an event's resolver. See `packages/contracts/src/settlement/README.md`. Upgraded in place to
+  v2: `proposeFromEns` imports the proposer's EIP-712-signed outcome from ENS
+  (`event<id>.<squad>`, Universal Resolver routing, strict v1 payload); spec and receipts in
+  `docs/ENS_OUTCOME_SIGNATURE.md`.
+- **Hackathon demo squads**: Tokyo, Cannes, New York, Lisbon and HackMoney, each with 8 connected
+  events and 5 parlay presets (`hackathonSquads` in the manifest).
 - **Admin portal** (`packages/admin`): dashboard, events/parlays, one-click resolution, squad votes,
   squads/invites, treasury, gate controls, upgrades; MetaMask/WalletConnect.
 - **Test funds**: vTEST (6-decimal mock USDC, open mint); 1B minted to the deployer.
 
 Not done / out of scope: CRE objective resolution (deferred); treasury, rounds and scoring (later);
-ENS-payload proposals (`proposeFromEns`) pending an agreed encoding; electorate verification
+per-event ENS write isolation (signed authorization is used instead; a role holder can still
+overwrite records and block an import); electorate verification
 relies on the gate's World-backed wallet binding (staging World only). Upgrade rights (beacons,
 gate, factory, registry, vote resolver) and engine god mode belong to the deployer key; move them
 to a multisig/timelock before any non-demo use.

@@ -89,6 +89,15 @@ wallet the gate has bound to a verified human (they traded once with a voucher).
 `summarizeActivity` gives volume, fees and a per-wallet leaderboard.
 
 
+## ENS outcome import (Engineer A, 2026-11-06)
+
+`SquadVoteResolver` v2 (same proxy) adds `proposeFromEns(engine, eventId)`, which anyone may send.
+It imports `org.vertigo.outcome` and `org.vertigo.outcome.signature` from `event<id>.<squad>`, and
+requires the designated proposer's EIP-712 `EnsOutcome` signature. The frozen schema, the checks
+and the client helpers (`readEnsOutcomeContext`, `ensOutcomeTypedData`,
+`encodeEnsSignatureRecord`, `previewEnsProposal`, `voteTransactions.proposeFromEns`) are in
+`docs/ENS_OUTCOME_SIGNATURE.md`.
+
 ## Live HTTP amount flow (B, 6 November 2026)
 
 POST /api/live/quote requires the wallet session and {engineId: "mumbai" | "public", legs, budget: "5"}. It rejects nonpositive amounts, scientific notation and more than six decimal places rather than silently rounding. The server obtains humanId from a fresh verified binding; callers do not supply an identity. The result retains schema 0.1.0 quote fields plus the wallet-bound owner, snapshot, expected positionId, raw totalPaymentUsdc, allowance, approve, transaction and matching router quote call. Persisted quote IDs are random and wallet-scoped. Typed amount failures return their codes with HTTP 409.

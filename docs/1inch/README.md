@@ -2,6 +2,7 @@
 
 Research date: 5 November 2026. Owner: Engineer A.
 
+- **[Live integration for judges: call path, addresses, transactions](LIVE_INTEGRATION.md)**
 - [Integration notes and source corrections](INTEGRATION.md)
 - [Next spike and acceptance criteria](SPIKE_PLAN.md)
 - [Implemented compatibility results](COMPATIBILITY_RESULTS.json)

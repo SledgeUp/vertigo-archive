@@ -15,8 +15,8 @@ import {
 } from "../../src/settlement/SquadVoteResolver.sol";
 import {EngineFixture} from "./LopmmEngine.t.sol";
 
-/// @dev Subjective squad resolution with a gate-verified, frozen electorate.
-contract SquadVotingTest is EngineFixture {
+/// @dev Squad engine using the vote resolver, three gate-verified members and one unverified.
+abstract contract SquadVotingFixture is EngineFixture {
     VertigoRegistry internal registry;
     SquadVoteResolver internal voter;
     LopmmEngine internal publicEngine;
@@ -26,7 +26,7 @@ contract SquadVotingTest is EngineFixture {
     address internal eve = makeAddr("eve");
     address internal frank = makeAddr("frank");
 
-    function setUp() public {
+    function setUp() public virtual {
         IAqua local = IAqua(address(new Aqua()));
         deploy(
             local,
@@ -89,7 +89,10 @@ contract SquadVotingTest is EngineFixture {
         vm.prank(carol);
         voter.openVote(address(squad), 0, carol);
     }
+}
 
+/// @dev Subjective squad resolution with a gate-verified, frozen electorate.
+contract SquadVotingTest is SquadVotingFixture {
     function testOpenFreezesVerifiedElectorateOnly() public {
         open();
         address[] memory list = voter.electorate(address(squad), 0);

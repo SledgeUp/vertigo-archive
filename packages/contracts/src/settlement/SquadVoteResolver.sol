@@ -3,6 +3,8 @@ pragma solidity 0.8.30;
 
 import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
 import {UUPSUpgradeable} from "@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol";
+import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
+import {EnsOutcomeCodec} from "./EnsOutcomeCodec.sol";
 
 interface IVoteEngine {
     struct EventInfo {
@@ -26,6 +28,32 @@ interface IVoteGate {
     function humanOf(address wallet) external view returns (bytes32);
 }
 
+interface IVoteFactory {
+    struct Squad {
+        address engine;
+        address positions;
+        address admin;
+        bytes32 ensNode;
+        uint64 createdAt;
+        bool promotional;
+        string name;
+    }
+
+    function indexOf(address engine) external view returns (uint256);
+    function squadAt(uint256 index) external view returns (Squad memory);
+}
+
+interface IUniversalResolver {
+    function findResolver(bytes calldata name)
+        external
+        view
+        returns (address resolver, bytes32 node, uint256 offset);
+}
+
+interface IExtendedResolver {
+    function resolve(bytes calldata name, bytes calldata data) external view returns (bytes memory);
+}
+
 /// @notice Subjective squad resolution (team plan section 20) acting as an event's resolver.
 /// @dev Electorate: registry members whose wallet the CapacityGate has bound to a World-verified
 /// human, one per human, frozen when the vote opens (at least three). The designated proposer
@@ -34,6 +62,13 @@ interface IVoteGate {
 /// more than half of the whole electorate; no proposal or no majority finalizes Void. Finalization
 /// calls engine.resolve and keeps the record. Behind a UUPS proxy: the owner can upgrade code but
 /// no function lets anyone choose or change an outcome. Storage is append-only.
+///
+/// ENS import (v2): the proposer may instead publish the proposal as two text records on
+/// `event<id>.<squad name>` (see docs/ENS_OUTCOME_SIGNATURE.md). Anyone may import it with
+/// `proposeFromEns`. ENS write access is not trusted (the shared resolver's role grants are not
+/// per name): the outcome must carry the designated proposer's EIP-712 signature, bound to the
+/// event context and the exact payload. Routing is checked through the Universal Resolver and
+/// offchain lookups fail closed. The imported payload is snapshotted; later edits change nothing.
 contract SquadVoteResolver is Initializable, UUPSUpgradeable {
     enum Phase {
         None,
@@ -76,6 +111,12 @@ contract SquadVoteResolver is Initializable, UUPSUpgradeable {
     error AlreadyVoted();
     error InvalidOutcome();
     error NotFinalizable();
+    error EnsNotConfigured();
+    error EnsNameMismatch();
+    error EnsRouting();
+    error EnsLookupFailed();
+    error SignatureExpired();
+    error BadSignature();
 
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     event VoteOpened(
@@ -87,6 +128,31 @@ contract SquadVoteResolver is Initializable, UUPSUpgradeable {
     );
     event VoteCast(address indexed engine, uint8 indexed eventId, address voter, uint8 outcome);
     event Finalized(address indexed engine, uint8 indexed eventId, uint8 outcome, uint8 path);
+    event EnsConfigured(address factory, address universalResolver);
+    event EnsNameRegistered(address indexed engine, bytes32 indexed node, bytes dnsName);
+    event ProposedFromEns(
+        address indexed engine,
+        uint8 indexed eventId,
+        bytes32 eventNode,
+        bytes32 payloadHash,
+        address resolver
+    );
+
+    struct EnsProposal {
+        bytes32 eventNode;
+        bytes32 payloadHash;
+        address resolver;
+        uint64 deadline;
+    }
+
+    string public constant OUTCOME_KEY = "org.vertigo.outcome";
+    string public constant SIGNATURE_KEY = "org.vertigo.outcome.signature";
+    bytes32 public constant ENS_OUTCOME_TYPEHASH = keccak256(
+        "EnsOutcome(address engine,uint8 eventId,bytes32 eventNode,bytes32 criteriaHash,uint64 closesAt,bytes32 payloadHash,uint64 deadline)"
+    );
+    bytes32 private constant DOMAIN_TYPEHASH = keccak256(
+        "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
+    );
 
     address public owner;
     IVoteRegistry public registry;
@@ -95,6 +161,11 @@ contract SquadVoteResolver is Initializable, UUPSUpgradeable {
     mapping(bytes32 key => address[]) private electors;
     mapping(bytes32 key => mapping(address wallet => bool)) public isElector;
     mapping(bytes32 key => mapping(address wallet => bool)) public hasVoted;
+    // v2 (ENS import), appended.
+    IVoteFactory public factory;
+    IUniversalResolver public universalResolver;
+    mapping(address engine => bytes) public ensNameOf;
+    mapping(bytes32 key => EnsProposal) private ensProposals;
 
     constructor() {
         _disableInitializers();
@@ -119,6 +190,20 @@ contract SquadVoteResolver is Initializable, UUPSUpgradeable {
         if (newOwner == address(0)) revert InvalidParams();
         emit OwnershipTransferred(owner, newOwner);
         owner = newOwner;
+    }
+
+    /// @notice v2 setup, run atomically with the upgrade (upgradeToAndCall) by the owner.
+    function initializeEns(IVoteFactory factory_, IUniversalResolver universalResolver_)
+        external
+        reinitializer(2)
+    {
+        if (msg.sender != owner) revert Unauthorized();
+        if (address(factory_).code.length == 0 || address(universalResolver_).code.length == 0) {
+            revert InvalidParams();
+        }
+        factory = factory_;
+        universalResolver = universalResolver_;
+        emit EnsConfigured(address(factory_), address(universalResolver_));
     }
 
     function _authorizeUpgrade(address) internal view override {
@@ -178,14 +263,101 @@ contract SquadVoteResolver is Initializable, UUPSUpgradeable {
         if (v.phase != Phase.Open) revert InvalidPhase(v.phase);
         if (msg.sender != v.proposer) revert Unauthorized();
         if (outcome > YES) revert InvalidOutcome();
-        if (block.timestamp < v.closesAt || block.timestamp > v.closesAt + PROPOSAL_WINDOW) {
-            revert OutsideWindow();
-        }
+        _propose(v, engine, eventId, outcome, evidence);
+    }
+
+    /// @notice Binds a squad engine to its DNS-encoded ENS name. Anyone may call: the name is
+    /// accepted only if its namehash equals the ensNode the factory stored at creation.
+    function registerEnsName(address engine, bytes calldata dnsName) external {
+        if (address(factory) == address(0)) revert EnsNotConfigured();
+        uint256 index = factory.indexOf(engine);
+        if (index == 0) revert InvalidParams();
+        bytes32 node = factory.squadAt(index - 1).ensNode;
+        if (node == 0 || EnsOutcomeCodec.namehash(dnsName) != node) revert EnsNameMismatch();
+        ensNameOf[engine] = dnsName;
+        emit EnsNameRegistered(engine, node, dnsName);
+    }
+
+    /// @notice Imports the designated proposer's signed outcome from ENS. Callable by anyone;
+    /// the caller cannot choose or alter the outcome. Same window and phase rules as `propose`.
+    function proposeFromEns(address engine, uint8 eventId) external {
+        bytes32 key = keyOf(engine, eventId);
+        Vote storage v = votes[key];
+        if (v.phase != Phase.Open) revert InvalidPhase(v.phase);
+        _checkWindow(v);
+        (uint8 outcome, string memory evidence, EnsProposal memory p) =
+            _readEnsProposal(v, engine, eventId);
+        ensProposals[key] = p;
+        _propose(v, engine, eventId, outcome, evidence);
+        emit ProposedFromEns(engine, eventId, p.eventNode, p.payloadHash, p.resolver);
+    }
+
+    function _propose(
+        Vote storage v,
+        address engine,
+        uint8 eventId,
+        uint8 outcome,
+        string memory evidence
+    ) private {
+        _checkWindow(v);
         v.phase = Phase.Proposed;
         v.proposal = outcome;
         v.proposedAt = uint64(block.timestamp);
         v.evidence = evidence;
         emit Proposed(engine, eventId, outcome, evidence);
+    }
+
+    function _checkWindow(Vote storage v) private view {
+        if (block.timestamp < v.closesAt || block.timestamp > v.closesAt + PROPOSAL_WINDOW) {
+            revert OutsideWindow();
+        }
+    }
+
+    function _readEnsProposal(Vote storage v, address engine, uint8 eventId)
+        private
+        view
+        returns (uint8 outcome, string memory evidence, EnsProposal memory p)
+    {
+        if (address(universalResolver) == address(0)) revert EnsNotConfigured();
+        bytes memory name = eventNameOf(engine, eventId);
+        p.eventNode = EnsOutcomeCodec.namehash(name);
+        bytes32 routed;
+        try universalResolver.findResolver(name) returns (address r, bytes32 n, uint256) {
+            (p.resolver, routed) = (r, n);
+        } catch {
+            revert EnsRouting();
+        }
+        if (p.resolver.code.length == 0 || routed != p.eventNode) revert EnsRouting();
+
+        string memory payload = _text(p.resolver, name, p.eventNode, OUTCOME_KEY);
+        (outcome, evidence) = EnsOutcomeCodec.parseOutcome(payload, engine, eventId);
+        bytes memory signature;
+        (p.deadline, signature) =
+            EnsOutcomeCodec.parseSignature(_text(p.resolver, name, p.eventNode, SIGNATURE_KEY));
+        if (block.timestamp > p.deadline || p.deadline > v.closesAt + PROPOSAL_WINDOW) {
+            revert SignatureExpired();
+        }
+        p.payloadHash = keccak256(bytes(payload));
+        bytes32 digest = ensOutcomeDigest(engine, eventId, p.payloadHash, p.deadline);
+        if (!SignatureChecker.isValidSignatureNow(v.proposer, digest, signature)) {
+            revert BadSignature();
+        }
+    }
+
+    /// @dev ENSIP-10 text read. Reverts (including OffchainLookup) fail closed.
+    function _text(address resolver, bytes memory name, bytes32 node, string memory key)
+        private
+        view
+        returns (string memory)
+    {
+        try IExtendedResolver(resolver)
+            .resolve(name, abi.encodeWithSignature("text(bytes32,string)", node, key)) returns (
+            bytes memory result
+        ) {
+            return abi.decode(result, (string));
+        } catch {
+            revert EnsLookupFailed();
+        }
     }
 
     /// @notice Any elector may challenge the proposal once, within the challenge window.
@@ -248,6 +420,70 @@ contract SquadVoteResolver is Initializable, UUPSUpgradeable {
 
     function voteOf(address engine, uint8 eventId) external view returns (Vote memory) {
         return votes[keyOf(engine, eventId)];
+    }
+
+    /// @notice The snapshot taken when a proposal was imported from ENS (zero for direct ones).
+    function ensProposalOf(address engine, uint8 eventId)
+        external
+        view
+        returns (EnsProposal memory)
+    {
+        return ensProposals[keyOf(engine, eventId)];
+    }
+
+    /// @notice DNS-encoded `event<id>.<registered squad name>`.
+    function eventNameOf(address engine, uint8 eventId) public view returns (bytes memory) {
+        bytes memory squadName = ensNameOf[engine];
+        if (squadName.length == 0) revert EnsNotConfigured();
+        if (eventId > 7) revert InvalidEvent();
+        return abi.encodePacked(uint8(6), "event", bytes1(0x30 + eventId), squadName);
+    }
+
+    function domainSeparator() public view returns (bytes32) {
+        return keccak256(
+            abi.encode(
+                DOMAIN_TYPEHASH,
+                keccak256("VertigoEnsOutcome"),
+                keccak256("1"),
+                block.chainid,
+                address(this)
+            )
+        );
+    }
+
+    /// @notice The EIP-712 digest the proposer signs for an ENS-published outcome.
+    function ensOutcomeDigest(address engine, uint8 eventId, bytes32 payloadHash, uint64 deadline)
+        public
+        view
+        returns (bytes32)
+    {
+        (IVoteEngine.EventInfo memory info,) = IVoteEngine(engine).eventInfo(eventId);
+        bytes32 structHash = keccak256(
+            abi.encode(
+                ENS_OUTCOME_TYPEHASH,
+                engine,
+                eventId,
+                EnsOutcomeCodec.namehash(eventNameOf(engine, eventId)),
+                info.criteriaHash,
+                info.closesAt,
+                payloadHash,
+                deadline
+            )
+        );
+        return keccak256(abi.encodePacked("\x19\x01", domainSeparator(), structHash));
+    }
+
+    /// @notice Dry run of `proposeFromEns` for UIs: the outcome and evidence that would be
+    /// imported now, or the revert explaining why not.
+    function previewEnsProposal(address engine, uint8 eventId)
+        external
+        view
+        returns (uint8 outcome, string memory evidence, EnsProposal memory snapshot)
+    {
+        Vote storage v = votes[keyOf(engine, eventId)];
+        if (v.phase != Phase.Open) revert InvalidPhase(v.phase);
+        _checkWindow(v);
+        return _readEnsProposal(v, engine, eventId);
     }
 
     function electorate(address engine, uint8 eventId) external view returns (address[] memory) {
