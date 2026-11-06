@@ -38,6 +38,13 @@ out of uploads.
 
 ## Redeploying
 
+**Automatic:** every merge to `main` that touches `packages/`, `deployments/` or the lockfile runs
+`.github/workflows/deploy.yml`, which deploys the API, then the app, then admin. It uses the
+`VERCEL_TOKEN` repository secret, so contributors need no Vercel access. Run it by hand from the
+Actions tab ("Deploy to Vercel" → Run workflow).
+
+**Manual** (fallback):
+
 From the repository root, with `VERCEL_TOKEN` in the gitignored `.env`:
 
 ```sh
