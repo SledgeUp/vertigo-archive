@@ -1701,3 +1701,8 @@ footer {
     max-height: 60%;
   }
 }
+
+.constellation-stage:has(.squad-panel) .v-globe__zoom {
+  right: auto;
+  left: var(--s-4);
+}
