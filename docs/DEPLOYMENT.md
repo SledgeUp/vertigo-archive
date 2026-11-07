@@ -55,3 +55,11 @@ VERCEL_ORG_ID=team_kCMSt2ulBrHlny3dChP8aw3J VERCEL_PROJECT_ID=<project id> \
 
 Project IDs: app `prj_VE7MQQ0MruXyX37qyA4x9ekkX916`, API `prj_epycvc6rfc0UAVi6LooGtcMyaeOo`,
 admin `prj_rrf0iOhOi10i4NSTjTNU3mq6dlvs`. Deploy the API first when the API changes.
+
+## Temporarily making World verification optional
+
+`WORLD_VERIFICATION_REQUIRED=false` disables the API's World proof/freshness requirement for capacity authorization. The default is `true`. Restart the local API after changing it; hosted environments need their own setting and deployment.
+
+Wallet authentication is still required. The API reads `CapacityGate.humanOf` and preserves existing bindings. For an unbound wallet it derives a stable, salted wallet identity without creating a World verification record. RPC lookup failures fail closed. These wallet-based bindings are not proof of unique humans; a first trade records the binding onchain, which may constrain a later return to World-based identities. Do not rotate the identity salt.
+
+World UI and real verification remain available. Only accepted World proofs produce a verified status. This setting does not bypass onchain daily allowances, frozen voting electorates, membership rules, ENS permissions or wallet signatures. Restore `true` to require fresh World proofs again.

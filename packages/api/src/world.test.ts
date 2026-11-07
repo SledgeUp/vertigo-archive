@@ -79,9 +79,9 @@ it("forwards the original payload, consumes the nonce and binds one wallet", asy
   ).toEqual(p);
   await expect(world.verify(s, p)).rejects.toThrow(/expired/);
   const second = session("two", "0x0000000000000000000000000000000000000002");
-  await expect(world.verify(second, await proof(world, second))).rejects.toThrow(
-    /another wallet/,
-  );
+  await expect(
+    world.verify(second, await proof(world, second)),
+  ).rejects.toThrow(/another wallet/);
 });
 it("fails closed if upstream success has the wrong environment", async () => {
   const { world, fetcher } = setup(),
@@ -108,18 +108,27 @@ it("reports only actual World bindings, not the sample demo identity", async () 
     environment: "staging",
   });
   expect(
-    (await world.status(session("other", "0x0000000000000000000000000000000000000002")))
-      .verified,
+    (
+      await world.status(
+        session("other", "0x0000000000000000000000000000000000000002"),
+      )
+    ).verified,
   ).toBe(false);
   expect(
-    (await new WorldService(store, { ...config, action: "different-action" }).status(s))
-      .verified,
+    (
+      await new WorldService(store, {
+        ...config,
+        action: "different-action",
+      }).status(s)
+    ).verified,
   ).toBe(false);
 });
 it("does not treat earlier environment-free bindings as current verification", async () => {
   const { world, store } = setup();
   const s = session();
-  await store.set("wallet", s.wallet.toLowerCase(), { humanId: "legacy-binding" });
+  await store.set("wallet", s.wallet.toLowerCase(), {
+    humanId: "legacy-binding",
+  });
   expect(await world.status(s)).toEqual({
     verified: false,
     environment: null,
@@ -205,11 +214,13 @@ it("rejects staging proofs in Sandbox and keeps old bindings without granting ca
   await expect(
     sandbox.issueCapacity(s, "0x0000000000000000000000000000000000000004"),
   ).rejects.toMatchObject({ code: "FRESH_WORLD_PROOF_REQUIRED" });
-  expect((await store.get<any>("wallet", s.wallet.toLowerCase()))?.environment).toBe(
-    "staging",
-  );
+  expect(
+    (await store.get<any>("wallet", s.wallet.toLowerCase()))?.environment,
+  ).toBe("staging");
   const calls = fetcher.mock.calls.length;
-  await expect(sandbox.verify(s, await proof(sandbox, s))).rejects.toMatchObject({
+  await expect(
+    sandbox.verify(s, await proof(sandbox, s)),
+  ).rejects.toMatchObject({
     code: "INVALID_PROOF",
   });
   expect(fetcher.mock.calls.length).toBe(calls);
@@ -226,4 +237,30 @@ it("fails closed when World returns staging for a Sandbox proof", async () => {
     sandbox.verify(s, { ...(await proof(sandbox, s)), environment: "sandbox" }),
   ).rejects.toThrow(/expected environment/);
   expect((await sandbox.status(s)).verified).toBe(false);
+});
+
+it("optional verification preserves chain bindings without claiming World verification", async () => {
+  const { store } = setup();
+  const human = ("0x" + "ab".repeat(32)) as `0x${string}`;
+  const read = vi.fn().mockResolvedValue(human);
+  const world = new WorldService(store, {
+    ...config,
+    verificationRequired: false,
+    readBoundHuman: read,
+  });
+  expect((await world.capacityBinding(session())).humanId).toBe(human);
+  expect((await world.status(session())).verified).toBe(false);
+  read.mockResolvedValue("0x" + "00".repeat(32));
+  const one = await world.capacityBinding(session());
+  expect(await world.capacityBinding(session())).toEqual(one);
+  expect(
+    await world.capacityBinding(
+      session("two", "0x0000000000000000000000000000000000000002"),
+    ),
+  ).not.toEqual(one);
+  expect(await store.get("wallet", session().wallet)).toBeUndefined();
+  read.mockRejectedValue(new Error("RPC unavailable"));
+  await expect(world.capacityBinding(session())).rejects.toThrow(
+    "RPC unavailable",
+  );
 });

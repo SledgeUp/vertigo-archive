@@ -18,6 +18,8 @@ export interface WorldConfig {
   action: string;
   environment: "staging" | "sandbox" | "production";
   humanSalt: string;
+  verificationRequired?: boolean;
+  readBoundHuman?: (wallet: Address) => Promise<Hex>;
   capacityKey?: Hex;
   gate?: Address;
   engine?: Address;
@@ -195,9 +197,19 @@ export class WorldService {
           "INVALID_PROOF",
           "Proof request already consumed.",
         );
-      if (!(await this.store.setIfAbsent("human", humanId, { wallet: session.wallet }))) {
-        const current = await this.store.get<{ wallet: Address }>("human", humanId);
-        if (current && current.wallet.toLowerCase() !== session.wallet.toLowerCase())
+      if (
+        !(await this.store.setIfAbsent("human", humanId, {
+          wallet: session.wallet,
+        }))
+      ) {
+        const current = await this.store.get<{ wallet: Address }>(
+          "human",
+          humanId,
+        );
+        if (
+          current &&
+          current.wallet.toLowerCase() !== session.wallet.toLowerCase()
+        )
           throw new VertigoError(
             "IDENTITY_ALREADY_BOUND",
             "This person is already bound to another wallet.",
@@ -249,9 +261,30 @@ export class WorldService {
       );
     return binding;
   }
+  async capacityBinding(session: Session) {
+    if (this.config.verificationRequired !== false)
+      return this.verifiedBinding(session);
+    if (!this.config.readBoundHuman || this.config.humanSalt.length < 32)
+      throw new VertigoError(
+        "INVALID_CONFIG",
+        "Capacity identity lookup is not configured.",
+        503,
+      );
+    // Preserve the deployed binding. A failed read must never create a replacement identity.
+    const bound = await this.config.readBoundHuman(session.wallet);
+    const humanId =
+      BigInt(bound) !== 0n
+        ? bound
+        : (("0x" +
+            createHmac("sha256", this.config.humanSalt)
+              .update("unverified-wallet:" + session.wallet.toLowerCase())
+              .digest("hex")) as Hex);
+    // This authorizes capacity only; never persist a fabricated World verification.
+    return { humanId };
+  }
   async issueCapacity(session: Session, engine: Address) {
     const c = this.config;
-    const binding = await this.verifiedBinding(session);
+    const binding = await this.capacityBinding(session);
     if (!c.capacityKey || !c.gate || !isAddress(c.gate) || !isAddress(engine))
       throw new VertigoError(
         "INVALID_CONFIG",
@@ -297,7 +330,7 @@ export class WorldService {
       },
     });
     return {
-      verified: true,
+      verified: (await this.status(session)).verified,
       wallet: session.wallet,
       environment: c.environment,
       voucher,

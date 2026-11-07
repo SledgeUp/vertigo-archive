@@ -360,7 +360,7 @@ export class LiveService {
         "Choose one to three different events with Yes or No outcomes.",
       );
     }
-    const binding = await this.world.verifiedBinding(s);
+    const binding = await this.world.capacityBinding(s);
     const amountUsdc = parseUnits(b.budget, 6);
     const deadline = BigInt(Math.floor(Date.now() / 1000) + 180);
     const result = await quoteByAmount(this.client, engine, {

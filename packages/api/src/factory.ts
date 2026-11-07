@@ -1,3 +1,7 @@
+import {
+  createEngineReadClient,
+  capacityGateAbi,
+} from "@vertigo/protocol-client/engine";
 import { createApp } from "./app";
 import { RedisStore, Store, type DocumentStore } from "./store";
 import type { Address } from "@vertigo/interfaces";
@@ -14,7 +18,9 @@ export function createConfiguredApp(
 ) {
   if (
     env.WORLD_EXPECTED_ENVIRONMENT &&
-    !["staging", "sandbox", "production"].includes(env.WORLD_EXPECTED_ENVIRONMENT)
+    !["staging", "sandbox", "production"].includes(
+      env.WORLD_EXPECTED_ENVIRONMENT,
+    )
   )
     throw new Error("Invalid World environment.");
   const origin = env.WEB_ORIGIN ?? "http://127.0.0.1:3000";
@@ -44,6 +50,17 @@ export function createConfiguredApp(
         | "sandbox"
         | "production",
       humanSalt: env.HUMAN_ID_SALT ?? "",
+      verificationRequired: env.WORLD_VERIFICATION_REQUIRED !== "false",
+      readBoundHuman:
+        env.RPC_URL && env.CAPACITY_GATE_ADDRESS
+          ? (wallet) =>
+              createEngineReadClient(env.RPC_URL!).readContract({
+                address: env.CAPACITY_GATE_ADDRESS as Address,
+                abi: capacityGateAbi,
+                functionName: "humanOf",
+                args: [wallet],
+              })
+          : undefined,
       capacityKey: env.CAPACITY_SIGNER_PRIVATE_KEY as Address | undefined,
       gate: env.CAPACITY_GATE_ADDRESS as Address | undefined,
       engine: env.ENGINE_ADDRESS as Address | undefined,
