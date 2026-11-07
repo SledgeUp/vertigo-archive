@@ -7,6 +7,8 @@ Start with **[How Vertigo works](HOW_VERTIGO_WORKS.md)** for the complete explan
 | Need | Read |
 |---|---|
 | Explain the product and mechanism | [How Vertigo works](HOW_VERTIGO_WORKS.md) |
+| Read the formal results and proofs | [Research paper](VERTIGO_RESEARCH.md) |
+| Read our Uniswap v4 developer feedback | [FEEDBACK.md](../FEEDBACK.md) |
 | Show ENS at the booth | [ENS one-pager](../Vertigo%20ENS%20One%20Pager.md) |
 | Run or deploy the application | [Deployment](DEPLOYMENT.md) and [root README](../README.md) |
 | Check implemented changes and their validation | [Status history](STATUS.md), newest entries first |
