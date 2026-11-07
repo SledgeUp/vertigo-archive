@@ -301,6 +301,10 @@ contract LopmmEngine {
         emit TargetRuleChanged(true, stateVersion);
     }
 
+    // ★ LOPMM PRICING · public quote for clients: same lens call as a trade, never writes. The
+    // returned stateVersion is what an order must carry (stale → StaleState revert in _trade).
+    // The engine forwards the lens's ABI-encoded return data in assembly, so it never links the
+    // large Preview encoder (this is what keeps the engine under the EIP-170 size limit).
     /// @notice Read-only preview against authoritative state, with the version to bind.
     function previewOrder(uint16 mask, uint8 side, uint256 requestedWad)
         external
@@ -433,6 +437,7 @@ contract LopmmEngine {
         _requireOpen(r.mask);
         uint128[] memory book = selectedBooks(r.mask)[0];
         uint256 fee;
+        // ★ LOPMM PRICING 2/2 → lens.previewSell (exact LMSR inverse of the purchase).
         (refund, fee, book) = lens.previewSell(config(), book, r.payoutsWad);
         if (expectedRefund != 0 && refund != expectedRefund) revert InvalidSwap();
         if (!commit) return refund;
@@ -475,6 +480,8 @@ contract LopmmEngine {
         if (expected != stateVersion) revert StaleState(expected, stateVersion);
         _requireOpen(mask);
 
+        // ★ LOPMM PRICING 1/2 → lens.previewOrder (full-trade). Then: exact payment check, and the
+        // full-reserve rule: balance (+ incoming payment) must cover every open max payout.
         (Pricing.Preview memory p,,) = lens.previewOrder(
             config(), mask, selectedBooks(mask), side, requested, 0, 0, gradedTargets
         );

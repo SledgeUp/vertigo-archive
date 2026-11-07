@@ -44,6 +44,19 @@ contract LopmmEngineLens {
         return Pricing.settle(payoutsWad, outcomes);
     }
 
+    // =============================================================================================
+    // ★ LOPMM PRICING 1/2 · previewOrder: THE FULL-TRADE (every buy, both quotes and swaps)
+    //   Called by the engine's _trade (1inch touchpoint 3b, and the Uniswap hook) with the
+    //   engine's authoritative books. Steps inside Pricing.previewOrder:
+    //     1. Quote the leg-set's book: own block + every lower-order block (softmax over b).
+    //     2. Build the target belief from (side, requested p): proportional or graded rule;
+    //        an infeasible p reverts (never clamped).
+    //     3. Sub-trades, smallest leg-set first (7 for three legs): shares Δ = b·ln(target) − score,
+    //        shifted so Δ ≥ 0 (buy-only realization), cost = C(after) − C(before).
+    //     4. Premium = ⌈Σ cost⌉, fee = ⌈premium · feeBps⌉, payouts per outcome = Σ Δ bought,
+    //        next blocks canonicalized (gauge shift), max payout rounded up for the reserve.
+    //   Pure and stateless: the engine writes nextBlocksWad and mints the NFT only on commit.
+    // =============================================================================================
     /// @notice Encodes LopmmEngine.previewOrder's return data from the engine's state.
     function previewOrder(
         Pricing.Config memory config,
@@ -62,6 +75,15 @@ contract LopmmEngineLens {
         );
     }
 
+    // =============================================================================================
+    // ★ LOPMM PRICING 2/2 · previewSell: EXACT LMSR INVERSE (single-event sell-back)
+    //   Called by the engine's _sell (1inch touchpoint 3a, and the Uniswap hook's sell branch).
+    //     shift  = max(0, payout − book)        keeps the book non-negative; C(x + s) = C(x) + s
+    //     after  = book + shift − payout        the position's shares leave its own block
+    //     refund = ⌊C(before) + shift − C(after)⌋ − ⌈fee⌉
+    //   C is 1-Lipschitz, so refund ≤ max payout: a sale only ever frees reserve. A sale that would
+    //   push a price below the floor reverts. Returns the canonical next book for the engine.
+    // =============================================================================================
     function previewSell(
         Pricing.Config memory config,
         uint128[] memory book,
