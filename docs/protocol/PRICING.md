@@ -60,6 +60,31 @@ related book after unpaid repricing. If a later quote has entries below the floo
 unchanged previews remain free, but an increasing paid path may be unavailable.
 Expose that result; do not invent liquidity or change probabilities behind the UI.
 
+## Q1b: graded (linear) targets for multi-event orders (2026-11-07)
+
+The proportional rule above raises only the chosen pattern and scales every other pattern by the
+same factor, so every non-chosen outcome of a parlay paid the same. Engines that switch with the
+owner's one-time `enableGradedTargets()` use the graded rule for orders priced at or after their
+`gradedFromVersion` (all deployer-owned Sepolia engines are switched):
+
+- Pin the chosen pattern to the requested p, as before. Let m_j count the legs pattern j gets
+  right. The other entries are proportional to q_j·w^{m_j}, where w ≥ 1 solves
+  q_s·w^k = p·Σ_j q_j·w^{m_j} (a fixed 96-step integer bisection) and the weights are distributed
+  over WAD − p with the same largest-remainder allocation.
+- Since LMSR payouts are ≈ b·ln(t_j/q_j), payouts rise in equal steps with the number of correct
+  legs, and all-wrong pays only WAD rounding dust. Example (fresh 100-liquidity book, 3-leg YYY):
+  0 / 7.21 / 14.41 / 21.62 vTEST for 0 / 1 / 2 / 3 correct legs.
+- Infeasible orders are rejected, never clamped. The feasible maximum is the largest p whose graded
+  target keeps every entry at or above the floor, found by a fixed 64-step bisection; it is lower
+  than the proportional maximum because the all-wrong pattern reaches the floor sooner.
+- Single-event orders are identical under both rules, so sales and their history are unaffected.
+- Stored position payouts never change; history replay prices each order with the rule in force
+  at its state version.
+
+The TS (`gradedTargetOrNull`, `gradedTargetBounds`) and Solidity (`LopmmPricing.gradedTarget`,
+`gradedBounds`) implementations share every integer step; the parity suite checks 1,657 graded
+orders and their feasible maxima exactly.
+
 ## Budget conversion: do not use binary search
 
 A deterministic counterexample is committed at
