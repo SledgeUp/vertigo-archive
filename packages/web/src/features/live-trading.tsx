@@ -941,173 +941,211 @@ export function LiveTrading({
           )}
         <div className="lt-position-grid">
           {shownPositions.map((p) => (
-            <article key={positionKey(p)} className="position">
-              <header>
-                <span className="v-index">Position</span>
-                <span
-                  className={`state state-${String(p.status).toLowerCase()}`}
-                >
-                  {p.status}
-                </span>
-              </header>
-              <span className="mini-label">{p.squadName}</span>
-              <h3 className="num">#{p.positionId}</h3>
-              <p className="fine mono">Owner {String(p.owner).slice(0, 10)}…</p>
-              <ul className="position-legs">
-                {p.legs.map((leg: any) => (
-                  <li key={leg.eventId}>
-                    <span className={leg.yes ? "pos" : "neg"}>
-                      {leg.yes ? "Yes" : "No"}
-                    </span>
-                    <span>{leg.question || `Event ${leg.eventId}`}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="fine">
-                Paid {formatUnits(BigInt(p.paidUsdc), 6)} vTEST
-              </p>
-              {p.legs.length > 1 && (
+            <details key={positionKey(p)} className="position position-expand">
+              <summary className="position-preview">
+                <header>
+                  <span className="v-index">Position</span>
+                  <span
+                    className={`state state-${String(p.status).toLowerCase()}`}
+                  >
+                    {p.status}
+                  </span>
+                </header>
+                <span className="mini-label">{p.squadName}</span>
+                <h3 className="num">#{p.positionId}</h3>
+
+                <ul className="position-legs">
+                  {p.legs.map((leg: any) => (
+                    <li key={leg.eventId}>
+                      <span className={leg.yes ? "pos" : "neg"}>
+                        {leg.yes ? "Yes" : "No"}
+                      </span>
+                      <span>{leg.question || `Event ${leg.eventId}`}</span>
+                    </li>
+                  ))}
+                </ul>
                 <p className="fine">
-                  {p.payoutRule === "graded"
-                    ? "Graded payout rule · fixed at purchase"
-                    : p.payoutRule === "proportional"
-                      ? "Legacy payout rule · original terms preserved"
-                      : "Stored contract payouts · fixed at purchase"}
+                  Paid {formatUnits(BigInt(p.paidUsdc), 6)} vTEST
                 </p>
-              )}
-              <details className="position-payouts">
-                <summary>Possible payouts</summary>
-                <div className="payout-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Event outcomes</th>
-                        {p.legs.length > 1 && <th>Legs right</th>}
-                        <th>Payout · vTEST</th>
-                        <th>Net · vTEST</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {p.payoutsWad
-                        .map((value: string, pattern: number) => ({
-                          value,
-                          pattern,
-                        }))
-                        .sort((a: any, b: any) =>
-                          BigInt(b.value) > BigInt(a.value)
-                            ? 1
-                            : BigInt(b.value) < BigInt(a.value)
-                              ? -1
-                              : 0,
-                        )
-                        .map(
-                          ({
+                <span className="position-expand-label">
+                  <span className="when-closed">View details & payouts</span>
+                  <span className="when-open">Collapse details</span>
+                  <span aria-hidden="true">↗</span>
+                </span>
+              </summary>
+              <div className="position-expanded">
+                <div className="position-metrics">
+                  <div>
+                    <span>Amount paid</span>
+                    <strong>
+                      {formatUnits(BigInt(p.paidUsdc), 6)} <small>vTEST</small>
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Maximum payout</span>
+                    <strong>
+                      {formatUnits(
+                        p.payoutsWad.reduce(
+                          (max: bigint, value: string) =>
+                            BigInt(value) > max ? BigInt(value) : max,
+                          0n,
+                        ) /
+                          10n ** 12n,
+                        6,
+                      )}{" "}
+                      <small>vTEST</small>
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Owner</span>
+                    <strong className="position-owner">
+                      {String(p.owner).slice(0, 6)}…{String(p.owner).slice(-4)}
+                    </strong>
+                  </div>
+                </div>
+                {p.legs.length > 1 && (
+                  <p className="fine">
+                    {p.payoutRule === "graded"
+                      ? "Graded payout rule · fixed at purchase"
+                      : p.payoutRule === "proportional"
+                        ? "Legacy payout rule · original terms preserved"
+                        : "Stored contract payouts · fixed at purchase"}
+                  </p>
+                )}
+                <section className="position-payouts">
+                  <h4>Possible payouts</h4>
+                  <div className="payout-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Event outcomes</th>
+                          {p.legs.length > 1 && <th>Legs right</th>}
+                          <th>Payout · vTEST</th>
+                          <th>Net · vTEST</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {p.payoutsWad
+                          .map((value: string, pattern: number) => ({
                             value,
                             pattern,
-                          }: {
-                            value: string;
-                            pattern: number;
-                          }) => (
-                            <tr key={pattern}>
-                              <td>
-                                {p.legs
-                                  .map(
-                                    (leg: any, index: number) =>
-                                      `#${leg.eventId} ${(pattern >> (p.legs.length - 1 - index)) & 1 ? "Yes" : "No"}`,
-                                  )
-                                  .join(" · ")}
-                              </td>
-                              {p.legs.length > 1 && (
-                                <td className="num">
-                                  {
-                                    p.legs.filter(
+                          }))
+                          .sort((a: any, b: any) =>
+                            BigInt(b.value) > BigInt(a.value)
+                              ? 1
+                              : BigInt(b.value) < BigInt(a.value)
+                                ? -1
+                                : 0,
+                          )
+                          .map(
+                            ({
+                              value,
+                              pattern,
+                            }: {
+                              value: string;
+                              pattern: number;
+                            }) => (
+                              <tr key={pattern}>
+                                <td>
+                                  {p.legs
+                                    .map(
                                       (leg: any, index: number) =>
-                                        (((pattern >>
-                                          (p.legs.length - 1 - index)) &
-                                          1) ===
-                                          1) ===
-                                        leg.yes,
-                                    ).length
-                                  }{" "}
-                                  of {p.legs.length}
+                                        `#${leg.eventId} ${(pattern >> (p.legs.length - 1 - index)) & 1 ? "Yes" : "No"}`,
+                                    )
+                                    .join(" · ")}
                                 </td>
-                              )}
-                              <td>
-                                {formatUnits(BigInt(value) / 10n ** 12n, 6)}
-                              </td>
-                              <td>
-                                {formatUnits(
-                                  BigInt(value) / 10n ** 12n -
-                                    BigInt(p.paidUsdc),
-                                  6,
+                                {p.legs.length > 1 && (
+                                  <td className="num">
+                                    {
+                                      p.legs.filter(
+                                        (leg: any, index: number) =>
+                                          (((pattern >>
+                                            (p.legs.length - 1 - index)) &
+                                            1) ===
+                                            1) ===
+                                          leg.yes,
+                                      ).length
+                                    }{" "}
+                                    of {p.legs.length}
+                                  </td>
                                 )}
-                              </td>
-                            </tr>
-                          ),
-                        )}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="fine">
-                  Payout is the gross amount received. Net subtracts your
-                  purchase cost. A payout can still be a loss, even when it is
-                  above zero.
-                </p>
-              </details>
+                                <td>
+                                  {formatUnits(BigInt(value) / 10n ** 12n, 6)}
+                                </td>
+                                <td>
+                                  {formatUnits(
+                                    BigInt(value) / 10n ** 12n -
+                                      BigInt(p.paidUsdc),
+                                    6,
+                                  )}
+                                </td>
+                              </tr>
+                            ),
+                          )}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="fine">
+                    Payout is the gross amount received. Net subtracts your
+                    purchase cost. A payout can still be a loss, even when it is
+                    above zero.
+                  </p>
+                </section>
 
-              <p>
-                {p.status === "sold"
-                  ? `Sold for ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens (paid ${formatUnits(BigInt(p.paidUsdc), 6)}).`
-                  : p.payoutUsdc === null
-                    ? "Exact payout will be known when all selected events resolve."
-                    : `${p.status === "claimed" ? "Paid" : "Final payout"}: ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens`}
-              </p>
-              {p.canSell ? (
-                <>
-                  {sales[positionKey(p)] ? (
+                <p>
+                  {p.status === "sold"
+                    ? `Sold for ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens (paid ${formatUnits(BigInt(p.paidUsdc), 6)}).`
+                    : p.payoutUsdc === null
+                      ? "Exact payout will be known when all selected events resolve."
+                      : `${p.status === "claimed" ? "Paid" : "Final payout"}: ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens`}
+                </p>
+                {p.canSell ? (
+                  <>
+                    {sales[positionKey(p)] ? (
+                      <button
+                        className="primary full"
+                        disabled={busy}
+                        onClick={() => void run(() => sell(p))}
+                      >
+                        Sell for {sales[positionKey(p)].refund} test tokens
+                      </button>
+                    ) : (
+                      <button
+                        className="secondary full"
+                        disabled={busy}
+                        onClick={() => void run(() => priceSale(p))}
+                      >
+                        Get sell price
+                      </button>
+                    )}
+                    <p className="fine">
+                      {sales[positionKey(p)]
+                        ? `Paid ${sales[positionKey(p)].paid} · fee ${sales[positionKey(p)].fee} · via ${sales[positionKey(p)].venue === "uniswap" ? "Uniswap v4" : "1inch Aqua"}. The price holds until someone else trades.`
+                        : "Sell back to the market before the event closes, or hold to resolution."}
+                    </p>
+                  </>
+                ) : p.status === "sold" ? null : (
+                  <>
                     <button
-                      className="primary full"
-                      disabled={busy}
-                      onClick={() => void run(() => sell(p))}
+                      className={p.canClaim ? "primary full" : "secondary full"}
+                      disabled={busy || !p.canClaim}
+                      onClick={() => void run(() => claim(p))}
                     >
-                      Sell for {sales[positionKey(p)].refund} test tokens
+                      {p.status === "lost"
+                        ? "Close zero-payout position"
+                        : p.status === "claimed"
+                          ? "Claimed"
+                          : "Claim payout"}
                     </button>
-                  ) : (
-                    <button
-                      className="secondary full"
-                      disabled={busy}
-                      onClick={() => void run(() => priceSale(p))}
-                    >
-                      Get sell price
-                    </button>
-                  )}
-                  <p className="fine">
-                    {sales[positionKey(p)]
-                      ? `Paid ${sales[positionKey(p)].paid} · fee ${sales[positionKey(p)].fee} · via ${sales[positionKey(p)].venue === "uniswap" ? "Uniswap v4" : "1inch Aqua"}. The price holds until someone else trades.`
-                      : "Sell back to the market before the event closes, or hold to resolution."}
-                  </p>
-                </>
-              ) : p.status === "sold" ? null : (
-                <>
-                  <button
-                    className={p.canClaim ? "primary full" : "secondary full"}
-                    disabled={busy || !p.canClaim}
-                    onClick={() => void run(() => claim(p))}
-                  >
-                    {p.status === "lost"
-                      ? "Close zero-payout position"
-                      : p.status === "claimed"
-                        ? "Claimed"
-                        : "Claim payout"}
-                  </button>
-                  <p className="fine">
-                    {p.status === "open" && p.legs.length > 1
-                      ? "Multi-event positions are held to resolution."
-                      : "Claims need every selected event resolved and this wallet to hold the NFT."}
-                  </p>
-                </>
-              )}
-            </article>
+                    <p className="fine">
+                      {p.status === "open" && p.legs.length > 1
+                        ? "Multi-event positions are held to resolution."
+                        : "Claims need every selected event resolved and this wallet to hold the NFT."}
+                    </p>
+                  </>
+                )}
+              </div>
+            </details>
           ))}
         </div>
       </div>

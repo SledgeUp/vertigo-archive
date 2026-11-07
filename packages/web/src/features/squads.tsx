@@ -34,6 +34,7 @@ export function Squads({
   refresh,
   choose,
 }: any) {
+  const [createStep, setCreateStep] = useState(0);
   const [resolutionMode, setResolutionMode] = useState("wallet");
   const [result, setResult] = useState("");
   const [ensName, setEnsName] = useState("");
@@ -314,6 +315,7 @@ export function Squads({
     }
     localStorage.removeItem(`vertigo-squad-pending:${wallet.toLowerCase()}`);
     setPending(null);
+    setCreateStep(0);
     await refresh();
     choose(p.engine.toLowerCase());
     setResult(
@@ -413,243 +415,393 @@ export function Squads({
           </button>
         </article>
       )}
-      <details>
+      <details className="squad-create">
         <summary>
-          Create a squad{" "}
+          <span>Create a squad</span>
           <span className="sw-summary-hint">
-            Your own pool, events and member list
+            A shared space for your group’s predictions
           </span>
         </summary>
-        <div className="sw-form-intro">
-          <strong>Make it yours.</strong>
-          <p>
-            Give your squad a name, add clear prediction questions, then choose
-            who settles the results.
-          </p>
-        </div>
-        <label>
-          Event resolution
-          <select
-            value={resolutionMode}
-            disabled={busy}
-            onChange={(e) => setResolutionMode(e.target.value)}
-          >
-            <option value="wallet">Creator wallet resolves</option>
-            <option value="vote" disabled={!data?.voteResolver}>
-              Squad voting
-            </option>
-          </select>
-        </label>
-        {resolutionMode === "vote" && (
-          <p className="sw-callout">
-            Before events close, add three verified members who have each traded
-            once, then open the vote in the Voting room.
-          </p>
-        )}
-        <label>
-          Existing ENS name you control (optional)
-          <input value={ensName} onChange={(e) => setEnsName(e.target.value)} />
-        </label>
-        <p>
-          Setup needs several wallet confirmations: funding approval, pool
-          creation, one per event, and membership. ENS adds up to three more. If
-          interrupted, your created pool is saved below.
-        </p>
-        <label>
-          Squad name
-          <input
-            placeholder="e.g. The Weekend Club"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <label>
-          Pool funding (test tokens)
-          <input value={funding} onChange={(e) => setFunding(e.target.value)} />
-        </label>
-        <label>
-          Prediction questions · one per line (up to 8)
-          <textarea
-            rows={5}
-            placeholder="Will our team ship a working demo before 6 PM? State how each answer will be checked."
-            value={questions}
-            onChange={(e) => setQuestions(e.target.value)}
-          />
-        </label>
-        <label>
-          Time until events close · minutes
-          <input value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-        </label>
-        <p>
-          The selected resolution method is frozen for these events. Write clear
-          criteria before creating: they are frozen onchain. Defaults: liquidity
-          100, fee 0.3%. An optional existing ENS name is linked with
-          wallet-signed records. This does not register or create names.
-        </p>
-        <button
-          disabled={busy || !wallet || !data}
-          onClick={() =>
-            void run(async () => {
-              const q = questions
-                .split("\n")
-                .map((s) => s.trim())
-                .filter(Boolean);
-              if (
-                !name.trim() ||
-                toBytes(name.trim()).length > 64 ||
-                q.length < 1 ||
-                q.length > 8 ||
-                q.some((s) => s.length > 4096) ||
-                !/^\d+(\.\d{1,6})?$/.test(funding) ||
-                parseUnits(funding, 6) <= 0n ||
-                !/^\d+$/.test(minutes) ||
-                Number(minutes) < 1 ||
-                Number(minutes) > 525600
-              )
-                throw Error(
-                  "Enter a name, positive funding, 1–8 clear events and a close time from 1 to 525600 minutes.",
-                );
-              const { pc } = clients();
-              if (ensName.trim()) {
-                const existing = await pc.getEnsText({
-                  name: normalize(ensName.trim()),
-                  key: "org.vertigo.engine",
-                  strict: true,
-                });
-                if (existing)
-                  throw Error(
-                    "That ENS name is already linked. Use a separate existing name you control or leave the field empty.",
-                  );
+        <div className="create-shell">
+          <nav className="create-progress" aria-label="Squad creation steps">
+            {["Your squad", "Events & rules", "Review & create"].map(
+              (title, i) => (
+                <button
+                  type="button"
+                  key={title}
+                  disabled={busy || i > createStep}
+                  aria-current={i === createStep ? "step" : undefined}
+                  onClick={() => setCreateStep(i)}
+                >
+                  <span>{i + 1}</span>
+                  {title}
+                </button>
+              ),
+            )}
+          </nav>
+          <div className="create-step" hidden={createStep !== 0}>
+            <span className="sw-eyebrow">01 / Your squad</span>
+            <h3>Start with your circle.</h3>
+            <p>
+              Choose a name your friends will recognise. You can invite them
+              after setup.
+            </p>
+            <label>
+              Squad name
+              <input
+                placeholder="e.g. The Weekend Club"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <p className="fine">
+              Up to 64 bytes. Your squad will have its own events and funding.
+            </p>
+            <button
+              className="primary"
+              disabled={
+                busy || !name.trim() || toBytes(name.trim()).length > 64
               }
-              const amount = parseUnits(funding, 6);
-              const balance = await pc.readContract({
-                address: data.collateral,
-                abi: erc20Abi,
-                functionName: "balanceOf",
-                args: [wallet],
-              });
-              if (balance < amount)
-                throw Error(
-                  "Not enough test tokens to fund this pool. Mint test funding first.",
-                );
-              await send({
-                to: data.collateral,
-                data: encodeFunctionData({
-                  abi: erc20Abi,
-                  functionName: "approve",
-                  args: [data.factory, amount],
-                }),
-                value: "0",
-              });
-              const h = await send({
-                to: data.factory,
-                data: encodeFunctionData({
-                  abi: vertigoFactoryAbi,
-                  functionName: "createSquad",
-                  args: [
-                    {
-                      name: name.trim(),
-                      ensNode: ensName.trim()
-                        ? namehash(normalize(ensName.trim()))
-                        : zero,
-                      config: {
-                        eventCount: 8,
-                        liquidityWad: 100n * 10n ** 18n,
-                        feeBps: 30,
-                        floorWad: 2n * 10n ** 16n,
-                      },
-                      funding: amount,
-                      events: q.map((s, eventId) => ({
-                        eventId,
-                        criteriaHash: keccak256(toBytes(s)),
-                        closesAt: BigInt(
-                          Math.floor(Date.now() / 1000) + Number(minutes) * 60,
-                        ),
-                        resolver:
-                          resolutionMode === "vote"
-                            ? data.voteResolver
-                            : wallet,
-                      })),
-                    },
-                  ],
-                }),
-                value: "0",
-              });
-              const receipt = await pc.getTransactionReceipt({ hash: h });
-              let created: any;
-              for (const log of receipt.logs) {
-                if (log.address.toLowerCase() !== data.factory.toLowerCase())
-                  continue;
-                try {
-                  const d = decodeEventLog({
-                    abi: vertigoFactoryAbi,
-                    data: log.data,
-                    topics: log.topics,
+              onClick={() => setCreateStep(1)}
+            >
+              Continue to events →
+            </button>
+          </div>
+          <div className="create-step" hidden={createStep !== 1}>
+            <span className="sw-eyebrow">02 / Events & rules</span>
+            <h3>What will you predict?</h3>
+            <p>
+              Add clear Yes/No questions. Include the source or criteria that
+              will settle each answer.
+            </p>
+            <label>
+              Prediction questions · one per line (up to 8)
+              <textarea
+                rows={5}
+                placeholder="Will our team ship a working demo before 6 PM? State how each answer will be checked."
+                value={questions}
+                onChange={(e) => setQuestions(e.target.value)}
+              />
+            </label>
+            <p className="fine">
+              {questions.split("\n").filter((s) => s.trim()).length} of 8
+              questions · One question per line
+            </p>
+            <div className="create-field-grid">
+              {" "}
+              <label>
+                Time until events close · minutes
+                <input
+                  value={minutes}
+                  onChange={(e) => setMinutes(e.target.value)}
+                />
+              </label>{" "}
+              <label>
+                Event resolution
+                <select
+                  value={resolutionMode}
+                  disabled={busy}
+                  onChange={(e) => setResolutionMode(e.target.value)}
+                >
+                  <option value="wallet">Creator wallet resolves</option>
+                  <option value="vote" disabled={!data?.voteResolver}>
+                    Squad voting
+                  </option>
+                </select>
+              </label>
+            </div>
+            <div
+              className="create-presets"
+              role="group"
+              aria-label="Event duration"
+            >
+              {(
+                [
+                  ["60", "1 hour"],
+                  ["360", "6 hours"],
+                  ["1440", "24 hours"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={minutes === value}
+                  disabled={busy}
+                  onClick={() => setMinutes(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="create-note">
+              {resolutionMode === "vote"
+                ? "Squad voting needs at least three eligible members who have traded. Open the vote before events close."
+                : "Your wallet will publish the final result. Choose squad voting if your group should review and decide together."}{" "}
+              Questions and resolution rules are fixed when created.
+            </p>
+            <div className="create-navigation">
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => setCreateStep(0)}
+              >
+                Back
+              </button>
+              <button
+                className="primary"
+                disabled={
+                  busy ||
+                  !questions.trim() ||
+                  questions.split("\n").filter((s) => s.trim()).length > 8 ||
+                  questions.split("\n").some((s) => s.trim().length > 4096) ||
+                  !/^\d+$/.test(minutes) ||
+                  Number(minutes) < 1 ||
+                  Number(minutes) > 525600
+                }
+                onClick={() => setCreateStep(2)}
+              >
+                Review setup →
+              </button>
+            </div>
+          </div>
+          <div className="create-step" hidden={createStep !== 2}>
+            <span className="sw-eyebrow">03 / Review & create</span>
+            <h3>Ready for your first prediction.</h3>
+            <div className="create-review">
+              <div>
+                <span>Squad</span>
+                <strong>{name}</strong>
+              </div>
+              <div>
+                <span>Events</span>
+                <strong>
+                  {questions.split("\n").filter((s) => s.trim()).length}
+                </strong>
+              </div>
+              <div>
+                <span>Closes after</span>
+                <strong>{minutes} minutes</strong>
+              </div>
+              <div>
+                <span>Resolution</span>
+                <strong>
+                  {resolutionMode === "vote" ? "Squad voting" : "Your wallet"}
+                </strong>
+              </div>
+            </div>
+            <label>
+              Pool funding (test tokens)
+              <input
+                value={funding}
+                onChange={(e) => setFunding(e.target.value)}
+              />
+            </label>
+            <p className="fine">
+              Funds back your squad’s payouts. Pricing depth: 100 · Trading fee:
+              0.3%.
+            </p>
+            <details className="create-optional">
+              <summary>
+                Connect an ENS name <span>Optional</span>
+              </summary>
+              <label>
+                Existing ENS name you control (optional)
+                <input
+                  value={ensName}
+                  onChange={(e) => setEnsName(e.target.value)}
+                />
+              </label>
+              <p className="fine">
+                Use an existing name you control. This step links the name; it
+                does not register one.
+              </p>
+            </details>
+            <p className="create-note">
+              Your wallet will confirm funding approval, squad creation, each
+              question and membership
+              {ensName.trim() ? ", plus ENS linking" : ""}. If interrupted, use
+              Continue saved squad setup below. Review this setup before
+              starting wallet confirmations.
+            </p>
+            <div className="create-navigation">
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => setCreateStep(1)}
+              >
+                Back
+              </button>
+            </div>
+            <button
+              className="primary create-submit"
+              disabled={busy || !wallet || !data || !!pending}
+              onClick={() =>
+                void run(async () => {
+                  const q = questions
+                    .split("\n")
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  if (
+                    !name.trim() ||
+                    toBytes(name.trim()).length > 64 ||
+                    q.length < 1 ||
+                    q.length > 8 ||
+                    q.some((s) => s.length > 4096) ||
+                    !/^\d+(\.\d{1,6})?$/.test(funding) ||
+                    parseUnits(funding, 6) <= 0n ||
+                    !/^\d+$/.test(minutes) ||
+                    Number(minutes) < 1 ||
+                    Number(minutes) > 525600
+                  )
+                    throw Error(
+                      "Enter a name, positive funding, 1–8 clear events and a close time from 1 to 525600 minutes.",
+                    );
+                  const { pc } = clients();
+                  if (ensName.trim()) {
+                    const existing = await pc.getEnsText({
+                      name: normalize(ensName.trim()),
+                      key: "org.vertigo.engine",
+                      strict: true,
+                    });
+                    if (existing)
+                      throw Error(
+                        "That ENS name is already linked. Use a separate existing name you control or leave the field empty.",
+                      );
+                  }
+                  const amount = parseUnits(funding, 6);
+                  const balance = await pc.readContract({
+                    address: data.collateral,
+                    abi: erc20Abi,
+                    functionName: "balanceOf",
+                    args: [wallet],
                   });
-                  if (d.eventName === "SquadCreated") created = d.args;
-                } catch {}
-              }
-              if (!created)
-                throw Error(
-                  "Creation confirmed but receipt could not be read. Refresh squads before retrying.",
-                );
-              const p = {
-                engine: created.engine,
-                questions: q,
-                ensName: ensName.trim(),
-              };
-              setPending(p);
-              setName("");
-              setQuestions("");
-              try {
-                localStorage.setItem(
-                  `vertigo-squad-pending:${wallet.toLowerCase()}`,
-                  JSON.stringify(p),
-                );
-              } catch {}
-              await finish(p);
-              setName("");
-              setQuestions("");
-            })
-          }
-        >
-          Create a squad
-        </button>
-        <button
-          disabled={busy || !wallet || !data}
-          onClick={() =>
-            void run(async () => {
-              if (
-                !/^\d+(\.\d{1,6})?$/.test(funding) ||
-                parseUnits(funding, 6) <= 0n
-              )
-                throw Error("Enter positive funding first.");
-              await send({
-                to: data.collateral,
-                data: encodeFunctionData({
-                  abi: [
-                    {
-                      type: "function",
-                      name: "mint",
-                      stateMutability: "nonpayable",
-                      inputs: [
-                        { name: "to", type: "address" },
-                        { name: "amount", type: "uint256" },
+                  if (balance < amount)
+                    throw Error(
+                      "Not enough test tokens to fund this pool. Mint test funding first.",
+                    );
+                  await send({
+                    to: data.collateral,
+                    data: encodeFunctionData({
+                      abi: erc20Abi,
+                      functionName: "approve",
+                      args: [data.factory, amount],
+                    }),
+                    value: "0",
+                  });
+                  const h = await send({
+                    to: data.factory,
+                    data: encodeFunctionData({
+                      abi: vertigoFactoryAbi,
+                      functionName: "createSquad",
+                      args: [
+                        {
+                          name: name.trim(),
+                          ensNode: ensName.trim()
+                            ? namehash(normalize(ensName.trim()))
+                            : zero,
+                          config: {
+                            eventCount: 8,
+                            liquidityWad: 100n * 10n ** 18n,
+                            feeBps: 30,
+                            floorWad: 2n * 10n ** 16n,
+                          },
+                          funding: amount,
+                          events: q.map((s, eventId) => ({
+                            eventId,
+                            criteriaHash: keccak256(toBytes(s)),
+                            closesAt: BigInt(
+                              Math.floor(Date.now() / 1000) +
+                                Number(minutes) * 60,
+                            ),
+                            resolver:
+                              resolutionMode === "vote"
+                                ? data.voteResolver
+                                : wallet,
+                          })),
+                        },
                       ],
-                      outputs: [],
-                    },
-                  ],
-                  functionName: "mint",
-                  args: [wallet, parseUnits(funding, 6)],
-                }),
-                value: "0",
-              });
-              await refresh();
-            })
-          }
-        >
-          Mint test funding
-        </button>
+                    }),
+                    value: "0",
+                  });
+                  const receipt = await pc.getTransactionReceipt({ hash: h });
+                  let created: any;
+                  for (const log of receipt.logs) {
+                    if (
+                      log.address.toLowerCase() !== data.factory.toLowerCase()
+                    )
+                      continue;
+                    try {
+                      const d = decodeEventLog({
+                        abi: vertigoFactoryAbi,
+                        data: log.data,
+                        topics: log.topics,
+                      });
+                      if (d.eventName === "SquadCreated") created = d.args;
+                    } catch {}
+                  }
+                  if (!created)
+                    throw Error(
+                      "Creation confirmed but receipt could not be read. Refresh squads before retrying.",
+                    );
+                  const p = {
+                    engine: created.engine,
+                    questions: q,
+                    ensName: ensName.trim(),
+                  };
+                  setPending(p);
+                  setName("");
+                  setQuestions("");
+                  try {
+                    localStorage.setItem(
+                      `vertigo-squad-pending:${wallet.toLowerCase()}`,
+                      JSON.stringify(p),
+                    );
+                  } catch {}
+                  await finish(p);
+                  setName("");
+                  setQuestions("");
+                })
+              }
+            >
+              Create a squad
+            </button>
+            <button
+              disabled={busy || !wallet || !data}
+              onClick={() =>
+                void run(async () => {
+                  if (
+                    !/^\d+(\.\d{1,6})?$/.test(funding) ||
+                    parseUnits(funding, 6) <= 0n
+                  )
+                    throw Error("Enter positive funding first.");
+                  await send({
+                    to: data.collateral,
+                    data: encodeFunctionData({
+                      abi: [
+                        {
+                          type: "function",
+                          name: "mint",
+                          stateMutability: "nonpayable",
+                          inputs: [
+                            { name: "to", type: "address" },
+                            { name: "amount", type: "uint256" },
+                          ],
+                          outputs: [],
+                        },
+                      ],
+                      functionName: "mint",
+                      args: [wallet, parseUnits(funding, 6)],
+                    }),
+                    value: "0",
+                  });
+                  await refresh();
+                })
+              }
+            >
+              Get test tokens for funding
+            </button>
+          </div>
+        </div>
       </details>
       {pending && (
         <button
