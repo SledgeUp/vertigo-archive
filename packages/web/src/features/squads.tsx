@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { normalize, packetToBytes } from "viem/ens";
 import {
   decodeEventLog,
@@ -21,6 +21,10 @@ import {
   vertigoFactoryAbi,
   vertigoRegistryAbi,
 } from "@vertigo/protocol-client/abi";
+
+const MEMBER_PREVIEW = 9;
+// Stable per-address hue, so a member keeps the same avatar color everywhere.
+const memberHue = (a: string) => parseInt(a.slice(2, 8), 16) % 360;
 const zero = `0x${"00".repeat(32)}` as `0x${string}`;
 export function Squads({
   wallet,
@@ -35,6 +39,7 @@ export function Squads({
   choose,
 }: any) {
   const [createStep, setCreateStep] = useState(0);
+  const [allMembers, setAllMembers] = useState(false);
   const [resolutionMode, setResolutionMode] = useState("wallet");
   const [result, setResult] = useState("");
   const [ensName, setEnsName] = useState("");
@@ -825,41 +830,70 @@ export function Squads({
               below.
             </p>
           )}
-          {market.squad.members.map((a: string) => (
-            <div className="sw-member" key={a}>
-              <span className="sw-member-avatar" aria-hidden="true">
-                {a.slice(2, 4).toUpperCase()}
-              </span>
-              <a
-                title={a}
-                href={`https://sepolia.etherscan.io/address/${a}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {a.slice(0, 6)}…{a.slice(-4)}
-              </a>
-              {a.toLowerCase() === wallet?.toLowerCase() && (
-                <span className="sw-badge">You</span>
-              )}
-              {admin && (
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      await registry("removeMember", [address, a]);
-                      await refresh();
-                    })
-                  }
+          <div className="sw-member-grid">
+            {(allMembers
+              ? market.squad.members
+              : market.squad.members.slice(0, MEMBER_PREVIEW)
+            ).map((a: string) => (
+              <div className="sw-member" key={a}>
+                <span
+                  className="sw-member-avatar"
+                  aria-hidden="true"
+                  style={{ "--hue": memberHue(a) } as CSSProperties}
                 >
-                  Remove
-                </button>
-              )}
-            </div>
-          ))}
+                  {a.slice(2, 4).toUpperCase()}
+                </span>
+                <a
+                  title={a}
+                  href={`https://sepolia.etherscan.io/address/${a}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {a.slice(0, 6)}…{a.slice(-4)}
+                </a>
+                {a.toLowerCase() === wallet?.toLowerCase() && (
+                  <span className="sw-badge">You</span>
+                )}
+                {admin && (
+                  <button
+                    className="sw-member-remove"
+                    aria-label={`Remove ${a}`}
+                    title="Remove member"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        await registry("removeMember", [address, a]);
+                        await refresh();
+                      })
+                    }
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          {market.squad.members.length > MEMBER_PREVIEW && (
+            <button
+              className="sw-member-more"
+              onClick={() => setAllMembers((v) => !v)}
+            >
+              {allMembers
+                ? "Show fewer"
+                : `Show all ${market.squad.members.length} members`}
+            </button>
+          )}
+          <div className="sw-section-head sw-tools-head">
+            <h3>Squad tools</h3>
+            <span className="sw-badge">{admin ? "Admin" : "Member"}</span>
+          </div>
           {admin && (
             <>
               <details>
-                <summary>Events & squad name</summary>
+                <summary>
+                  <span>Events & squad name</span>
+                  <small>Resolution mode, new events and the squad name</small>
+                </summary>
                 <label>
                   Event resolution
                   <select
@@ -958,7 +992,10 @@ export function Squads({
                 </button>
               </details>
               <details>
-                <summary>Members & invitations</summary>
+                <summary>
+                  <span>Members & invitations</span>
+                  <small>Add friends by address or share an invite link</small>
+                </summary>
                 <label>
                   Add wallet addresses
                   <textarea
@@ -1081,7 +1118,10 @@ export function Squads({
                 </button>
               </details>
               <details>
-                <summary>Shared predictions</summary>
+                <summary>
+                  <span>Shared predictions</span>
+                  <small>Save a combination for the squad to try</small>
+                </summary>
                 <p>
                   Save a combination for your friends to try. Everyone buys
                   their own position.
@@ -1165,7 +1205,10 @@ export function Squads({
             </>
           )}
           <details>
-            <summary>Resolve closed events</summary>
+            <summary>
+              <span>Resolve closed events</span>
+              <small>Submit the outcome once an event has closed</small>
+            </summary>
             <p>
               Use the actual frozen criteria. Only the assigned resolver can
               submit an outcome after closing.
@@ -1209,7 +1252,12 @@ export function Squads({
               ))}
           </details>
           <details>
-            <summary>Advanced · restore an event description</summary>
+            <summary>
+              <span>Advanced · restore an event description</span>
+              <small>
+                Republish criteria text that matches the frozen hash
+              </small>
+            </summary>
             <label>
               Event ID
               <input
