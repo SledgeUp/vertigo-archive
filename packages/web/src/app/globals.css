@@ -471,8 +471,38 @@ label > span {
 
 .constellation-stage {
   position: relative;
-  height: 440px;
+  height: min(72vh, 720px);
+  min-height: 480px;
 }
+
+/* Corner HUD over the globe, matching the admin command view. */
+.globe-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.globe-hud .tl,
+.globe-hud .tr,
+.globe-hud .bl,
+.globe-hud .br {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.globe-hud .tl { top: var(--s-4); left: var(--s-5); }
+.globe-hud .tr { top: var(--s-4); right: var(--s-5); text-align: right; }
+.globe-hud .bl { bottom: var(--s-4); left: var(--s-5); }
+.globe-hud .br { bottom: var(--s-4); right: var(--s-5); text-align: right; }
+.globe-hud .big {
+  font: 300 var(--fs-40, 40px) / 1 var(--font-mono);
+  letter-spacing: -0.03em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.constellation-stage:has(.squad-panel) .globe-hud .tr,
+.constellation-stage:has(.squad-panel) .globe-hud .br { visibility: hidden; }
 
 .graph-caption {
   display: flex;
@@ -1577,6 +1607,16 @@ footer {
 
   .lt-hud strong {
     font-size: var(--fs-20);
+  }
+
+  .globe-hud .big {
+    font-size: var(--fs-20);
+  }
+
+  .globe-hud .bl,
+  .globe-hud .br,
+  .globe-hud .v-coord {
+    display: none;
   }
 
   .records > div {

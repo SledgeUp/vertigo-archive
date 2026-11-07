@@ -11,7 +11,7 @@ import {
   type GlobeMarker,
 } from "@vertigo/design";
 import manifest from "../../../../deployments/11155111.json";
-import { readSquadEvents, type SquadEvent } from "../lib/squad-events";
+import { readSquadEvents, readSquadStats, type SquadEvent, type SquadStats } from "../lib/squad-events";
 import { loadEventHistory, type EventHistory } from "../lib/event-history";
 import { EventSheet, type SheetTarget } from "./EventSheet";
 import { Sparkline } from "./Sparkline";
@@ -54,6 +54,8 @@ const DEPLOYED: DeployedSquad[] = [
 }));
 
 const OUTCOME = ["No", "Yes", "Void"];
+const vtest = (raw: bigint) =>
+  (Number(raw) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 interface FixtureEvent {
   id: number;
@@ -83,6 +85,7 @@ export function SquadGlobe({
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [histories, setHistories] = useState<Record<number, EventHistory>>({});
+  const [stats, setStats] = useState<Map<string, SquadStats>>(new Map());
 
   const deployed = useMemo(
     () =>
@@ -111,6 +114,31 @@ export function SquadGlobe({
     });
   };
   const squad = deployed.find((s) => s.id === selected) ?? null;
+
+  // Collateral, liabilities and activity per squad, for marker sizes and the HUD (as in admin).
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      readSquadStats(deployed.map((s) => s.engine))
+        .then((list) => live && setStats(new Map(list.map((x) => [x.engine.toLowerCase(), x]))))
+        .catch(() => undefined);
+    void load();
+    const timer = setInterval(load, 60_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [deployed]);
+  const totals = useMemo(() => {
+    const all = [...stats.values()];
+    return {
+      funds: all.reduce((a, x) => a + x.balanceUsdc, 0n),
+      reserved: all.reduce((a, x) => a + x.reservedUsdc, 0n),
+      open: all.reduce((a, x) => a + x.openMarkets, 0),
+      positions: all.reduce((a, x) => a + x.positions, 0),
+      engines: all.length,
+    };
+  }, [stats]);
 
   useEffect(() => {
     setEvents(null);
@@ -149,17 +177,22 @@ export function SquadGlobe({
   }, [squad, events]);
 
   const markers = useMemo<GlobeMarker[]>(() => {
-    const list: GlobeMarker[] = deployed.map((s) => ({
-      id: s.id,
-      lat: s.at.lat,
-      lng: s.at.lng,
-      label: s.name,
-      detail: "Squad markets",
-      kind: s.name === "Public market" ? "public" : "squad",
-      tone: s.id === selected ? "accent" : "muted",
-      weight: 0.35,
-      pinned: true,
-    }));
+    const max = [...stats.values()].reduce((m, x) => (x.balanceUsdc > m ? x.balanceUsdc : m), 1n);
+    const list: GlobeMarker[] = deployed.map((s) => {
+      const st = stats.get(s.engine.toLowerCase());
+      const isPublic = s.engine.toLowerCase() === manifest.engine.toLowerCase();
+      return {
+        id: s.id,
+        lat: s.at.lat,
+        lng: s.at.lng,
+        label: s.name,
+        detail: st ? `${vtest(st.balanceUsdc)} vTEST` : "Squad markets",
+        kind: isPublic ? "public" : "squad",
+        tone: isPublic ? "silver" : "accent",
+        weight: st ? Math.max(0.2, Number((st.balanceUsdc * 100n) / max) / 100) : 0.35,
+        pinned: true,
+      };
+    });
     if (!liveMode)
       list.push({
         id: SAMPLE_ID,
@@ -206,7 +239,7 @@ export function SquadGlobe({
       });
     }
     return list;
-  }, [markets, chosen, labels, selected, squad, events, deployed, liveMode]);
+  }, [markets, chosen, labels, selected, squad, events, deployed, liveMode, stats]);
 
   const select = (id: string | null) => {
     if (!id) return setSelected(null);
@@ -240,6 +273,24 @@ export function SquadGlobe({
           ariaLabel="Globe of squads. Select a squad name to zoom in and see its events."
           fallback={<span className="fine">3D view unavailable</span>}
         />
+        <div className="globe-hud" aria-hidden="true">
+          <div className="tl">
+            <span className="v-index">Total collateral</span>
+            <span className="big">{totals.engines ? vtest(totals.funds) : "—"}</span>
+            <span className="v-coord">vTEST across {totals.engines || deployed.length} squads</span>
+          </div>
+          <div className="tr">
+            <span className="v-index">Open markets</span>
+            <span className="big">{totals.engines ? totals.open : "—"}</span>
+            <span className="v-coord">{totals.positions} positions bought</span>
+          </div>
+          <div className="bl">
+            <span className="v-coord">{focus ? formatCoord(focus) : "Drag to survey · select a squad"}</span>
+          </div>
+          <div className="br">
+            <span className="v-coord">Liabilities reserved {vtest(totals.reserved)}</span>
+          </div>
+        </div>
         {selected && (
           <aside
             className="squad-panel"
