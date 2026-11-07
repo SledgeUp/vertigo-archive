@@ -17,7 +17,7 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vertigo — Prediction markets for your circle",
+  title: "Vertigo",
   description:
     "Create a squad with friends. Predict individual events or combine outcomes in one position.",
 };
