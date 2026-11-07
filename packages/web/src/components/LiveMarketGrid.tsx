@@ -141,7 +141,7 @@ export function LiveMarketGrid({
   return (
     <section className="live-grid-section">
       <div className="events-heading">
-        <h2>Explore markets</h2>
+        <h2>Explore predictions</h2>
         <button
           className="secondary"
           disabled={loading}

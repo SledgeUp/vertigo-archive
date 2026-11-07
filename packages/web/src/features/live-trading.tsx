@@ -744,7 +744,7 @@ export function LiveTrading({
             disabled={busy || !wallet || !legs.length}
             onClick={() => void run(getQuote)}
           >
-            Review price & payouts
+            Review prediction
           </button>
 
           {quote && (
@@ -832,7 +832,7 @@ export function LiveTrading({
                 }
                 onClick={() => void run(buy)}
               >
-                Buy position
+                Confirm prediction
               </button>
             </div>
           )}
@@ -852,7 +852,7 @@ export function LiveTrading({
         <div className="lt-section-head">
           <div>
             <span className="mini-label">Portfolio</span>
-            <h2>Your positions</h2>
+            <h2>My predictions</h2>
             <p className="fine">
               {portfolioScope === "all"
                 ? "All squads"

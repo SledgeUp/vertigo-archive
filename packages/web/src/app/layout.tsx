@@ -17,9 +17,9 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vertigo — Prediction markets for every squad",
+  title: "Vertigo — Prediction markets for your circle",
   description:
-    "Survey squad prediction markets around the world, combine up to three events and see every payout before you commit. Settled through 1inch Aqua on Sepolia.",
+    "Create a squad with friends. Predict individual events or combine outcomes in one position.",
 };
 
 export const viewport: Viewport = {

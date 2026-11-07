@@ -93,7 +93,7 @@ export function Activity({
       <header className="af-heading">
         <div>
           <span className="sw-eyebrow">Squad history</span>
-          <h2>What’s happening</h2>
+          <h2>Squad activity</h2>
         </div>
         <span className="sw-badge">Onchain</span>
       </header>

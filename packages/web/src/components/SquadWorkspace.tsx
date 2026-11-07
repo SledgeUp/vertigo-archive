@@ -34,12 +34,10 @@ export function SquadWorkspace({
       <header className="sw-heading">
         <div>
           <span className="sw-eyebrow">A space for your people</span>
-          <h1>
-            Better predictions.
-            <br />
-            <span>Made together.</span>
-          </h1>
-          <p>Bring friends, share ideas, and decide outcomes as a squad.</p>
+          <h1>Predict together.</h1>
+          <p>
+            A shared space for your group’s events, predictions and results.
+          </p>
         </div>
         <button
           className="primary"

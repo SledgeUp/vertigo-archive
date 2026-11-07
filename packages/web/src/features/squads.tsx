@@ -299,13 +299,17 @@ export function Squads({
   }
   async function finish(p: any) {
     for (let i = 0; i < p.questions.length; i++) {
-      setResult(`Publishing question ${i + 1} of ${p.questions.length}. Confirm this step in your wallet.`);
+      setResult(
+        `Publishing question ${i + 1} of ${p.questions.length}. Confirm this step in your wallet.`,
+      );
       await registry("setEventText", [p.engine, i, p.questions[i]]);
     }
     setResult("Questions saved. Confirm your squad membership in your wallet.");
     await registry("addMembers", [p.engine, [wallet]]);
     if (p.ensName) {
-      setResult("Membership saved. Connect your ENS name with the remaining wallet confirmations.");
+      setResult(
+        "Membership saved. Connect your ENS name with the remaining wallet confirmations.",
+      );
       await linkEns(p.ensName, p.engine);
     }
     localStorage.removeItem(`vertigo-squad-pending:${wallet.toLowerCase()}`);
@@ -405,13 +409,13 @@ export function Squads({
               })
             }
           >
-            Join squad
+            Join a squad
           </button>
         </article>
       )}
       <details>
         <summary>
-          Create a new squad{" "}
+          Create a squad{" "}
           <span className="sw-summary-hint">
             Your own pool, events and member list
           </span>
@@ -609,7 +613,7 @@ export function Squads({
             })
           }
         >
-          Create squad · confirm in wallet
+          Create a squad
         </button>
         <button
           disabled={busy || !wallet || !data}

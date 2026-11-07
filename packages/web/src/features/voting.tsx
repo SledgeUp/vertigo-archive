@@ -162,7 +162,7 @@ export function Voting({
   );
   return (
     <section aria-label="Squad voting">
-      <h2>Squad voting</h2>
+      <h2>Review the result</h2>
       <p>
         Review a proposed result, raise a challenge, or cast your vote. Every
         decision follows the event’s original rules.

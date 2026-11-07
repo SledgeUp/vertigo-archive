@@ -534,7 +534,11 @@ export default function Home() {
               className={tab === t ? "nav active" : "nav"}
               onClick={() => setTab(t)}
             >
-              {t}
+              {t === "Positions"
+                ? "My predictions"
+                : t === "Squad"
+                  ? "Squads"
+                  : t}
               {t === "Positions" &&
                 (config?.mode === "live"
                   ? liveCount !== null && (liveCount > 0 || partialCount)
@@ -622,13 +626,13 @@ export default function Home() {
         >
           <div>
             <h1>
-              Pick a market.
+              Prediction markets
               <br />
-              <span>Back your prediction.</span>
+              <span>for your circle.</span>
             </h1>
             <p>
-              Choose a pool, pick up to three outcomes, and review the payouts
-              before you buy.
+              Create a squad with friends. Predict individual events or combine
+              outcomes in one position.
             </p>
           </div>
         </section>
@@ -805,7 +809,7 @@ export default function Home() {
               {tab === "Positions" && (
                 <section className="plain-panel">
                   <span className="mini-label">YOUR SAMPLE WALLET</span>
-                  <h2>Every position, every outcome.</h2>
+                  <h2>My predictions</h2>
                   <p className="muted">
                     Demo positions are saved locally by the backend. They have
                     no onchain receipt or monetary value.
@@ -1242,7 +1246,7 @@ export default function Home() {
           <span className="brand-mini">
             <strong>VERTIGO</strong>
           </span>
-          <span>Prediction markets for every squad.</span>
+          <span>Shared questions. Individual perspectives.</span>
         </footer>
       </div>
       {worldRequest && (
