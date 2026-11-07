@@ -76,7 +76,12 @@ function setup() {
     squadEnsNode: namehash("squad.example.eth"),
   };
   const live = new LiveService(manifest, "https://rpc.invalid", store, world);
-  mocks.readVenue.mockResolvedValue({ mode: 0, venues: ["oneinch"], hook: null, poolKey: null });
+  mocks.readVenue.mockResolvedValue({
+    mode: 0,
+    venues: ["oneinch"],
+    hook: null,
+    poolKey: null,
+  });
   mocks.client.getChainId.mockResolvedValue(11155111);
   mocks.client.readContract.mockImplementation(
     async ({ functionName, args }: any) =>
@@ -137,7 +142,8 @@ it("rejects cross-wallet quote access but retains successful receipt lookup afte
     live.saved({ id: "s", wallet: b, expiresAt: 9999999999 }, "q"),
   ).rejects.toThrow(/belong/);
   expect(
-    (await live.saved({ id: "s", wallet: a, expiresAt: 9999999999 }, "q")).owner,
+    (await live.saved({ id: "s", wallet: a, expiresAt: 9999999999 }, "q"))
+      .owner,
   ).toBe(a);
 });
 
@@ -335,22 +341,49 @@ it("does not persist a quote rejected by the live router", async () => {
 });
 it("reads current NFT holdings and enables settlement for payable and zero-payout positions", async () => {
   const { live } = setup();
+  const read = mocks.client.readContract.getMockImplementation()!;
+  mocks.client.readContract.mockImplementation((args: any) => args.functionName === "eventText" ? Promise.resolve("Example event") : read(args));
   mocks.readPositionsOf.mockResolvedValue([
-    { positionId: 1n, status: "open", payoutUsdc: null, legs: [{ closesAt: 4_000_000_000 }] },
-    { positionId: 2n, status: "claimable", payoutUsdc: 123456n },
-    { positionId: 3n, status: "claimed", payoutUsdc: 123456n },
-    { positionId: 4n, status: "lost", payoutUsdc: 0n },
+    {
+      positionId: 1n,
+      status: "open",
+      payoutUsdc: null,
+      legs: [{ eventId: 0, closesAt: 4_000_000_000 }],
+    },
+    {
+      positionId: 2n,
+      legs: [{ eventId: 0, closesAt: 0 }],
+      status: "claimable",
+      payoutUsdc: 123456n,
+    },
+    {
+      positionId: 3n,
+      legs: [{ eventId: 0, closesAt: 0 }],
+      status: "claimed",
+      payoutUsdc: 123456n,
+    },
+    {
+      positionId: 4n,
+      legs: [{ eventId: 0, closesAt: 0 }],
+      status: "lost",
+      payoutUsdc: 0n,
+    },
     {
       positionId: 5n,
       status: "open",
       payoutUsdc: null,
-      legs: [{ closesAt: 4_000_000_000 }, { closesAt: 4_000_000_000 }],
+      legs: [
+        { eventId: 0, closesAt: 4_000_000_000 },
+        { eventId: 1, closesAt: 4_000_000_000 },
+      ],
     },
   ]);
   const result = await live.positions("public", b);
   expect(mocks.readPositionsOf).toHaveBeenCalledWith(mocks.client, a, a, b, {
     fromBlock: 1n,
   });
+  expect(result.positions[0].positionContract).toBe(a);
+  expect(result.positions[0].legs[0].question).toBe("Example event");
   expect(result.positions.map((p: any) => p.canClaim)).toEqual([
     false,
     true,
@@ -421,7 +454,15 @@ it("keeps Mumbai ENS checks when the engine is selected by address", async () =>
 function okQuote() {
   return {
     ok: true,
-    snapshot: { engine: a, gate: a, router: a, collateral: a, positions: a, encodedOrder: "0x", stateVersion: 7n },
+    snapshot: {
+      engine: a,
+      gate: a,
+      router: a,
+      collateral: a,
+      positions: a,
+      encodedOrder: "0x",
+      stateVersion: 7n,
+    },
     selection: { mask: 1, side: 1, eventIds: [0] },
     positionId: 2n,
     stateVersion: 7n,
@@ -429,29 +470,61 @@ function okQuote() {
     totalPaymentUsdc: 4990000n,
     maxPaymentUsdc: 5000000n,
     allowance: { remainingUsdc: 10000000n },
-    quote: { schemaVersion: "0.1.0", mode: "live", total: "4.99", budget: "5", premium: "4.975", fee: "0.015", warnings: [], payoutTable: [{ pattern: 1, label: "Y", payout: "7", net: "2.01" }] },
+    quote: {
+      schemaVersion: "0.1.0",
+      mode: "live",
+      total: "4.99",
+      budget: "5",
+      premium: "4.975",
+      fee: "0.015",
+      warnings: [],
+      payoutTable: [{ pattern: 1, label: "Y", payout: "7", net: "2.01" }],
+    },
   };
 }
-const poolKey = { currency0: a, currency1: b, fee: 0, tickSpacing: 1, hooks: b };
+const poolKey = {
+  currency0: a,
+  currency1: b,
+  fee: 0,
+  tickSpacing: 1,
+  hooks: b,
+};
 
 it("prepares a Uniswap v4 trade when the operator switched the engine to Uniswap", async () => {
   const { live, store } = setup();
   bind(store);
   mocks.quoteByAmount.mockResolvedValue(okQuote());
-  mocks.readVenue.mockResolvedValue({ mode: 1, venues: ["uniswap"], hook: b, poolKey });
+  mocks.readVenue.mockResolvedValue({
+    mode: 1,
+    venues: ["uniswap"],
+    hook: b,
+    poolKey,
+  });
   mocks.buildUniswapTrade.mockReturnValue({
-    approvals: { token: { to: a, data: "0x1111", value: 0n }, permit2: { to: b, data: "0x2222", value: 0n } },
+    approvals: {
+      token: { to: a, data: "0x1111", value: 0n },
+      permit2: { to: b, data: "0x2222", value: 0n },
+    },
     trade: { to: b, data: "0x3333", value: 0n },
   });
   mocks.buildAmountTrade.mockClear();
   const q = await live.quote(session, request);
-  expect(mocks.buildUniswapTrade).toHaveBeenCalledWith(expect.anything(), expect.anything(), { poolKey });
+  expect(mocks.buildUniswapTrade).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.anything(),
+    { poolKey },
+  );
   expect(mocks.buildAmountTrade).not.toHaveBeenCalled();
-  expect(mocks.client.readContract).toHaveBeenCalledWith(expect.objectContaining({ functionName: "check" }));
+  expect(mocks.client.readContract).toHaveBeenCalledWith(
+    expect.objectContaining({ functionName: "check" }),
+  );
   expect(q).toMatchObject({
     venue: "uniswap",
     transaction: { to: b, data: "0x3333" },
-    approvals: [{ kind: "erc20", amount: "4990000" }, { kind: "permit2", amount: "4990000" }],
+    approvals: [
+      { kind: "erc20", amount: "4990000" },
+      { kind: "permit2", amount: "4990000" },
+    ],
   });
 });
 
@@ -467,7 +540,12 @@ it("ignores any venue the member sends; 1inch and dual-venue engines quote on 1i
   mocks.buildUniswapTrade.mockClear();
   const forced = { ...request, venue: "uniswap" } as typeof request;
   expect((await live.quote(session, forced)).venue).toBe("oneinch");
-  mocks.readVenue.mockResolvedValue({ mode: 2, venues: ["oneinch", "uniswap"], hook: b, poolKey });
+  mocks.readVenue.mockResolvedValue({
+    mode: 2,
+    venues: ["oneinch", "uniswap"],
+    hook: b,
+    poolKey,
+  });
   expect((await live.quote(session, forced)).venue).toBe("oneinch");
   expect(mocks.buildUniswapTrade).not.toHaveBeenCalled();
 });

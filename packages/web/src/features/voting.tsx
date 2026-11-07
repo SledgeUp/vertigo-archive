@@ -1,4 +1,5 @@
 "use client";
+import { useFeedback } from "../components/Feedback";
 import { useEffect, useState } from "react";
 import { createClient } from "@vertigo/protocol-client";
 const api = createClient();
@@ -25,6 +26,11 @@ export function Voting({
     [review, setReview] = useState(""),
     [pending, setPending] = useState<any>(null),
     [tick, setTick] = useState(Date.now());
+  const feedback = useFeedback();
+  useEffect(() => {
+    if (error) feedback({ id: "voting", title: error, kind: "error" });
+    else if (status) feedback({ id: "voting", title: status, kind: "success" });
+  }, [error, status, feedback]);
   useEffect(() => {
     setEventId("");
     setView(null);

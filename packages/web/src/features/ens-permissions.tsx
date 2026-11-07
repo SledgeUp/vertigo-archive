@@ -1,4 +1,5 @@
 "use client";
+import { useFeedback } from "../components/Feedback";
 import { useEffect, useState } from "react";
 import {
   createPublicClient,
@@ -48,6 +49,12 @@ export function EnsPermissions({
         value?: string;
       }[]
     >([]);
+  const feedback = useFeedback();
+  useEffect(() => {
+    if (error) feedback({ id: "ens-permissions", title: error, kind: "error" });
+    else if (message)
+      feedback({ id: "ens-permissions", title: message, kind: "success" });
+  }, [error, message, feedback]);
   useEffect(() => {
     if (parent) setName(`mumbai.${parent}`);
   }, [parent]);

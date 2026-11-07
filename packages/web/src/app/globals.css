@@ -2625,3 +2625,11 @@ footer {
 .position-payouts { border:1px solid var(--line); border-radius:6px; margin:12px 0; }
 .position-payouts summary { padding:12px; font-size:12px; cursor:pointer; }
 .position-payouts table { font-size:11px; }
+.feedback-stack { position:fixed; right:24px; bottom:24px; z-index:500; display:flex; flex-direction:column; gap:10px; width:min(390px,calc(100vw - 32px)); pointer-events:none; }
+.feedback-toast { pointer-events:auto; display:flex; align-items:start; gap:12px; border:1px solid #b9d3ca70; background:#151d1b; padding:18px; border-radius:10px; box-shadow:0 12px 40px #0009; }
+.feedback-toast p { font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.feedback-toast a { display:block; color:#b9d3ca; font-size:11px; margin-top:8px; }
+.feedback-toast button { margin-left:auto; background:transparent; border:0; color:var(--text-2); cursor:pointer; font-size:20px; }
+.feedback-toast.error { border-color:#c98c70; background:#241b19; }
+.feedback-symbol { color:#b9d3ca; flex-shrink:0; }
+@media(max-width:540px){.feedback-stack{bottom:16px;right:16px;}}

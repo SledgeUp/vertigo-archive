@@ -1,4 +1,5 @@
 "use client";
+import { useFeedback } from "../components/Feedback";
 import { useState, useEffect } from "react";
 import { createClient } from "@vertigo/protocol-client";
 const api = createClient();
@@ -19,6 +20,12 @@ export function EnsOutcomes({
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
     [reviewed, setReviewed] = useState(false);
+  const feedback = useFeedback();
+  useEffect(() => {
+    if (error) feedback({ id: "ens-outcomes", title: error, kind: "error" });
+    else if (status)
+      feedback({ id: "ens-outcomes", title: status, kind: "success" });
+  }, [error, status, feedback]);
   useEffect(() => {
     setEventId("");
     setView(null);

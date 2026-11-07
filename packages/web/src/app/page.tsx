@@ -1,4 +1,5 @@
 "use client";
+import { useFeedback } from "../components/Feedback";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
   createWalletClient,
@@ -54,6 +55,10 @@ function money(v: string) {
   return v;
 }
 export default function Home() {
+  const feedback = useFeedback();
+  const [liveCount, setLiveCount] = useState<number | null>(null);
+  const [partialCount, setPartialCount] = useState(false);
+
   const worldFailure = useRef("");
   const [config, setConfig] = useState<Config | null>(null),
     [markets, setMarkets] = useState<MarketEvent[]>([]),
@@ -81,6 +86,14 @@ export default function Home() {
     [recordKey, setRecordKey] = useState("org.vertigo.evidence"),
     [recordValue, setRecordValue] = useState(""),
     [receipt, setReceipt] = useState<string | null>(null);
+  useEffect(() => {
+    setLiveCount(null);
+    setPartialCount(false);
+  }, [wallet]);
+  useEffect(() => {
+    if (error) feedback({ id: "page", title: error, kind: "error" });
+    else if (notice) feedback({ id: "page", title: notice, kind: "success" });
+  }, [error, notice, feedback]);
   const [worldStatus, setWorldStatus] = useState<{
     verified: boolean;
     environment: string | null;
@@ -522,9 +535,23 @@ export default function Home() {
               onClick={() => setTab(t)}
             >
               {t}
-              {t === "Positions" && positions.length > 0 && (
-                <span className="count">{positions.length}</span>
-              )}
+              {t === "Positions" &&
+                (config?.mode === "live"
+                  ? liveCount !== null && (liveCount > 0 || partialCount)
+                  : positions.length > 0) && (
+                  <span
+                    className="count"
+                    title={
+                      partialCount
+                        ? "Some squads could not be read; count is incomplete"
+                        : "Open positions across all squads"
+                    }
+                  >
+                    {config?.mode === "live"
+                      ? `${liveCount}${partialCount ? "+" : ""}`
+                      : positions.length}
+                  </span>
+                )}
             </button>
           ))}
         </nav>
@@ -620,6 +647,10 @@ export default function Home() {
         )}
         {config?.mode === "live" && (
           <LiveTrading
+            onOpenCount={(count, partial) => {
+              setLiveCount(count);
+              setPartialCount(partial);
+            }}
             activeTab={tab}
             onTrade={() => setTab("Explore")}
             wallet={wallet}

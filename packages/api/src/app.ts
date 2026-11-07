@@ -1,3 +1,4 @@
+import { readPortfolio } from "./portfolio";
 import { VotingService } from "./voting";
 import { ActivityService } from "./activity";
 import { EnsOutcomes } from "./ens-outcomes";
@@ -268,6 +269,10 @@ export function createApp(options: AppOptions = {}) {
   app.post("/api/live/sell", async (c) =>
     c.json(await liveService().sell((await session(c)), await c.req.json())),
   );
+  app.get("/api/live/portfolio", async (c) => {
+    const user = await session(c);
+    return c.json(await readPortfolio(liveService(), user.wallet));
+  });
   app.get("/api/live/positions", async (c) => {
     const s = (await session(c)),
       cursor = Number(c.req.query("cursor") ?? 1);

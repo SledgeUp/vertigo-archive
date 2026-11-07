@@ -1,5 +1,29 @@
 # Vertigo implementation status
 
+## Portfolio and transaction feedback QA — 7 November 2026
+
+Added a shared fixed-position notification system for preparation, wallet
+confirmation, submission, receipt, success and failure messages, including ENS,
+voting and permissions feedback. Positions defaults to All squads through a new
+authenticated portfolio endpoint, with two concurrent squad readers, complete
+pagination and explicit partial failures. The navbar receives the wallet's open
+position count even on Explore. Wallet changes clear stale state; newer requests
+supersede older responses. Cross-pool IDs, sale quotes, NFT approvals and claim
+transactions stay bound to the actual position's engine and token contract.
+
+Replayed public-engine position #15 from the historical state-version sequence:
+payment and all eight payouts match the stored contract values exactly. Its
+flat non-YYY payout is the current target policy, not a UI/table indexing bug.
+Gross payout and net gain/loss now display at collateral precision. No payout
+terms or pricing contracts changed. Explanation and evidence are in
+[the QA report](qa/POSITION_15_AND_UX.md).
+
+Checks passed: 390 tests (114 app/helpers, 220 contracts, 18 pricing, 38 SDK),
+three production builds and types; six optional fork cases skipped. Real
+portfolio aggregation returned six positions and five open with no failed
+squads for 0x860e…03d2. Browser checks verified All squads as default and visible
+progress feedback. No wallet transaction was sent by the agent during this QA.
+
 ## Consolidated technical guide and documentation cleanup — 7 November 2026
 
 Added HOW_VERTIGO_WORKS.md as the plain-language guide to the mechanism,

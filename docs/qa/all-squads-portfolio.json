@@ -1,0 +1,43 @@
+{
+  "wallet": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+  "openCount": 5,
+  "failedSquads": [],
+  "positions": [
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "id": "15",
+      "status": "claimed",
+      "question": "ETH/USD higher at close than at open"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "id": "3",
+      "status": "open",
+      "question": "Squad completes a fresh quote-trade-resolution-claim in five minutes"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "id": "4",
+      "status": "open",
+      "question": "Will both ENS records for event4.mumbai.vertigo-mumbai-2026.eth (org.vertigo.outcome and org.vertigo.outcome.signature) be published before this event closes, with the signature valid for the designated proposer and matching outcome payload?"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "id": "5",
+      "status": "open",
+      "question": "At least three people attend the squad demo"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "id": "6",
+      "status": "open",
+      "question": "At least three people attend the squad demo"
+    },
+    {
+      "engine": "0x0C41dEFfCfa8d2b53b5f44231321561C94d6b292",
+      "id": "1",
+      "status": "open",
+      "question": "Will both org.vertigo.outcome and org.vertigo.outcome.signature for event0.ens-demo.vertigo-mumbai-2026.eth be published before this event closes, with the signature valid for the designated proposer and matching the outcome payload? Resolve YES if both conditions hold; otherwise NO. Use the ENS publication transaction timestamps and signature verification as evidence."
+    }
+  ]
+}

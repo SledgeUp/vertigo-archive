@@ -547,6 +547,25 @@ export class LiveService {
       wallet,
       { fromBlock: BigInt(this.manifest.deployedAtBlock) },
     );
+    const labels = await Promise.all(
+      [...new Set(entries.flatMap((p) => p.legs.map((l) => l.eventId)))].map(
+        async (eventId) =>
+          [
+            eventId,
+            await this.client
+              .readContract({
+                address: this.manifest.registry as Address,
+                abi: parseAbi([
+                  "function eventText(address,uint8) view returns(string)",
+                ]),
+                functionName: "eventText",
+                args: [this.engine(id), eventId],
+              })
+              .catch(() => ""),
+          ] as const,
+      ),
+    );
+    const eventText = Object.fromEntries(labels);
     // Cursor is an offset within this wallet's current holdings, not every token in the pool.
     const start = cursor - 1;
     const page = entries.slice(start, start + 25);
@@ -554,9 +573,16 @@ export class LiveService {
     return wire({
       positions: page.map((p) => ({
         ...p,
+        positionContract: snap.positions,
+        legs: p.legs.map((leg) => ({
+          ...leg,
+          question: eventText[leg.eventId] || `Event ${leg.eventId}`,
+        })),
         // Single-event positions can be sold back while their event is open.
         canSell:
-          p.status === "open" && p.legs?.length === 1 && p.legs[0]!.closesAt > now,
+          p.status === "open" &&
+          p.legs?.length === 1 &&
+          p.legs[0]!.closesAt > now,
         canClaim: p.status === "claimable" || p.status === "lost",
         claim:
           p.status === "claimable" || p.status === "lost"
@@ -573,7 +599,11 @@ export class LiveService {
    * through the Universal Router, the others through 1inch Aqua.
    */
   async sell(s: Session, b: { engineId: string; positionId: string }) {
-    if (!b || typeof b.positionId !== "string" || !/^\d{1,20}$/.test(b.positionId))
+    if (
+      !b ||
+      typeof b.positionId !== "string" ||
+      !/^\d{1,20}$/.test(b.positionId)
+    )
       throw new VertigoError("INVALID_SALE", "Choose a position to sell.");
     const snap = await this.ready(b.engineId);
     const engine = this.engine(b.engineId);
@@ -587,7 +617,11 @@ export class LiveService {
       })
       .catch(() => null);
     if (!owner || !eq(owner, s.wallet))
-      throw new VertigoError("INVALID_SALE", "This wallet does not hold that position.", 403);
+      throw new VertigoError(
+        "INVALID_SALE",
+        "This wallet does not hold that position.",
+        403,
+      );
     const q = await quoteSell(this.client, engine, positionId);
     if (!q.ok) throw new VertigoError("NOT_SELLABLE", q.reason, 409);
     const venueInfo = await readVenue(this.client, engine);
@@ -597,7 +631,11 @@ export class LiveService {
     let txs;
     if (venue === "uniswap") {
       if (!venueInfo.poolKey)
-        throw new VertigoError("VENUE_DISABLED", "This squad has no Uniswap pool.", 409);
+        throw new VertigoError(
+          "VENUE_DISABLED",
+          "This squad has no Uniswap pool.",
+          409,
+        );
       txs = buildUniswapSell({
         engine,
         positions: snapshot.positions,

@@ -22,6 +22,7 @@ import { Voting } from "./voting";
 import { Activity } from "./activity";
 import { EnsOutcomes } from "./ens-outcomes";
 import { SquadWorkspace } from "../components/SquadWorkspace";
+import { useFeedback } from "../components/Feedback";
 import { Squads } from "./squads";
 import { EnsPermissions } from "./ens-permissions";
 const api = createClient();
@@ -54,6 +55,7 @@ export function LiveTrading({
   parent,
   activeTab = "Explore",
   onTrade,
+  onOpenCount,
 }: {
   wallet: Address | null;
   provider?: EIP1193Provider;
@@ -61,7 +63,13 @@ export function LiveTrading({
   parent: string | null;
   activeTab?: string;
   onTrade?: () => void;
+  onOpenCount?: (count: number | null, partial: boolean) => void;
 }) {
+  const feedback = useFeedback();
+  const [portfolioScope, setPortfolioScope] = useState("all");
+  const [failedSquads, setFailedSquads] = useState<string[]>([]);
+  const countCallback = useRef(onOpenCount);
+  countCallback.current = onOpenCount;
   const [joinMode, setJoinMode] = useState(false);
   useEffect(
     () => setJoinMode(new URLSearchParams(window.location.search).has("e")),
@@ -120,7 +128,6 @@ export function LiveTrading({
   useEffect(() => {
     setQuote(null);
     setSales({});
-    setPositions([]);
     setCursor(1);
     setMarket(null);
     let active = true;
@@ -142,10 +149,18 @@ export function LiveTrading({
     setBusy(true);
     setError("");
     setNotice("");
+    feedback({
+      id: "action",
+      title: "Preparing your request…",
+      kind: "progress",
+    });
     try {
       await fn();
+      feedback({ id: "action", title: "Request completed.", kind: "success" });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Transaction failed");
+      const message = e instanceof Error ? e.message : "Transaction failed";
+      setError(message);
+      feedback({ id: "action", title: message, kind: "error" });
     } finally {
       setBusy(false);
     }
@@ -158,7 +173,11 @@ export function LiveTrading({
       pc: createPublicClient({ chain: sepolia, transport: custom(provider) }),
     };
   }
-  async function send(tx: Tx, onSubmitted?: (hash: `0x${string}`) => void) {
+  async function send(
+    tx: Tx,
+    onSubmitted?: (hash: `0x${string}`) => void,
+    label = "Transaction",
+  ) {
     const { wc, pc } = clients();
     if ((await wc.getChainId()) !== 11155111)
       throw new Error("Switch your selected wallet to Sepolia.");
@@ -171,6 +190,11 @@ export function LiveTrading({
       data: tx.data,
       value: BigInt(tx.value ?? 0),
     });
+    feedback({
+      id: "action",
+      title: `${label}: confirm in your wallet.`,
+      kind: "progress",
+    });
     const h = await wc.sendTransaction({
       account: wallet!,
       to: tx.to,
@@ -178,58 +202,94 @@ export function LiveTrading({
       value: BigInt(tx.value ?? 0),
     });
     setHash(h);
+    feedback({
+      id: "action",
+      title: `${label} submitted. Waiting for confirmation…`,
+      kind: "progress",
+      hash: h,
+    });
     onSubmitted?.(h);
     const r = await pc.waitForTransactionReceipt({ hash: h });
     if (r.status !== "success")
       throw new Error("Transaction reverted. Review a fresh quote.");
+    feedback({
+      id: "action",
+      title: `${label} confirmed.`,
+      kind: "success",
+      hash: h,
+    });
     return h;
   }
+  useEffect(() => {
+    if (notice)
+      feedback({
+        id: "result",
+        title: notice,
+        kind: "success",
+        hash: hash || undefined,
+      });
+  }, [notice, feedback]);
   const [positionsLoading, setPositionsLoading] = useState(false);
   const [positionsError, setPositionsError] = useState("");
   const positionsGeneration = useRef(0);
+  const portfolioRequest = useRef(0);
   useEffect(() => {
     const generation = ++positionsGeneration.current;
-    if (activeTab !== "Positions" || !wallet) {
+    setPositions([]);
+    setPositionsError("");
+    setFailedSquads([]);
+    setPortfolioScope("all");
+    countCallback.current?.(null, false);
+    if (!wallet) {
       setPositionsLoading(false);
-      setPositionsError("");
       return;
     }
     void list(true, generation).catch(() => {});
+    const timer = setInterval(() => {
+      void list(true, generation).catch(() => {});
+    }, 60000);
     return () => {
+      clearInterval(timer);
       positionsGeneration.current++;
     };
-  }, [activeTab, engine, wallet]);
-  async function list(reset = false, generation = positionsGeneration.current) {
+  }, [wallet]);
+  async function list(
+    _reset = false,
+    generation = positionsGeneration.current,
+  ) {
     if (!wallet) return;
+    const request = ++portfolioRequest.current;
     setPositionsLoading(true);
     setPositionsError("");
     try {
-      const r = await api.request<any>(
-        `/api/live/positions?engine=${engine}&cursor=${reset ? 1 : (cursor ?? 1)}`,
-      );
-      if (generation !== positionsGeneration.current) return;
-      setPositions((p) =>
-        reset
-          ? r.positions
-          : [
-              ...p,
-              ...r.positions.filter(
-                (n: any) => !p.some((old) => old.positionId === n.positionId),
-              ),
-            ],
-      );
-      setCursor(r.nextCursor);
+      const r = await api.request<any>("/api/live/portfolio");
+      if (
+        generation !== positionsGeneration.current ||
+        request !== portfolioRequest.current
+      )
+        return;
+      setPositions(r.positions);
+      setFailedSquads(r.failedSquads);
+      setCursor(null);
+      countCallback.current?.(r.openCount, r.failedSquads.length > 0);
     } catch (e) {
-      if (generation === positionsGeneration.current)
+      if (
+        generation === positionsGeneration.current &&
+        request === portfolioRequest.current
+      )
         setPositionsError(
           "Positions could not be loaded. Please retry in a moment.",
         );
       throw e;
     } finally {
-      if (generation === positionsGeneration.current)
+      if (
+        generation === positionsGeneration.current &&
+        request === portfolioRequest.current
+      )
         setPositionsLoading(false);
     }
   }
+  const positionKey = (p: any) => `${p.engine.toLowerCase()}:${p.positionId}`;
   function select(eventId: number, yes: boolean) {
     setQuote(null);
     setLegs((old) => {
@@ -274,6 +334,11 @@ export function LiveTrading({
   }
   async function getQuote() {
     setQuote(null);
+    feedback({
+      id: "action",
+      title: "Calculating price and every scenario payout…",
+      kind: "progress",
+    });
     setQuote(
       await api.request("/api/live/quote", {
         engineId: engine,
@@ -299,7 +364,7 @@ export function LiveTrading({
             functionName: "allowance",
             args: [wallet!, a.spender],
           });
-          if (current < needed) await send(a.tx);
+          if (current < needed) await send(a.tx, undefined, "Token approval");
         } else {
           const [amount, expiration] = await pc.readContract({
             address: a.permit2,
@@ -308,7 +373,7 @@ export function LiveTrading({
             args: [wallet!, a.token, a.spender],
           });
           if (amount < needed || expiration <= Math.floor(Date.now() / 1000))
-            await send(a.tx);
+            await send(a.tx, undefined, "Token approval");
         }
       }
       if (Date.now() / 1000 >= quote.expiresAt)
@@ -328,7 +393,7 @@ export function LiveTrading({
         args: [wallet!, market.router],
       });
       if (allowance < BigInt(quote.totalPaymentUsdc)) {
-        await send(quote.approve);
+        await send(quote.approve, undefined, "Token approval");
       }
       if (Date.now() / 1000 >= quote.expiresAt)
         throw new Error(
@@ -340,7 +405,7 @@ export function LiveTrading({
         data: quote.quote.data,
       });
     }
-    const h = await send(quote.transaction);
+    const h = await send(quote.transaction, undefined, "Purchase");
     setConfirmedTrade({ quoteId: quote.id, hash: h });
     setQuote(null);
     await api.request("/api/live/confirm", {
@@ -362,21 +427,22 @@ export function LiveTrading({
     setNotice("Confirmed purchase verified and positions refreshed.");
   }
   async function claim(p: any) {
-    await send(p.claim);
+    await send(p.claim, undefined, "Payout claim");
     await list(true);
     await load();
     setNotice("Claim confirmed and position refreshed.");
   }
   async function priceSale(p: any) {
     const sale = await api.request("/api/live/sell", {
-      engineId: engine,
+      engineId: p.engine,
       positionId: String(p.positionId),
     });
-    setSales((all) => ({ ...all, [String(p.positionId)]: sale }));
+    setSales((all) => ({ ...all, [positionKey(p)]: sale }));
   }
   async function sell(p: any) {
     const id = String(p.positionId);
-    let sale = sales[id];
+    const key = positionKey(p);
+    let sale = sales[key];
     if (!sale || Date.now() / 1000 >= sale.expiresAt) {
       await priceSale(p);
       throw new Error("The sale price refreshed. Check it and sell again.");
@@ -384,7 +450,7 @@ export function LiveTrading({
     const { pc } = clients();
     // One position approval to the contract that moves it: the 1inch router or the engine.
     const approved = await pc.readContract({
-      address: market.positions,
+      address: p.positionContract,
       abi: parseAbi(["function getApproved(uint256) view returns (address)"]),
       functionName: "getApproved",
       args: [BigInt(id)],
@@ -395,13 +461,13 @@ export function LiveTrading({
       await send(sale.transaction);
     } catch (e) {
       // The price moved between quote and signature; drop the stale quote so the next click reprices.
-      setSales((all) => ({ ...all, [id]: undefined }));
+      setSales((all) => ({ ...all, [key]: undefined }));
       throw e;
     }
-    setSales((all) => ({ ...all, [id]: undefined }));
+    setSales((all) => ({ ...all, [key]: undefined }));
     await list(true);
     await load();
-    void loadEngineHistory(market.engine, true)
+    void loadEngineHistory(p.engine, true)
       .then(() => setHistoryRevision((v) => v + 1))
       .catch(() => {});
     setNotice(
@@ -481,6 +547,10 @@ export function LiveTrading({
     setIncoming(null);
   }, [incoming, market]);
 
+  const shownPositions = positions.filter(
+    (p) =>
+      portfolioScope === "all" || p.engine.toLowerCase() === portfolioScope,
+  );
   const openEvents: any[] = market?.events ?? [];
   const eventName = (id: number) => {
     const e = openEvents.find((x) => x.id === id);
@@ -758,7 +828,12 @@ export function LiveTrading({
             <span className="mini-label">Portfolio</span>
             <h2>Your positions</h2>
             <p className="fine">
-              {current?.name || "Selected squad"} · {positions.length} loaded
+              {portfolioScope === "all"
+                ? "All squads"
+                : engines.find(
+                    (e) => e.address.toLowerCase() === portfolioScope,
+                  )?.name}{" "}
+              · {positions.length} loaded
             </p>
           </div>
           <div className="lt-toolbar">
@@ -785,17 +860,35 @@ export function LiveTrading({
           role="group"
           aria-label="Positions by squad"
         >
+          <button
+            aria-pressed={portfolioScope === "all"}
+            onClick={() => setPortfolioScope("all")}
+          >
+            All squads
+          </button>
           {engines.map((e) => (
             <button
-              aria-pressed={engine === e.id}
+              aria-pressed={portfolioScope === e.address.toLowerCase()}
               disabled={busy}
               key={e.id}
-              onClick={() => setEngine(e.id)}
+              onClick={() => setPortfolioScope(e.address.toLowerCase())}
             >
               {e.name}
             </button>
           ))}
         </div>
+        {failedSquads.length > 0 && (
+          <p role="status" className="message">
+            Some squads could not be read: {failedSquads.join(", ")}. Positions
+            and counts may be incomplete.{" "}
+            <button
+              onClick={() => void list(true).catch(() => {})}
+              disabled={positionsLoading}
+            >
+              Retry squads
+            </button>
+          </p>
+        )}
         {positionsError && (
           <div className="message error" role="alert">
             {positionsError}{" "}
@@ -808,16 +901,19 @@ export function LiveTrading({
           </div>
         )}
         {positionsLoading && <p role="status">Loading your positions…</p>}
-        {!positionsLoading && !positionsError && positions.length === 0 && (
-          <div className="empty-state">
-            {wallet
-              ? "No positions in this squad yet. Choose a market to make your first prediction."
-              : "Connect a wallet to see its positions."}
-          </div>
-        )}
+        {!positionsLoading &&
+          !positionsError &&
+          !failedSquads.length &&
+          shownPositions.length === 0 && (
+            <div className="empty-state">
+              {wallet
+                ? "No positions in this squad yet. Choose a market to make your first prediction."
+                : "Connect a wallet to see its positions."}
+            </div>
+          )}
         <div className="lt-position-grid">
-          {positions.map((p) => (
-            <article key={p.positionId} className="position">
+          {shownPositions.map((p) => (
+            <article key={positionKey(p)} className="position">
               <header>
                 <span className="v-index">Position</span>
                 <span
@@ -826,6 +922,7 @@ export function LiveTrading({
                   {p.status}
                 </span>
               </header>
+              <span className="mini-label">{p.squadName}</span>
               <h3 className="num">#{p.positionId}</h3>
               <p className="fine mono">Owner {String(p.owner).slice(0, 10)}…</p>
               <ul className="position-legs">
@@ -834,7 +931,7 @@ export function LiveTrading({
                     <span className={leg.yes ? "pos" : "neg"}>
                       {leg.yes ? "Yes" : "No"}
                     </span>
-                    <span>{eventName(leg.eventId)}</span>
+                    <span>{leg.question || `Event ${leg.eventId}`}</span>
                   </li>
                 ))}
               </ul>
@@ -849,6 +946,7 @@ export function LiveTrading({
                       <tr>
                         <th>Event outcomes</th>
                         <th>Payout · vTEST</th>
+                        <th>Net · vTEST</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -862,12 +960,23 @@ export function LiveTrading({
                               )
                               .join(" · ")}
                           </td>
-                          <td>{formatUnits(BigInt(value), 18)}</td>
+                          <td>{formatUnits(BigInt(value) / 10n ** 12n, 6)}</td>
+                          <td>
+                            {formatUnits(
+                              BigInt(value) / 10n ** 12n - BigInt(p.paidUsdc),
+                              6,
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                <p className="fine">
+                  Payout is the gross amount received. Net subtracts your
+                  purchase cost. A payout can still be a loss, even when it is
+                  above zero.
+                </p>
               </details>
 
               <p>
@@ -879,13 +988,13 @@ export function LiveTrading({
               </p>
               {p.canSell ? (
                 <>
-                  {sales[String(p.positionId)] ? (
+                  {sales[positionKey(p)] ? (
                     <button
                       className="primary full"
                       disabled={busy}
                       onClick={() => void run(() => sell(p))}
                     >
-                      Sell for {sales[String(p.positionId)].refund} test tokens
+                      Sell for {sales[positionKey(p)].refund} test tokens
                     </button>
                   ) : (
                     <button
@@ -897,8 +1006,8 @@ export function LiveTrading({
                     </button>
                   )}
                   <p className="fine">
-                    {sales[String(p.positionId)]
-                      ? `Paid ${sales[String(p.positionId)].paid} · fee ${sales[String(p.positionId)].fee} · via ${sales[String(p.positionId)].venue === "uniswap" ? "Uniswap v4" : "1inch Aqua"}. The price holds until someone else trades.`
+                    {sales[positionKey(p)]
+                      ? `Paid ${sales[positionKey(p)].paid} · fee ${sales[positionKey(p)].fee} · via ${sales[positionKey(p)].venue === "uniswap" ? "Uniswap v4" : "1inch Aqua"}. The price holds until someone else trades.`
                       : "Sell back to the market before the event closes, or hold to resolution."}
                   </p>
                 </>
