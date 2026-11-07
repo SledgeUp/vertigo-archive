@@ -29,6 +29,7 @@ import { Auth } from "./auth";
 import { wire, LiveService, type LiveManifest } from "./live";
 import { WorldService, type WorldConfig } from "./world";
 import { mountRpcProxy } from "./rpc-proxy";
+import { rpcList } from "@vertigo/protocol-client/engine";
 export interface AppOptions {
   store?: DocumentStore;
   mode?: string;
@@ -68,7 +69,7 @@ export function createApp(options: AppOptions = {}) {
   const app = new Hono();
   mountRpcProxy(
     app,
-    (options.rpcUrl ?? "").split(",").map((u) => u.trim()).filter(Boolean),
+    rpcList(options.rpcUrl ?? ""),
     [origin, ...(options.rpcProxyOrigins ?? [])],
   );
   app.use("*", secureHeaders());

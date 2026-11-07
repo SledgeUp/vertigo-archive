@@ -394,8 +394,25 @@ export async function readSquads(client: PublicClient, factory: Address) {
  * order (e.g. a keyed provider first, a public node for wide log ranges the first one refuses);
  * concurrent reads are batched into multicalls to stay under rate limits.
  */
-export function createEngineReadClient(rpc: string): PublicClient {
+/**
+ * Public Sepolia endpoint that still serves full log history. Keyed free tiers cap eth_getLogs
+ * at a few blocks and publicnode prunes logs after about a day, so position and history scans
+ * from the deployment block need a node like this in the list.
+ */
+export const SEPOLIA_HISTORY_RPC = 'https://sepolia.gateway.tenderly.co';
+
+/**
+ * Splits a comma-separated RPC list and makes sure a history-serving node is present: inserted
+ * after the first (keyed) provider, ahead of public fallbacks, unless it is already listed.
+ */
+export function rpcList(rpc: string): string[] {
   const urls = rpc.split(',').map((url) => url.trim()).filter(Boolean);
+  if (!urls.length || urls.includes(SEPOLIA_HISTORY_RPC)) return urls;
+  return [urls[0]!, SEPOLIA_HISTORY_RPC, ...urls.slice(1)];
+}
+
+export function createEngineReadClient(rpc: string): PublicClient {
+  const urls = rpcList(rpc);
   const transports = urls.map((url) => http(url, { timeout: 15000 }));
   return createPublicClient({
     chain: sepolia,

@@ -56,8 +56,9 @@ export function mountRpcProxy(app: Hono, rpcUrls: string[], origins: string[]) {
         });
         if (res.status === 429 || res.status >= 500) continue;
         const text = await res.text();
-        // A provider-side range limit on eth_getLogs comes back as a JSON-RPC error; try the next.
-        if (rpcUrls.length > 1 && url !== rpcUrls.at(-1) && /block range|range limit|exceed/i.test(text)) continue;
+        // A provider-side range limit or pruned history on eth_getLogs comes back as a JSON-RPC
+        // error; try the next.
+        if (rpcUrls.length > 1 && url !== rpcUrls.at(-1) && /block range|range limit|exceed|pruned|history/i.test(text)) continue;
         return c.body(text, res.status as 200, { "content-type": "application/json", "cache-control": "no-store" });
       } catch {
         continue;
