@@ -98,7 +98,7 @@ minted to the trader, 1.79M gas.
 | Permit2 (official) | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://sepolia.etherscan.io/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) |
 | VertigoUniswapHook | [`0x00470d494f07f0fc339fBf602273A179d914E888`](https://sepolia.etherscan.io/address/0x00470d494f07f0fc339fBf602273A179d914E888#code) |
 | Mumbai engine (pool `0xce3a…e9c2`) | [`0xe527Fe4c9c0A3967f613AA80B7861A366DA54338`](https://sepolia.etherscan.io/address/0xe527Fe4c9c0A3967f613AA80B7861A366DA54338) |
-| Venue-aware engine implementation | [`0xA5154AB269c2F32243Ab87A31c09D92E96788d84`](https://sepolia.etherscan.io/address/0xA5154AB269c2F32243Ab87A31c09D92E96788d84#code) |
+| Venue-aware engine implementation (first; current: [`0x88ab…324a`](https://sepolia.etherscan.io/address/0x88abdE07ACFBd32181e0022A65EC08b85888324a#code)) | [`0xA5154AB269c2F32243Ab87A31c09D92E96788d84`](https://sepolia.etherscan.io/address/0xA5154AB269c2F32243Ab87A31c09D92E96788d84#code) |
 
 ## Verify it yourself
 
