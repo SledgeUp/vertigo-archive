@@ -1,6 +1,6 @@
 # Vertigo × 1inch Aqua + SwapVM: how it works
 
-**Pitch:** Every Vertigo prediction trade is a **swap**. It goes through the **official 1inch Aqua
+**Pitch:** A Vertigo prediction trade on its 1inch venue is a **swap**. It goes through the **official 1inch Aqua
 registry** and runs on an **unmodified SwapVM v1.0.2 router**. Our pricing engine is plugged in
 with SwapVM's built-in `Extruction` opcode. The user pays test USDC (vTEST) and receives a
 **position NFT** as the swap output.
@@ -129,10 +129,12 @@ the swap`.
 | Did you modify SwapVM? | No. We use the built-in `Extruction` opcode only. |
 | Does it work on mainnet's production router? | Yes, in fork tests: `LopmmEngine*ForkTest` trades through the live mainnet router `0x1111…AC0De`. |
 | Why one engine per squad? | Each squad has separate books, collateral and its own Aqua strategy. All engines are beacon proxies of one implementation. |
-| What is LOPMM? | Our multi-event pricing engine. It prices 1–3 linked events (parlays) from subset order books. The Solidity matches the TypeScript model exactly across 10,000 seeded cases. |
+| What is LOPMM? | Our multi-event pricing engine. It prices 1–3 linked events from subset books. Opted-in engines use graded targets, adding an equal payout increment per correct leg; historical books can retain a base payout. Solidity matches TypeScript across 10,000 seeded cases. |
 | Client side? | `packages/protocol-client` uses the official `@1inch/swap-vm-sdk` 0.4.0 to encode orders and taker traits. The backend simulates the router call before returning transactions. |
-| Gas? | About 1.55M on the live trade. The first 3-leg trade on Sepolia costs more (new storage is expensive). |
+| Gas? | The earlier single-event live trade used about 1.55M. This is not a graded-parlay estimate: more selected books, target solving and new storage increase gas. |
 | Trust caveats? | The deployer holds the upgrade keys and the demo override `closeAndResolve`. vTEST is a valueless test token. |
+
+Graded targets change the requested payout shape, not Aqua's token path or the subset-book mechanism. Fresh books pay approximately zero for no matches and progressively more per correct leg; a positive common base can remain after earlier correlated trades. Old NFTs keep their stored tables. Both venues use the same engine rule. See [the current maths and worked examples](../HOW_VERTIGO_WORKS.md#4-reproducible-examples) and [reconciliation checks](../qa/GRADED_RECONCILIATION.md).
 
 ## 8. Verify it yourself
 
