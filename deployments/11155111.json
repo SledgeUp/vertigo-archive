@@ -686,7 +686,7 @@
     "engineImplementation": "0x88abdE07ACFBd32181e0022A65EC08b85888324a",
     "enginesSwitched": 12,
     "date": "2026-11-07",
-    "note": "Graded (linear) target rule for multi-event orders: t_s = p and t_j \u221d q_j\u00b7w^{m_j} (m_j = correct legs), so payouts rise in equal steps with correct legs and all-wrong pays ~0. Single-event orders unchanged. Engines switch once (enableGradedTargets); positions bought earlier keep their stored payouts and history replays them with the proportional rule. 12 deployer-owned engines switched; praxxandraxxclub (owner B) unchanged.",
+    "note": "Graded (linear) target rule for multi-event orders: t_s = p and t_j ∝ q_j·w^{m_j} (m_j = correct legs), so payouts rise in equal steps with correct legs and all-wrong pays ~0. Single-event orders unchanged. Engines switch once (enableGradedTargets); positions bought earlier keep their stored payouts and history replays them with the proportional rule. 12 deployer-owned engines switched; praxxandraxxclub (owner B) unchanged.",
     "transactions": {
       "lens": "0x358a0ae61f447bc14859602fe4aac0f92e1ab23006e7503c09082ea9dd3d1dfa",
       "engineImplementation": "0x2fad64b36720005bd1f03da392788c27c0df01a45f93e803c859c1d3b5729fe7",
@@ -727,5 +727,87 @@
         ]
       }
     }
+  },
+  "ethMumbai": {
+    "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+    "name": "ETH Mumbai",
+    "venueMode": 1,
+    "gradedTargets": true,
+    "funding": "10000 vTEST",
+    "closesAt": "2026-11-09T12:00:00Z",
+    "events": 8,
+    "parlays": 4,
+    "date": "2026-11-07",
+    "note": "Hackathon squad created by script/CreateEthMumbaiSquad.s.sol: Uniswap v4 only, graded payouts, event 0 = Uniswap Foundation track receives 100+ submissions. Seeded with 29 Uniswap trades (single, 2- and 3-leg) and 2 sells from demo traders.",
+    "setupTransactions": [
+      {
+        "fn": "approve(address,uint256)",
+        "hash": "0xb76b6548006f94b250ceb801d0b3f90f28a2a1fd0ec3c151605d3236a8500d72"
+      },
+      {
+        "fn": "createSquad((string,bytes32,(uint8,uint128,uint16,uint64),(uint8,bytes32,uint64,address)[],uint256))",
+        "hash": "0xa5a1e09c160bf4871866d6d3e80b6f75baebf301060e2a13d1986e23f75edee8"
+      },
+      {
+        "fn": "setEventText(address,uint8,string)",
+        "hash": "0x3ae50669ef3af3ef95fdc1619c3435b8c56a3f806d53c3446deadc94860561f7"
+      },
+      {
+        "fn": "setEventText(address,uint8,string)",
+        "hash": "0x0ab34a4d727bb372b164a4683ae12cd1d1dc064a6ae985c693d0209a6f74edb5"
+      },
+      {
+        "fn": "setEventText(address,uint8,string)",
+        "hash": "0x8182ca35937b7cba98ae856862ba48ec0f5128414e886fb99b8f398d958af9c0"
+      },
+      {
+        "fn": "setEventText(address,uint8,string)",
+        "hash": "0xc9cad97a04f53df8485d8f6e34ba6e62bdb0b3a34aa00285dd9bde0bed2f58c6"
+      },
+      {
+        "fn": "setEventText(address,uint8,string)",
+        "hash": "0x98791dcb95cc514d38aa53571fee020947afd98ab9722c5fd4b7d01663a2fed9"
+      },
+      {
+        "fn": "setEventText(address,uint8,string)",
+        "hash": "0xc9e556abb42368cb54e81c5e7d6ec221ce5f3053c9dd178402e4cbf7449a5ab4"
+      },
+      {
+        "fn": "setEventText(address,uint8,string)",
+        "hash": "0x8a0a8ccd973fbdc76c759b30a2408ab0b5653e690c052735ea8b57924273f5d3"
+      },
+      {
+        "fn": "setEventText(address,uint8,string)",
+        "hash": "0x25dd068b9b7ab9b795dd7f9c9fd147605a06e9c9a7875b1eed85b146901a1801"
+      },
+      {
+        "fn": "addParlay(address,uint16,uint8,string)",
+        "hash": "0xc6346ebcd4a0246f8648591f363c5bc0d114d24d01498e57cf2d51a2ad747edd"
+      },
+      {
+        "fn": "addParlay(address,uint16,uint8,string)",
+        "hash": "0xbbfbb9343c7d0a12fc49065e5aa49a2a22309fc732151c1efd1c53cf8a4536ba"
+      },
+      {
+        "fn": "addParlay(address,uint16,uint8,string)",
+        "hash": "0xedc335b6c6b8e8250caede356a27e725658ae1dc3e1986ae15add18e22a84fd1"
+      },
+      {
+        "fn": "addParlay(address,uint16,uint8,string)",
+        "hash": "0xd49db44309fc0554c9f0e486a6b75d38c22f6b040607e38c779c12c8689692be"
+      },
+      {
+        "fn": "registerEngine(address)",
+        "hash": "0x118fa9480e57b021ff2993e5856074d16864115a1c837ae53d6b5053e1aad400"
+      },
+      {
+        "fn": "approve",
+        "hash": "0xdc6ed4badef87dd2d30a405e4945d0c791fcb2002b3f7c2256f43ac8e994ab61"
+      },
+      {
+        "fn": "approve",
+        "hash": "0xaf7ec67ecf09d69c3c8f1a1dc2559b4072d4b538d29542d6a188176e6787354c"
+      }
+    ]
   }
 }

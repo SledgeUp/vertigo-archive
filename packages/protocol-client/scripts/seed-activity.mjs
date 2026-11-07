@@ -10,11 +10,13 @@
 //
 // Demo traders: deterministic keys derived from the deployer key (never printed), synthetic human
 // IDs keccak256("vertigo-demo-trader:<i>"). They are documented as seeded demo traders, not World
-// ID verifications. Each wallet trades each engine at most once, so every per-pool cap holds.
+// ID verifications. Each wallet trades each engine at most once per run (SQUAD runs trade one
+// squad for ROUNDS rounds; keep them under its daily personal cap), so every per-pool cap holds.
 //
 //   DEPLOYER_PRIVATE_KEY=... SEED_RPC=<rpc> node scripts/seed-activity.mjs   (after `pnpm build`)
 //   Optional: WALLETS (default 10), ROUNDS (default 6), FUND_ETH (default 0.002),
-//   SELL_SHARE (default 0.25), CAPACITY_SIGNER_PRIVATE_KEY.
+//   SELL_SHARE (default 0.25), CAPACITY_SIGNER_PRIVATE_KEY, SQUAD (one squad by exact name),
+//   PARLAY_SHARE (default 0.3; share of trades with two or three legs).
 import {
   createPublicClient, createWalletClient, encodeFunctionData, encodePacked, http, keccak256,
   parseAbi, parseEther, toHex,
@@ -40,6 +42,9 @@ const chain = { ...sepolia, rpcUrls: { default: { http: [RPC] } } };
 const client = createPublicClient({ chain, transport: http(RPC, { retryCount: 6, retryDelay: 600, batch: { wait: 20 } }), batch: { multicall: { wait: 20 } } });
 const RESTORE_RPCS = [RPC, 'https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.gateway.tenderly.co'];
 const OFFSET = Number(process.env.ROUND_OFFSET ?? 0);
+// SQUAD=<exact name> seeds one squad only; its wallets then trade one after another.
+const SQUAD = process.env.SQUAD;
+const PARLAY_SHARE = Number(process.env.PARLAY_SHARE ?? 0.3);
 const deployer = privateKeyToAccount(KEY);
 const backendSigner = process.env.CAPACITY_SIGNER_PRIVATE_KEY ? privateKeyToAccount(process.env.CAPACITY_SIGNER_PRIVATE_KEY) : null;
 let signer = privateKeyToAccount(keccak256(encodePacked(['bytes32', 'string'], [KEY, 'vertigo-seed-signer'])));
@@ -134,14 +139,16 @@ async function main() {
   const engines = [];
   for (let i = 0n; i < count; i++) {
     const s = await client.readContract({ address: factory, abi: vertigoFactoryAbi, functionName: 'squadAt', args: [i] });
+    if (SQUAD && s.name !== SQUAD) continue;
     const events = await openEvents(s.engine);
     if (!events.length) continue;
     const v = await readVenue(client, s.engine);
     if (v.mode !== 0 && !v.poolKey) continue;
     engines.push({ name: s.name, engine: s.engine, events, promotional: s.promotional, mode: v.mode, poolKey: v.poolKey });
   }
-  if (WALLETS > engines.length) throw new Error(`WALLETS must be <= ${engines.length} engines`);
-  if (ROUNDS > engines.length) throw new Error(`ROUNDS must be <= ${engines.length} engines`);
+  if (SQUAD && !engines.length) throw new Error(`no open squad named ${SQUAD}`);
+  if (!SQUAD && WALLETS > engines.length) throw new Error(`WALLETS must be <= ${engines.length} engines`);
+  if (!SQUAD && ROUNDS > engines.length) throw new Error(`ROUNDS must be <= ${engines.length} engines`);
   console.log(`engines ${engines.length} (${engines.map((e) => `${e.name}:${['1inch', 'uniswap', 'both'][e.mode]}`).join(', ')}), wallets ${WALLETS}, rounds ${ROUNDS}`);
 
   // Fund demo wallets (gas + test collateral) and approve the 1inch router once. Gas budget scales
@@ -196,16 +203,18 @@ async function main() {
   const done = [];
   try {
     for (let r = 0; r < ROUNDS; r++) {
-      const jobs = traders.map(async (_, i) => {
+      const job = async (i) => {
         const e = engines[(i + r + OFFSET) % engines.length];
         const rng = rand((i + 1) * 7919 + (r + OFFSET) * 104729);
         const pick = () => e.events[Math.floor(rng() * e.events.length)];
-        const first = pick();
+        // Single-squad mode walks the first leg across every event so each market moves.
+        const first = SQUAD ? e.events[(i + (r + OFFSET) * traders.length) % e.events.length] : pick();
         let legs = [{ eventId: first, yes: rng() < 0.6 }];
-        if (e.events.length > 1 && rng() < 0.3) {
-          let second = pick();
-          for (let k = 0; k < 4 && second === first; k++) second = pick();
-          if (second !== first) legs.push({ eventId: second, yes: rng() < 0.55 });
+        const extra = rng() < PARLAY_SHARE ? (rng() < 0.4 ? 2 : 1) : 0;
+        for (let n = 0; n < extra && legs.length < e.events.length; n++) {
+          let next = pick();
+          for (let k = 0; k < 8 && legs.some((l) => l.eventId === next); k++) next = pick();
+          if (!legs.some((l) => l.eventId === next)) legs.push({ eventId: next, yes: rng() < 0.55 });
         }
         legs.sort((a, b) => a.eventId - b.eventId);
         const amount = BigInt(Math.round((1.5 + rng() * 4.5) * 1e6));
@@ -221,8 +230,9 @@ async function main() {
             return;
           }
         }
-      });
-      await Promise.all(jobs);
+      };
+      if (SQUAD) for (let i = 0; i < traders.length; i++) await job(i);
+      else await Promise.all(traders.map((_, i) => job(i)));
       console.log(`round ${r + 1}/${ROUNDS}: ${done.filter((d) => d.round === r && d.hash).length} trades`);
     }
   } finally {
