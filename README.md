@@ -4,6 +4,8 @@ Prediction markets for friend groups. Each squad has its own funded engine; user
 
 **[Read the complete plain-language technical guide](docs/HOW_VERTIGO_WORKS.md)** — maths, pricing, liquidity, 1inch, Uniswap hooks, identity and resolution.
 
+**[Research paper: an onchain LOPMM with graded payouts, sell-back and Uniswap v4 execution](docs/VERTIGO_RESEARCH.md)** — formal results and proofs.
+
 ## Application
 
 - [Web app](https://vertigo-markets.vercel.app)
@@ -44,4 +46,4 @@ Local persistence uses SQLite; hosted API persistence uses Upstash Redis. The st
 - [1inch public integration evidence](docs/1inch/LIVE_INTEGRATION.md)
 - [Uniswap public integration evidence](docs/uniswap/LIVE_INTEGRATION.md)
 - [Repository structure](REPO_STRUCTURE.md)
-- [AI usage](docs/AI_USAGE.md), [reuse](docs/REUSED_COMPONENTS.md), [licenses](THIRD_PARTY_NOTICES.md), [developer feedback](FEEDBACK.md)
+- [AI usage](docs/AI_USAGE.md), [reuse](docs/REUSED_COMPONENTS.md), [licenses](THIRD_PARTY_NOTICES.md), [Uniswap v4 developer feedback](FEEDBACK.md)
