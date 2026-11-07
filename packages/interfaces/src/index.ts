@@ -81,6 +81,7 @@ export interface Config {
   engines: Engine[];
   world: {
     configured: boolean;
+    verificationRequired?: boolean;
     appId: string | null;
     environment: "staging" | "sandbox" | "production";
     action: string;

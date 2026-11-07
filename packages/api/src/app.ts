@@ -173,6 +173,7 @@ export function createApp(options: AppOptions = {}) {
           w.signingKey &&
           w.humanSalt.length >= 32
         ),
+        verificationRequired: w?.verificationRequired !== false,
         appId: w?.appId ?? null,
         environment: w?.environment ?? "sandbox",
         action: w?.action ?? "vertigo-capacity-v1",

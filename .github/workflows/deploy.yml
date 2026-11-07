@@ -33,6 +33,12 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: test -n "$VERCEL_TOKEN" || { echo "Add the VERCEL_TOKEN repository secret."; exit 1; }
+      - name: Set API World verification policy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_epycvc6rfc0UAVi6LooGtcMyaeOo
+          WORLD_VERIFICATION_REQUIRED: ${{ vars.WORLD_VERIFICATION_REQUIRED || 'false' }}
+        run: npx -y "$VERCEL_CLI" env add WORLD_VERIFICATION_REQUIRED production --value "$WORLD_VERIFICATION_REQUIRED" --force --yes --token "$VERCEL_TOKEN"
       # The app proxies /api to the API project, so the API goes first.
       - name: API (vertigo-markets-api)
         env:

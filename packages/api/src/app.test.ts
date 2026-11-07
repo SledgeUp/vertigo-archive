@@ -116,3 +116,23 @@ it("requires authentication before returning World verification status", async (
   const { app } = createApp({ store });
   expect((await app.request("/api/idkit/status")).status).toBe(401);
 });
+
+it("exposes the active verification policy without changing proof status", async () => {
+  const store = new Store();
+  stores.push(store);
+  const { app } = createApp({
+    store,
+    world: {
+      appId: "",
+      rpId: "",
+      signingKey: "",
+      action: "test",
+      environment: "sandbox",
+      humanSalt: "test-only-salt-with-at-least-32-characters",
+      verificationRequired: false,
+    },
+  });
+  const config = await (await app.request("/api/config")).json();
+  expect(config.world.verificationRequired).toBe(false);
+  expect((await app.request("/api/idkit/status")).status).toBe(401);
+});
