@@ -132,6 +132,13 @@ export interface TradeRequest extends TradeArgs {
   deadline: bigint;
 }
 
+// =================================================================================================
+// ★ 1INCH TOUCHPOINT 6/6 · CLIENT: BUY THROUGH THE OFFICIAL @1inch/swap-vm-sdk
+//   Standard SwapVMContract.swap on the stock AquaSwapVMRouter, nothing custom on the 1inch side:
+//   exact-out, tokenIn = vTEST, tokenOut = positions, amount = the NFT ID the engine will mint.
+//   threshold = max fee-inclusive payment; instructionsArgs arrives in extruction() as takerData.
+//   (The sell twin is buildAquaSell in sell.ts: exact-in, amount = position ID, min refund.)
+// =================================================================================================
 function swapArgs(request: TradeRequest) {
   if (request.positionId <= 0n) throw new Error('Position ID must be positive');
   if (request.maxPaymentUsdc <= 0n) throw new Error('Maximum payment must be positive');

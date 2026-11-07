@@ -92,6 +92,8 @@ export interface SellTransactions {
  * engine's shipped strategy. The router pulls the NFT and pushes it to the engine through Aqua;
  * Aqua pulls the refund. Reverts if the state version moved or the refund is below the quote.
  */
+// ★ 1INCH TOUCHPOINT 6/6 (sell) · exact-in swap of the position NFT (amount = its ID) for vTEST;
+// threshold = minimum refund; instructionsArgs = the quoted stateVersion (touchpoint 3a).
 export function buildAquaSell(params: {
   router: Address;
   /** abi.encode(engine.order()). */
