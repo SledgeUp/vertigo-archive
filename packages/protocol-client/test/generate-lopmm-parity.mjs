@@ -57,6 +57,7 @@ const caseAbi = {
     { name: "side", type: "uint8" },
     { name: "requested", type: "uint256" },
     { name: "expectedHash", type: "bytes32" },
+    { name: "boundsMax", type: "uint256" },
   ],
 };
 const output = fileURLToPath(
@@ -71,6 +72,7 @@ let batch = [];
 const files = [];
 let distributionCount = 0,
   orderCount = 0,
+  gradedCount = 0,
   noOpCount = 0;
 const eventCounts = new Set(),
   legCounts = new Set();
@@ -95,10 +97,12 @@ for (let i = 0; i < total; i++) {
     Array.from({ length: 2 ** count }, () => BigInt(500 + (random() % 501))),
     WAD,
   );
-  let mode = i % 3 === 0 ? 1 : 0,
+  // Mode 1: proportional order; mode 2: graded order (every other order case).
+  let mode = i % 3 === 0 ? (Math.floor(i / 3) % 2 === 1 ? 2 : 1) : 0,
     side = random() % 2 ** count,
     requested = 0n;
-  if (mode === 1) {
+  if (mode !== 0) {
+    market.targetRule = mode === 2 ? "graded" : "proportional";
     const b = market.bounds(mask, side);
     requested =
       !b.available || i % 19 === 0
@@ -110,6 +114,12 @@ for (let i = 0; i < total; i++) {
   }
   if (i % 11 === 0 && previous)
     ({ mask, target, mode, side, requested } = previous);
+  market.targetRule = mode === 2 ? "graded" : "proportional";
+  let boundsMax = 0n;
+  if (mode === 2) {
+    const gb = market.bounds(mask, side);
+    boundsMax = gb.available ? gb.maximumTargetWad : 0n;
+  }
   const before = market.snapshot();
   const selected = subsets(mask, market.eventCount);
   const getBooks = (snapshot) =>
@@ -120,9 +130,10 @@ for (let i = 0; i < total; i++) {
     );
   const blocks = getBooks(before);
   const actual =
-    mode === 1
+    mode !== 0
       ? market.tradeOrder(mask, side, requested)
       : market.tradeDistribution(mask, target);
+  market.targetRule = "proportional";
   const result = {
     subsets: selected,
     targetWad: actual.targetWad,
@@ -157,7 +168,9 @@ for (let i = 0; i < total; i++) {
     side,
     requested,
     expectedHash,
+    boundsMax,
   });
+  if (mode === 2) gradedCount++;
   if (mode) orderCount++;
   else distributionCount++;
   if (actual.noOp) noOpCount++;
@@ -186,6 +199,7 @@ const manifest = {
   batches: files.length,
   distributionCount,
   orderCount,
+  gradedCount,
   noOpCount,
   eventCounts: [...eventCounts].sort(),
   legCounts: [...legCounts].sort(),

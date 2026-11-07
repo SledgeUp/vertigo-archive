@@ -1,5 +1,14 @@
 # Vertigo implementation status
 
+## Graded parlay payouts (2026-11-07)
+
+Multi-event orders now pay in equal steps by correct legs (all wrong ≈ 0, all right most) instead
+of one flat amount for every miss; see `docs/protocol/PRICING.md` §Q1b. New lens and engine
+implementation deployed and verified, beacon upgraded, 12 engines switched (B's praxxandraxxclub
+unchanged until its owner switches). Live proof on Mumbai: Uniswap parlay #22 and 1inch parlay #23
+both pay 0 / ~1.95 / ~3.9 / ~5.85 vTEST for 0 / 1 / 2 / 3 correct legs. Price history stays
+consistent across the switch. Receipts: `deployments/11155111.json` → `gradedTargets`.
+
 ## Consolidated technical guide and documentation cleanup — 7 November 2026
 
 Added HOW_VERTIGO_WORKS.md as the plain-language guide to the mechanism,

@@ -45,7 +45,7 @@ export interface EventHistory {
  * stores its trade (mask, side, requested target, version, time), so replaying them once in mint
  * order through the contract-identical LOPMM model rebuilds the engine's books after each trade.
  * Positions sold back carry a sale record with the state version it replaced, so sales replay in
- * the same order. Each event's replayed price is cross-checked against the engine's live quote; on
+ * the same order. Orders from the engine's gradedFromVersion on replay with the graded rule. Each event's replayed price is cross-checked against the engine's live quote; on
  * mismatch only the current price is trusted for that event.
  */
 export async function readEngineHistory(
@@ -54,9 +54,12 @@ export async function readEngineHistory(
   options: { registry?: Address } = {},
 ): Promise<EventHistory[]> {
   const registry = options.registry ?? null;
-  const [config, positionsAddress] = await Promise.all([
+  const [config, positionsAddress, graded, gradedFromVersion] = await Promise.all([
     client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'config' }),
     client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'positions' }),
+    // Engines before the graded-targets upgrade lack these reads: proportional throughout.
+    client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'gradedTargets' }).catch(() => false),
+    client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'gradedFromVersion' }).catch(() => 0n),
   ]);
   const eventIds = Array.from({ length: config.eventCount }, (_, k) => k);
   const [infos, quotes, texts, nextId] = await Promise.all([
@@ -105,6 +108,8 @@ export async function readEngineHistory(
   const ordered = steps.sort((a, b) => Number(a.version - b.version));
   for (const { id, p, kind, time, amount } of ordered) {
     try {
+      // Orders priced at or after the engine's switch used the graded rule.
+      market.targetRule = graded && p.stateVersion >= gradedFromVersion ? 'graded' : 'proportional';
       if (kind === 'buy') market.tradeOrder(p.mask, p.side, p.requestedWad);
       else market.applySale(p.mask, p.payoutsWad);
     } catch {

@@ -10,7 +10,14 @@ import {
   assertDistribution,
 } from "./fixed.js";
 import { eventIds, subsets, restrictPattern, marginal } from "./masks.js";
-import { buildTarget, targetBounds, isNoChange } from "./target.js";
+import {
+  buildTarget,
+  buildGradedTarget,
+  gradedTargetBounds,
+  targetBounds,
+  isNoChange,
+  type TargetRule,
+} from "./target.js";
 
 export interface MarketConfig {
   engineId: string;
@@ -18,6 +25,8 @@ export interface MarketConfig {
   liquidityWad: bigint;
   feeBps?: bigint;
   probabilityFloorWad?: bigint;
+  /** Consumer order rule; "graded" pays partial matches in equal steps. Default proportional. */
+  targetRule?: TargetRule;
 }
 export interface MarketSnapshot {
   engineId: string;
@@ -25,6 +34,7 @@ export interface MarketSnapshot {
   liquidityWad: bigint;
   feeBps: bigint;
   probabilityFloorWad: bigint;
+  targetRule?: TargetRule;
   version: bigint;
   blocks: { mask: number; valuesWad: bigint[] }[];
 }
@@ -71,6 +81,8 @@ export class LopmmMarket {
   readonly liquidityWad: bigint;
   readonly feeBps: bigint;
   readonly probabilityFloorWad: bigint;
+  /** Mutable so history replay can switch rule at the engine's recorded state version. */
+  targetRule: TargetRule;
   private blocks = new Map<number, bigint[]>();
   private stateVersion = 0n;
   constructor(config: MarketConfig) {
@@ -88,6 +100,7 @@ export class LopmmMarket {
     this.liquidityWad = config.liquidityWad;
     this.feeBps = config.feeBps ?? 0n;
     this.probabilityFloorWad = config.probabilityFloorWad ?? WAD / 50n;
+    this.targetRule = config.targetRule ?? "proportional";
     if (
       this.feeBps < 0n ||
       this.feeBps > 10000n ||
@@ -106,6 +119,7 @@ export class LopmmMarket {
       liquidityWad: this.liquidityWad,
       feeBps: this.feeBps,
       probabilityFloorWad: this.probabilityFloorWad,
+      targetRule: this.targetRule,
       version: this.stateVersion,
       blocks: [...this.blocks]
         .sort(([a], [b]) => a - b)
@@ -156,7 +170,11 @@ export class LopmmMarket {
     return softmaxWad(this.aggregate(mask), this.liquidityWad);
   }
   bounds(mask: number, side: number) {
-    return targetBounds(this.quote(mask), side, this.probabilityFloorWad);
+    return (this.targetRule === "graded" ? gradedTargetBounds : targetBounds)(
+      this.quote(mask),
+      side,
+      this.probabilityFloorWad,
+    );
   }
   private finish(
     mask: number,
@@ -252,7 +270,7 @@ export class LopmmMarket {
     targetProbabilityWad: bigint,
   ): OrderPreview {
     const quote = this.quote(mask);
-    const target = buildTarget(
+    const target = (this.targetRule === "graded" ? buildGradedTarget : buildTarget)(
       quote,
       side,
       targetProbabilityWad,

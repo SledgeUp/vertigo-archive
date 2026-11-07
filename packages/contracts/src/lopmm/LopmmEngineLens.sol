@@ -25,12 +25,15 @@ contract LopmmEngineLens {
         return Pricing.quote(config, mask, books);
     }
 
-    function bounds(uint256[] memory currentQuote, uint8 side, uint256 floor)
+    /// @param graded true for the graded (linear partial-match) target rule.
+    function bounds(uint256[] memory currentQuote, uint8 side, uint256 floor, bool graded)
         external
         pure
         returns (Pricing.Bounds memory)
     {
-        return Pricing.bounds(currentQuote, side, floor);
+        return graded
+            ? Pricing.gradedBounds(currentQuote, side, floor)
+            : Pricing.bounds(currentQuote, side, floor);
     }
 
     function settle(uint256[] memory payoutsWad, uint8[] memory outcomes)
@@ -49,9 +52,14 @@ contract LopmmEngineLens {
         uint8 side,
         uint256 requestedWad,
         uint64 version,
-        uint256 positionId
+        uint256 positionId,
+        bool graded
     ) external pure returns (Pricing.Preview memory, uint64, uint256) {
-        return (Pricing.previewOrder(config, mask, books, side, requestedWad), version, positionId);
+        return (
+            Pricing.previewOrder(config, mask, books, side, requestedWad, graded),
+            version,
+            positionId
+        );
     }
 
     function previewSell(

@@ -41,13 +41,17 @@ export async function readMarket(
 ): Promise<LopmmMarket> {
   const read = <F extends 'eventCount' | 'liquidityWad' | 'feeBps' | 'floorWad' | 'stateVersion'>(functionName: F) =>
     client.readContract({ address: engine, abi: lopmmEngineAbi, functionName, blockNumber });
-  const [eventCount, liquidityWad, feeBps, floorWad, stateVersion, books] = await Promise.all([
+  const [eventCount, liquidityWad, feeBps, floorWad, stateVersion, books, graded] = await Promise.all([
     read('eventCount'),
     read('liquidityWad'),
     read('feeBps'),
     read('floorWad'),
     read('stateVersion'),
     client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'selectedBooks', args: [mask], blockNumber }),
+    // Engines before the graded-targets upgrade have no such function: proportional rule.
+    client
+      .readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'gradedTargets', blockNumber })
+      .catch(() => false),
   ]);
   // The engine returns selected books in subsets(mask) order (size, then mask).
   const order = subsets(mask, eventCount);
@@ -58,6 +62,7 @@ export async function readMarket(
     liquidityWad,
     feeBps: BigInt(feeBps),
     probabilityFloorWad: floorWad,
+    targetRule: graded ? 'graded' : 'proportional',
     version: stateVersion,
     blocks: order
       .map((subset, k) => ({ mask: subset, valuesWad: [...books[k]!] }))

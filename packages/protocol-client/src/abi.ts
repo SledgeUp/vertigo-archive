@@ -199,6 +199,13 @@ export const lopmmEngineAbi = [
   },
   {
     "type": "function",
+    "name": "enableGradedTargets",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "eventCount",
     "inputs": [],
     "outputs": [
@@ -436,6 +443,32 @@ export const lopmmEngineAbi = [
         "name": "",
         "type": "address",
         "internalType": "contract CapacityGate"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "gradedFromVersion",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "gradedTargets",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
       }
     ],
     "stateMutability": "view"
@@ -1140,6 +1173,25 @@ export const lopmmEngineAbi = [
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "TargetRuleChanged",
+    "inputs": [
+      {
+        "name": "graded",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      },
+      {
+        "name": "fromVersion",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
       }
     ],
     "anonymous": false
@@ -6922,6 +6974,11 @@ export const lopmmEngineLensAbi = [
         "name": "floor",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "graded",
+        "type": "bool",
+        "internalType": "bool"
       }
     ],
     "outputs": [
@@ -7015,6 +7072,11 @@ export const lopmmEngineLensAbi = [
         "name": "positionId",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "graded",
+        "type": "bool",
+        "internalType": "bool"
       }
     ],
     "outputs": [

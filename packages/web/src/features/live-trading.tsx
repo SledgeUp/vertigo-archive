@@ -707,14 +707,22 @@ export function LiveTrading({
                   <thead>
                     <tr>
                       <th>Outcome</th>
+                      {legs.length > 1 && <th>Legs right</th>}
                       <th>Payout</th>
                       <th>Net</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {quote.rows.map((r: any) => (
+                    {[...quote.rows]
+                      .sort((a: any, b: any) => Number(b.payout) - Number(a.payout))
+                      .map((r: any) => (
                       <tr key={r.scenario}>
                         <td>{r.scenario}</td>
+                        {legs.length > 1 && (
+                          <td className="num">
+                            {[...String(r.scenario)].filter((c, i) => (c === "Y") === legs[i]?.yes).length} of {legs.length}
+                          </td>
+                        )}
                         <td className="num">{r.payout}</td>
                         <td
                           className={`num ${String(r.net).startsWith("-") ? "neg" : "pos"}`}
@@ -849,11 +857,15 @@ export function LiveTrading({
                     <thead>
                       <tr>
                         <th>Event outcomes</th>
+                        {p.legs.length > 1 && <th>Legs right</th>}
                         <th>Payout · vTEST</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {p.payoutsWad.map((value: string, pattern: number) => (
+                      {p.payoutsWad
+                        .map((value: string, pattern: number) => ({ value, pattern }))
+                        .sort((a: any, b: any) => (BigInt(b.value) > BigInt(a.value) ? 1 : BigInt(b.value) < BigInt(a.value) ? -1 : 0))
+                        .map(({ value, pattern }: { value: string; pattern: number }) => (
                         <tr key={pattern}>
                           <td>
                             {p.legs
@@ -863,7 +875,20 @@ export function LiveTrading({
                               )
                               .join(" · ")}
                           </td>
-                          <td>{formatUnits(BigInt(value), 18)}</td>
+                          {p.legs.length > 1 && (
+                            <td className="num">
+                              {
+                                p.legs.filter(
+                                  (leg: any, index: number) =>
+                                    (((pattern >> (p.legs.length - 1 - index)) & 1) === 1) === leg.yes,
+                                ).length
+                              }{" "}
+                              of {p.legs.length}
+                            </td>
+                          )}
+                          <td className="num">
+                            {Number(formatUnits(BigInt(value), 18)).toLocaleString(undefined, { maximumFractionDigits: 4 })}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

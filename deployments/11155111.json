@@ -6,7 +6,7 @@
   "deployedAtBlock": 12071512,
   "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
   "engineBeacon": "0xD6102a705f8Bdc36B3785bC66e68F6D3aBa2D298",
-  "engineImplementation": "0xfca11Dc20879B3b14116E627B56eDF7977E92922",
+  "engineImplementation": "0x88abdE07ACFBd32181e0022A65EC08b85888324a",
   "eventsCloseAt": 1794079212,
   "factory": "0xc3595CEaEBa470A637B836bb7d27bA0E3852AF8F",
   "gate": "0xE6BECBC57c16412cE9458507A9b2C1a104391446",
@@ -680,5 +680,52 @@
       "Tokyo Squad uniswap #9 0x04557263e99953aeff70c8981c2d008dbdbae64f0fd4f5f11ed240b25617116e",
       "New York Squad 1inch #8 0x2d543853f3d44f614c24f13b768c4030844e30a4ae365699fe76b5cd31fd0ca8"
     ]
+  },
+  "gradedTargets": {
+    "lens": "0xde028db7608312F3b37A17bC0d8c924A61800093",
+    "engineImplementation": "0x88abdE07ACFBd32181e0022A65EC08b85888324a",
+    "enginesSwitched": 12,
+    "date": "2026-11-07",
+    "note": "Graded (linear) target rule for multi-event orders: t_s = p and t_j \u221d q_j\u00b7w^{m_j} (m_j = correct legs), so payouts rise in equal steps with correct legs and all-wrong pays ~0. Single-event orders unchanged. Engines switch once (enableGradedTargets); positions bought earlier keep their stored payouts and history replays them with the proportional rule. 12 deployer-owned engines switched; praxxandraxxclub (owner B) unchanged.",
+    "transactions": {
+      "lens": "0x358a0ae61f447bc14859602fe4aac0f92e1ab23006e7503c09082ea9dd3d1dfa",
+      "engineImplementation": "0x2fad64b36720005bd1f03da392788c27c0df01a45f93e803c859c1d3b5729fe7",
+      "engineBeaconUpgrade": "0x36b812d81a0e292441d50e7064c3950ebad415b476e8f2aca6fc2c42516b37dc",
+      "enableMumbai": "0x0a5d141236ec68448cae2766c25295e04d0783fef161515b30b91ee8e01e2e97",
+      "enablePublic": "0xcb11b3e8d555117b4a9c5ad9b8961596618672e0f03920b7d2f8d866870769c3"
+    },
+    "liveParlays": {
+      "uniswap": {
+        "positionId": 22,
+        "events": [
+          1,
+          2,
+          5
+        ],
+        "tx": "0xa954cc7d35f941e0cca24ebc37419ec6152d9677381776d7b07cd46cb8529bd6",
+        "payoutsByCorrectLegs": [
+          "0.0000",
+          "1.9601",
+          "3.9201",
+          "5.8802"
+        ]
+      },
+      "oneinch": {
+        "positionId": 23,
+        "events": [
+          1,
+          2,
+          5
+        ],
+        "tx": "0xfebca737c2857fd6c3d16928302d0ffb2f7a7e6834d07ae87e11d4c8c574ebbf",
+        "paid": "2.98659",
+        "payoutsByCorrectLegs": [
+          "0.0000",
+          "1.9436",
+          "3.8873",
+          "5.8309"
+        ]
+      }
+    }
   }
 }

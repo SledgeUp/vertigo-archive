@@ -240,3 +240,39 @@ test("single-event sale is the exact inverse of its purchase and never refunds m
   assert.ok(m.applySale(1, again.payoutTable.map((row) => row.payoutWad)) > again.costWad);
   assert.throws(() => m.applySale(3, [0n, 0n, 0n, 0n]), RangeError);
 });
+
+test("graded rule pays partial matches in equal steps; singles and bounds behave", async () => {
+  const { matchingLegs, gradedTargetBounds, buildGradedTarget } = await import("../dist/index.js");
+  const graded = new LopmmMarket({ engineId: "g", eventCount: 8, liquidityWad: 100n * WAD, feeBps: 30n, targetRule: "graded" });
+  const b = graded.bounds(7, 7);
+  assert.ok(b.available);
+  const preview = graded.previewOrder(7, 7, (b.minimumPaidTargetWad + b.maximumTargetWad) / 2n);
+  const byMatches = new Map();
+  for (const row of preview.payoutTable) {
+    const m = matchingLegs(row.pattern, 7, 3);
+    const seen = byMatches.get(m);
+    if (seen === undefined) byMatches.set(m, row.payoutWad);
+    else assert.ok((seen > row.payoutWad ? seen - row.payoutWad : row.payoutWad - seen) < 1_000_000n);
+  }
+  // All wrong pays nothing once rounded to collateral units (only WAD rounding dust).
+  assert.ok(byMatches.get(0) < 1_000_000n);
+  const step = byMatches.get(1) - byMatches.get(0);
+  for (const m of [2, 3]) {
+    const d = byMatches.get(m) - byMatches.get(m - 1);
+    assert.ok((d > step ? d - step : step - d) * 1_000_000n < step, `step ${m}`);
+  }
+  // The maximum is exactly feasible; one quantum more is rejected.
+  assert.equal(graded.previewOrder(7, 7, b.maximumTargetWad).status, "priced");
+  assert.throws(() => graded.previewOrder(7, 7, b.maximumTargetWad + 1n), RangeError);
+  // Single-event orders are identical to the proportional rule.
+  const plain = new LopmmMarket({ engineId: "g", eventCount: 8, liquidityWad: 100n * WAD, feeBps: 30n });
+  assert.deepEqual(
+    graded.previewOrder(1, 1, p("0.6")).payoutTable,
+    plain.previewOrder(1, 1, p("0.6")).payoutTable,
+  );
+  // Never clamps: below the floor is rejected, not adjusted.
+  const q = plain.quote(7);
+  assert.throws(() => buildGradedTarget(q, 7, gradedTargetBounds(q, 7, WAD / 50n).maximumTargetWad + 1n, WAD / 50n), RangeError);
+  // The rule travels with snapshots.
+  assert.equal(LopmmMarket.fromSnapshot(graded.snapshot()).targetRule, "graded");
+});
