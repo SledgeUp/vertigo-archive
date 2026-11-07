@@ -52,8 +52,8 @@ labelled demo human ID):
 
 | Contract | Address |
 | --- | --- |
-| LopmmEngineLens | [`0xc88F…22f7`](https://sepolia.etherscan.io/address/0xc88F9d760A220a91a37B1E7f62b497133B5122f7#code) |
-| LopmmEngine implementation (beacon) | [`0xfca1…2922`](https://sepolia.etherscan.io/address/0xfca11Dc20879B3b14116E627B56eDF7977E92922#code) |
+| LopmmEngineLens (sell rollout; current: [`0xde02…0093`](https://sepolia.etherscan.io/address/0xde028db7608312F3b37A17bC0d8c924A61800093#code)) | [`0xc88F…22f7`](https://sepolia.etherscan.io/address/0xc88F9d760A220a91a37B1E7f62b497133B5122f7#code) |
+| LopmmEngine implementation (sell rollout; current: [`0x88ab…324a`](https://sepolia.etherscan.io/address/0x88abdE07ACFBd32181e0022A65EC08b85888324a#code), graded payouts) | [`0xfca1…2922`](https://sepolia.etherscan.io/address/0xfca11Dc20879B3b14116E627B56eDF7977E92922#code) |
 | VertigoPositions implementation (beacon) | [`0x9ecb…9270`](https://sepolia.etherscan.io/address/0x9ecba35B39Fa051B56d67ED3Df3fb52fE9ed9270#code) |
 | VertigoUniswapHook (sell-capable) | [`0xDeC8…E888`](https://sepolia.etherscan.io/address/0xDeC8924f6668e00bFa6114823F13f9B9F42AE888#code) |
 
