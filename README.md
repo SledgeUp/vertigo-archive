@@ -1,6 +1,6 @@
 # Vertigo
 
-Prediction markets for friend groups. Each squad has its own funded engine; users combine up to three events, review every possible payout and buy a position NFT. Single-event positions can be sold before close. Held positions settle against their stored payout table.
+Prediction markets for friend groups. Each squad has its own funded engine; users combine up to three events, review every possible payout and buy a position NFT. Single-event positions can be sold before close. Held positions settle against their stored payout table. Upgraded engines use graded multi-event payouts: each correct prediction adds the same increment, with a possible base payout on previously traded books. Older positions keep their purchased terms.
 
 **[Read the complete plain-language technical guide](docs/HOW_VERTIGO_WORKS.md)** — maths, pricing, liquidity, 1inch, Uniswap hooks, identity and resolution.
 

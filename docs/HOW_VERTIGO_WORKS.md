@@ -2,7 +2,7 @@
 
 A plain-language technical guide to the platform, pricing maths, liquidity, 1inch Aqua and SwapVM, Uniswap v4 hooks, identity and settlement. Implementation snapshot: 7 November 2026. The deployed contract addresses come from [the deployment manifest](../deployments/11155111.json); an old transaction may refer to an older implementation behind the same proxy.
 
-Vertigo gives friends a funded prediction space. A person chooses one to three event outcomes, sets a maximum spend, reviews every possible payout, and buys a position NFT. Both trading venues use the same engine. A position can pay something when only part of the prediction matches, and sometimes even when none of its selected sides match. The displayed payout table is the contract, rather than a promise that only a perfect match pays.
+Vertigo gives friends a funded prediction space. A person chooses one to three event outcomes, sets a maximum spend, reviews every possible payout, and buys a position NFT. Both trading venues use the same engine. On engines using the new graded rule, every additional correct prediction adds the same payout increment, apart from rounding. On a fresh book, no correct predictions pays zero after token rounding. Earlier correlated trades can leave a common base payout even under this rule. Old positions keep their original payouts. The displayed table always shows the actual contract values.
 
 ## Reading map
 
@@ -81,7 +81,7 @@ For A Yes + B Yes, we process three books: A, B and AB. For A+B+C, we process se
 
 1. Read the current combination distribution.
 2. Find a feasible target for the chosen combination that fits the user's spending limit.
-3. Keep that chosen target fixed and distribute the remaining probability across other combinations in proportion to their current weights.
+3. On graded engines, keep that chosen target fixed and raise other combinations according to how many selected predictions they get right, using the weighting rule below. Older engines use the proportional rule.
 4. Calculate the target's single-event and pair-event totals (its marginals).
 5. Process smaller books first, then larger ones. At each step, account for updates already made through smaller books, so the larger book adds the required combination adjustment.
 6. Sum the paid book costs and add the fee. Store all resulting scenario payouts in the position NFT.
@@ -94,11 +94,22 @@ Three selected events produce 26 share entries: 3×2 single entries + 3×4 pair 
 
 Changes in shared lower-order blocks also reprice connected books. We do not discover correlations by reading the wording of an event, and we do not always multiply independent probabilities. After a combination trade, the joint probability can differ from the product of the single-event probabilities. The model is not a claim that all overlapping books always form one globally consistent probability distribution.
 
-Here is the same target step written as a small equation. If the selected outcome currently has weight p and the purchase targets weight r, another outcome with old weight q gets:
+### The new graded target rule
+
+Let q[j] be a combination's current probability, s the selected combination, k the number of selected events, m[j] the number of predictions combination j gets right, and r the requested new probability of s. Solve for a multiplier w ≥ 1:
 
 ```text
-New weight of that other outcome = q × (1 − r) / (1 − p)
+Z = sum over all combinations j of q[j] × w^m[j]
+q[s] × w^k = r × Z
+Target[s] = r
+Target[j other than s] = (1 − r) × q[j] × w^m[j] / sum(other weighted entries)
 ```
+
+More matching predictions means another factor of w. Logarithmic pricing turns multiplication by w into an additive payout increment. The underlying single/pair/triple LOPMM route stays the same; this changes the target distribution it receives. Both TypeScript and Solidity solve w using the same 96-step integer search and allocate rounding remainders deterministically.
+
+Payouts form an approximately linear ladder: **base + correct predictions × increment**. On fresh books the base rounds to zero. It is not universally zero after past correlated trades: the subset books can add a common offset. For example, a fresh b=100 book first receives a legacy AB Yes/Yes trade targeting 50%, then switches to graded. An ABC Yes/Yes/Yes trade targeting the midpoint of its feasible bounds pays approximately **16.64 / 51.70 / 86.76 / 121.82** for 0 / 1 / 2 / 3 correct. The equal increments are preserved; the base remains. This is covered by a regression test and [saved evidence](qa/graded-reconciliation.json). Zero matches does not necessarily mean zero gross payout or zero loss.
+
+The **legacy proportional rule** instead sets each other target to `q[j] × (1 − r) / (1 − q[s])`. It usually gives a common payout to every non-selected combination. It remains relevant to older NFTs and engines that have not opted in.
 
 For each subset, let t[i] be its target outcome weight and Qbefore[i] its aggregate score after smaller subsets have already been updated. Ignoring integer rounding for readability:
 
@@ -110,13 +121,28 @@ Qafter[i] = Qbefore[i] + delta[i]
 
 Subtracting the minimum makes every purchased delta nonnegative. The engine charges the cost-function increase for that step. It then stores each own block relative to a zero baseline: subtracting a common constant leaves its quoted probabilities unchanged. That storage cleanup does not rewrite a previous NFT's purchased payout table.
 
-The current demo floor is 2% per outcome pattern, including all eight patterns in a three-leg book. This bounds feasible targets; it is not a promise that an observed real-world event is at least 2% likely. The app rejects impossible targets rather than quietly changing them.
+The current demo floor is 2% per outcome pattern, including all eight patterns in a three-leg book. This bounds feasible targets; it is not a promise that an observed real-world event is at least 2% likely. The app rejects impossible targets rather than quietly changing them. Graded engines find their maximum feasible target with a 64-step integer search. For a fresh three-event book the maximum is about 38.67%, versus 86% under the proportional rule: the all-wrong weight reaches the floor sooner.
 
 Budget conversion scans 128 candidate targets by default, then tries up to 64 refinement points toward the next grid interval. It does not assume costs are globally monotonic or claim a mathematically optimal continuous allocation. The API cross-checks its result with the contract at the same block; execution rejects changed state or an excessive payment.
 
-## 4. A reproducible two-event example
+## 4. Reproducible examples
 
-Take two initially untouched events A and B. Choose A Yes + B Yes and move that combination's quoted probability from 25% to 50%. For easy numbers, use b=1 and the current 0.3% fee. This is an illustrative depth setting, not the b=100 used by our new demo pools.
+### Current graded rule: three events
+
+Start with three untouched events, depth b=100, a 0.3% fee and the 2% floor. Select Yes/Yes/Yes and target 15%, up from 12.5%. The code produces a premium of 19.412303 vTEST and fee of 0.058237, giving **19.470540 paid**. This is an explicit probability-target example, not a promise that a 15-token budget buys this target.
+
+| Correct predictions | Gross payout | Net after payment |
+|---|---:|---:|
+| 0 | 0.000000 | −19.470540 |
+| 1 | 12.548152 | −6.922388 |
+| 2 | 25.096305 | +5.625765 |
+| 3 | 37.644458 | +18.173918 |
+
+For this fresh book each additional match adds about 12.548153. All three one-match combinations share a level, as do the three two-match combinations. The app computes the budget's feasible target first and then shows the complete contract-checked table. Actual live books have their own prices and history.
+
+### Legacy proportional rule: two events
+
+This explains old positions; it is not the default rule on upgraded engines. Take two initially untouched events A and B. Choose A Yes + B Yes and move that combination's quoted probability from 25% to 50%. For easy numbers, use b=1 and the current 0.3% fee. This is an illustrative depth setting, not the b=100 used by our new demo pools.
 
 The target distribution is:
 
@@ -136,9 +162,15 @@ The pricing steps cost approximately 0.405465 for A, 0.405465 for B and 0.287682
 | Yes | No | 0.693147 | −0.408762 |
 | Yes | Yes | 1.791759 | +0.689850 |
 
-Partial matches can pay, but receiving a payout is not necessarily a profit. Here even No/No pays: the AB adjustment includes a hedge contribution for that scenario. This is the actual model's outcome, not a typo. Other positions can have different or zero partial-match payouts. Always show the full payout table; do not describe Vertigo as a fixed-odds, all-or-nothing accumulator.
+Partial matches can pay, but receiving a payout is not necessarily a profit. Here even No/No pays: the AB adjustment includes a hedge contribution for that scenario. This is the legacy rule's outcome, not a typo. Other positions can have different or zero partial-match payouts. Always show the full payout table; do not describe Vertigo as a fixed-odds, all-or-nothing accumulator.
 
 After this update, A Yes and B Yes each quote about 66.67%, while Yes/Yes quotes 50%. Multiplying the singles would give about 44.44%, demonstrating why the joint book matters.
+
+### What runs onchain and what runs offchain?
+
+The API reads a pinned block and calculates candidate probability targets offchain to fit the spending limit. It runs the TypeScript model, then checks the chosen quote against the Solidity engine at the same block. The deployed engine independently constructs the target (including the graded multiplier and floor bound), routes the subset-book updates, computes cost, fees and every payout, checks identity/capacity and reserves, and stores the purchased table. The UI does not substitute a different payout schedule. At claim, the contract selects or averages the stored payout for the final outcomes.
+
+Each engine opts in once. `gradedFromVersion` is the first pre-trade state version using the graded rule; enabling it does not increment that version. Mumbai switched at version 23. Position #22 and later use it, while earlier NFTs retain their terms. Chart replay chooses the rule at each historical trade version. Twelve engines have opted in; `praxxandraxxclub` remains proportional until its owner calls `enableGradedTargets()` on its engine. Its existing NFTs would still keep their purchased tables.
 
 ## 5. Where does liquidity actually go?
 

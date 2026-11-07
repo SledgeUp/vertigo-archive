@@ -16,6 +16,7 @@ Start with **[How Vertigo works](HOW_VERTIGO_WORKS.md)** for the complete explan
 | Inspect 1inch call traces and public evidence | [1inch live integration](1inch/LIVE_INTEGRATION.md) |
 | Inspect Uniswap call traces and public evidence | [Uniswap live integration](uniswap/LIVE_INTEGRATION.md) |
 | Reproduce pricing validation | [Pricing policy](protocol/PRICING.md), [Solidity arithmetic](protocol/SOLIDITY_PRICING.md), [validation report](protocol/PRICING_VALIDATION.json) |
+| Check graded payouts, old positions and mixed-history behavior | [Reconciliation checks](qa/GRADED_RECONCILIATION.md), [position 15 audit](qa/POSITION_15_AND_UX.md) |
 | Locate code and package boundaries | [Repository map](../REPO_STRUCTURE.md) |
 
 ## Evidence and provenance

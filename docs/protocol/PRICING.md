@@ -27,7 +27,7 @@ than an absolute Q/b cap. Liquidity must be at least 10^12 WAD units (one microt
 and at most uint128.max/1024; purchased entries and canonical blocks fit uint128.
 These are TS model limits, not a proof of Solidity gas/numeric compatibility.
 
-## Q1: reject infeasible targets instead of clamping
+## Q1: legacy proportional targets; reject instead of clamping
 
 Let q be the exactly WAD-normalized current selected-book quote, s the chosen
 pattern, e the floor (default 0.02), and R = WAD - q[s]. For a paid order:
@@ -59,6 +59,38 @@ The floor is guaranteed for the submitted paid full target, not every future
 related book after unpaid repricing. If a later quote has entries below the floor,
 unchanged previews remain free, but an increasing paid path may be unavailable.
 Expose that result; do not invent liquidity or change probabilities behind the UI.
+
+## Q1b: graded (linear) targets for multi-event orders (2026-11-07)
+
+The proportional rule above raises only the chosen pattern and scales every other pattern by the
+same factor, so every non-chosen outcome of a parlay paid the same. Engines that switch with the
+owner's one-time `enableGradedTargets()` use the graded rule for orders priced at or after their
+`gradedFromVersion` (all deployer-owned Sepolia engines are switched):
+
+- Pin the chosen pattern to the requested p, as before. Let m_j count the legs pattern j gets
+  right. The other entries are proportional to q_j·w^{m_j}, where w ≥ 1 solves
+  q_s·w^k = p·Σ_j q_j·w^{m_j} (a fixed 96-step integer bisection) and the weights are distributed
+  over WAD − p with the same largest-remainder allocation.
+- Since LMSR payouts are ≈ b·ln(t_j/q_j), payouts rise in equal steps with the number of correct
+  legs, apart from integer rounding. All-wrong pays only WAD rounding dust on a fresh book,
+  but historical subset-book offsets can leave a positive common base. Example (fresh b=100,
+  fee=30 bps, 3-leg YYY, p=0.15): 0 / 12.548152 / 25.096305 / 37.644458 vTEST for
+  0 / 1 / 2 / 3 correct, after six-decimal rounding; payment 19.470540.
+  Counterexample to a universal zero base: proportional AB Yes/Yes at p=0.5 on a fresh b=100
+  book, then graded ABC Yes/Yes/Yes at the midpoint of its bounds, pays approximately
+  16.64 / 51.70 / 86.76 / 121.82. The mixed-history regression in `market.test.mjs` preserves
+  this behavior. See [reconciliation evidence](../qa/graded-reconciliation.json).
+- Infeasible orders are rejected, never clamped. The feasible maximum is the largest p whose graded
+  target keeps every entry at or above the floor, found by a fixed 64-step bisection; it is lower
+  than the proportional maximum on a fresh book because the all-wrong pattern reaches the floor sooner
+  (three legs: 0.386716604939951228, versus 0.86 with proportional targets).
+- Single-event orders are identical under both rules, so sales and their history are unaffected.
+- Stored position payouts never change; history replay prices each order with the rule in force
+  at its state version.
+
+The TS (`gradedTargetOrNull`, `gradedTargetBounds`) and Solidity (`LopmmPricing.gradedTarget`,
+`gradedBounds`) implementations share every integer step; the parity suite checks 1,657 graded
+orders and their feasible maxima exactly.
 
 ## Budget conversion: do not use binary search
 

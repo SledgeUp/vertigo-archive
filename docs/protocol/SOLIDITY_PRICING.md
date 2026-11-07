@@ -1,7 +1,6 @@
 # Solidity LOPMM pricing
 
-Implemented in `packages/contracts/src/lopmm`, on
-`codex/engine-a-solidity-pricing`, based on `origin/main` (20f1f06).
+Implemented in `packages/contracts/src/lopmm` and deployed through the engine/lens boundary. Updated for graded targets on 7 November 2026.
 
 `WadMath` implements bounded log/exp and largest-remainder allocation;
 `EventMasks` defines subset ordering and marginal projection; `LopmmPricing`
@@ -32,6 +31,12 @@ rerouting within eight probability-WAD quanta. Historical purchased deltas remai
 immutable after canonical book changes. General cost monotonicity is disproven;
 budget search stays offchain on the documented bounded candidate grid.
 
+## Target rule and upgrade boundary
+
+`LopmmEngineLens` receives the engine's graded flag. Both rule paths calculate their own target onchain; the API cannot supply an arbitrary payout table. `gradedTarget` solves the multiplier in 96 fixed integer steps; `gradedBounds` finds the feasible maximum in 64. Largest-remainder allocation matches TypeScript exactly. The subset-book cost and share route is unchanged.
+
+Graded payouts increase by approximately equal increments per matching leg. A fresh book has only rounding dust at zero matches; previous correlated trades can leave a positive common base. See [policy and examples](PRICING.md#q1b-graded-linear-targets-for-multi-event-orders-2026-11-07). A one-time owner opt-in records `gradedFromVersion`, and history replay applies the correct rule to each pre-trade version. Existing NFT tables and single-event sale math remain unchanged.
+
 ## Reproducible validation
 
 From the root, `pnpm contracts:test` builds the TS core, generates 10,000 inputs
@@ -40,7 +45,7 @@ Generated binary batches and their checksummed manifest are ignored artifacts;
 regenerate them before invoking `forge test` directly on a fresh checkout.
 
 Seed 20261106 covers event counts 1–8 and leg counts 1–3: 6,667 distribution
-previews and 3,333 consumer-order previews, including 1,126 no-ops. One hundred
+previews and 3,333 consumer-order previews, including 1,086 no-ops and 1,657 graded orders with exact feasible maxima. One hundred
 Foundry batches compare every preview field exactly, including paid deltas,
 canonical next books, effective quotes, rounded payments and all scenario payouts.
 Unit tests cover V1–V3, impossible targets, invalid domains, dust, connected
@@ -48,16 +53,8 @@ repricing, noncontiguous masks, all 27 three-leg resolution combinations and
 log/exp fuzz round trips. Parity measures agreement with TS; the separate
 70-digit Decimal reference remains the independent numerical accuracy check.
 
-## Execution limits and next integration
+## Execution boundary and limits
 
-Measured pure pricing calls cost about 160k gas for one leg, 557k for two and
-2.45m for three (exact measurements in the validation report). This includes the
-quoter call/ABI overhead, but excludes storage writes, collateral movement,
-position creation, signatures and SwapVM execution. Optimize only while
-preserving the parity suite.
+Pricing remains in a separate deployed lens to keep the engine implementation within the runtime-size limit. Both the stock SwapVM Extruction route and Uniswap v4 custom-accounting hook enter the same engine and enforce its pricing, capacity and reserve checks. See [the full integration guide](../HOW_VERTIGO_WORKS.md).
 
-The quoter runtime is about 10.2 KB. The existing router is already about
-20.5 KB: do not assume both can be inlined within EIP-170's 24,576-byte limit.
-Keep a thin custom SwapVM instruction and a separately designed engine boundary.
-Numerical parity does not implement that instruction, production custody or the
-application provider. Team B's application remains explicitly in fixture mode.
+Earlier pure proportional pricing gas measurements are historical and do not describe the added graded searches. The current test suite checks the upgraded execution paths, including a fork rehearsal of both venues. Numerical parity establishes arithmetic agreement, not a general economic safety theorem.

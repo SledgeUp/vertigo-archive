@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { addresses, publicClient } from "../lib/config";
 import { loadEngines, loadSystem, type EngineView, type SystemView } from "../lib/data";
-import { same, usdc } from "../lib/format";
+import { same, timeIst, usdc } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { Dashboard } from "./Dashboard";
 import { CreateEvents, ParlayBuilder, ResolvePanel } from "./Events";
@@ -97,7 +97,7 @@ export function AdminConsole() {
             {loading ? "Syncing…" : "Sync chain state"}
           </button>
           <span className="v-coord">
-            {syncedAt ? `Synced ${syncedAt.toLocaleTimeString()}` : "Not synced yet"}
+            {syncedAt ? `Synced ${timeIst(syncedAt)}` : "Not synced yet"}
           </span>
           <span className="v-coord">
             Factory <AddressLink address={addresses.factory} />

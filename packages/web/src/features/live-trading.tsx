@@ -5,6 +5,7 @@ import {
   createPublicClient,
   custom,
   formatUnits,
+  parseUnits,
   erc20Abi,
   parseAbi,
   type Address,
@@ -15,6 +16,7 @@ import { sepolia } from "viem/chains";
 import { createClient } from "@vertigo/protocol-client";
 import { displayName } from "@vertigo/design";
 import { SquadGlobe } from "../components/SquadGlobe";
+import { SquadPicker } from "../components/SquadPicker";
 import { LiveMarketGrid } from "../components/LiveMarketGrid";
 import { LIVE_ENGINES, loadEngineHistory } from "../lib/event-history";
 import { addMarketLeg } from "../lib/trading-selection";
@@ -771,27 +773,51 @@ export function LiveTrading({
                   {warning}
                 </p>
               ))}
+              <p className="fine">
+                {quote.targetRule === "graded"
+                  ? "Graded contract payouts: each correct leg adds the same increment. Read the zero-match row too; a base payout can remain on previously traded books."
+                  : quote.targetRule === "proportional"
+                    ? "Legacy payouts: partial outcomes can share a base payout. Review every scenario before buying."
+                    : "Review every outcome below. These payouts are fixed when you buy."}
+              </p>
               <div className="payout-scroll">
                 <table>
                   <thead>
                     <tr>
                       <th>Outcome</th>
+                      {quote.legs.length > 1 && <th>Legs right</th>}
                       <th>Payout</th>
                       <th>Net</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {quote.rows.map((r: any) => (
-                      <tr key={r.scenario}>
-                        <td>{r.scenario}</td>
-                        <td className="num">{r.payout}</td>
-                        <td
-                          className={`num ${String(r.net).startsWith("-") ? "neg" : "pos"}`}
-                        >
-                          {r.net}
-                        </td>
-                      </tr>
-                    ))}
+                    {[...quote.rows]
+                      .sort((a: any, b: any) => {
+                        const x = parseUnits(a.payout, 6);
+                        const y = parseUnits(b.payout, 6);
+                        return x < y ? 1 : x > y ? -1 : 0;
+                      })
+                      .map((r: any) => (
+                        <tr key={r.scenario}>
+                          <td>{r.scenario}</td>
+                          {quote.legs.length > 1 && (
+                            <td className="num">
+                              {
+                                [...String(r.scenario)].filter(
+                                  (c, i) => (c === "Y") === quote.legs[i]?.yes,
+                                ).length
+                              }{" "}
+                              of {quote.legs.length}
+                            </td>
+                          )}
+                          <td className="num">{r.payout}</td>
+                          <td
+                            className={`num ${String(r.net).startsWith("-") ? "neg" : "pos"}`}
+                          >
+                            {r.net}
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
@@ -907,7 +933,9 @@ export function LiveTrading({
           shownPositions.length === 0 && (
             <div className="empty-state">
               {wallet
-                ? "No positions in this squad yet. Choose a market to make your first prediction."
+                ? portfolioScope === "all"
+                  ? "No positions yet. Choose a market to make your first prediction."
+                  : "No positions in this squad yet. Choose a market to make your first prediction."
                 : "Connect a wallet to see its positions."}
             </div>
           )}
@@ -938,6 +966,15 @@ export function LiveTrading({
               <p className="fine">
                 Paid {formatUnits(BigInt(p.paidUsdc), 6)} vTEST
               </p>
+              {p.legs.length > 1 && (
+                <p className="fine">
+                  {p.payoutRule === "graded"
+                    ? "Graded payout rule · fixed at purchase"
+                    : p.payoutRule === "proportional"
+                      ? "Legacy payout rule · original terms preserved"
+                      : "Stored contract payouts · fixed at purchase"}
+                </p>
+              )}
               <details className="position-payouts">
                 <summary>Possible payouts</summary>
                 <div className="payout-scroll">
@@ -945,30 +982,69 @@ export function LiveTrading({
                     <thead>
                       <tr>
                         <th>Event outcomes</th>
+                        {p.legs.length > 1 && <th>Legs right</th>}
                         <th>Payout · vTEST</th>
                         <th>Net · vTEST</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {p.payoutsWad.map((value: string, pattern: number) => (
-                        <tr key={pattern}>
-                          <td>
-                            {p.legs
-                              .map(
-                                (leg: any, index: number) =>
-                                  `#${leg.eventId} ${(pattern >> (p.legs.length - 1 - index)) & 1 ? "Yes" : "No"}`,
-                              )
-                              .join(" · ")}
-                          </td>
-                          <td>{formatUnits(BigInt(value) / 10n ** 12n, 6)}</td>
-                          <td>
-                            {formatUnits(
-                              BigInt(value) / 10n ** 12n - BigInt(p.paidUsdc),
-                              6,
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                      {p.payoutsWad
+                        .map((value: string, pattern: number) => ({
+                          value,
+                          pattern,
+                        }))
+                        .sort((a: any, b: any) =>
+                          BigInt(b.value) > BigInt(a.value)
+                            ? 1
+                            : BigInt(b.value) < BigInt(a.value)
+                              ? -1
+                              : 0,
+                        )
+                        .map(
+                          ({
+                            value,
+                            pattern,
+                          }: {
+                            value: string;
+                            pattern: number;
+                          }) => (
+                            <tr key={pattern}>
+                              <td>
+                                {p.legs
+                                  .map(
+                                    (leg: any, index: number) =>
+                                      `#${leg.eventId} ${(pattern >> (p.legs.length - 1 - index)) & 1 ? "Yes" : "No"}`,
+                                  )
+                                  .join(" · ")}
+                              </td>
+                              {p.legs.length > 1 && (
+                                <td className="num">
+                                  {
+                                    p.legs.filter(
+                                      (leg: any, index: number) =>
+                                        (((pattern >>
+                                          (p.legs.length - 1 - index)) &
+                                          1) ===
+                                          1) ===
+                                        leg.yes,
+                                    ).length
+                                  }{" "}
+                                  of {p.legs.length}
+                                </td>
+                              )}
+                              <td>
+                                {formatUnits(BigInt(value) / 10n ** 12n, 6)}
+                              </td>
+                              <td>
+                                {formatUnits(
+                                  BigInt(value) / 10n ** 12n -
+                                    BigInt(p.paidUsdc),
+                                  6,
+                                )}
+                              </td>
+                            </tr>
+                          ),
+                        )}
                     </tbody>
                   </table>
                 </div>
@@ -1046,18 +1122,16 @@ export function LiveTrading({
           busy={busy}
           onTrade={onTrade}
           picker={
-            <select
-              aria-label="Selected squad"
+            <SquadPicker
               value={engine}
               disabled={busy}
-              onChange={(e) => setEngine(e.target.value)}
-            >
-              {engines.map((e: any) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                </option>
-              ))}
-            </select>
+              onChange={setEngine}
+              options={engines.map((e: any) => ({
+                id: e.id,
+                name: e.name,
+                note: e.id === "public" ? "Public pool" : undefined,
+              }))}
+            />
           }
         >
           <Squads

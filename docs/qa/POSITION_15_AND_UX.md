@@ -13,9 +13,9 @@ The very small differences between the seven non-YYY raw WAD values disappear at
 
 ## Why this happens
 
-The current target rule raises the chosen joint outcome and scales all other outcome weights proportionally. In logarithmic pricing, all those other patterns therefore have the same aggregate log-ratio change. The lower-order and combination adjustments add together into approximately a common base payout plus an extra payout for the selected joint pattern. Intermediate book contributions can cancel: counting matching legs does not determine the final payout.
+The legacy proportional target rule used for this purchase raises the chosen joint outcome and scales all other outcome weights proportionally. In logarithmic pricing, all those other patterns therefore have the same aggregate log-ratio change. The lower-order and combination adjustments add together into approximately a common base payout plus an extra payout for the selected joint pattern. Intermediate book contributions can cancel: counting matching legs does not determine the final payout.
 
-Thus the consumer target rule is not a graded "one match earns less than two matches" payout rule. A partial payout is allowed, but not necessarily proportional to how many predictions match. NNN paying something is consistent with the bought payout table, and can still be a loss. Changing to a graded table with NNN = 0 is an economic-policy change that needs a new target construction, parity tests, reserve checks and contract review. Existing NFTs must retain their purchased terms.
+Thus this legacy consumer target rule is not a graded "one match earns less than two matches" payout rule. A partial payout is allowed, but not necessarily proportional to how many predictions match. NNN paying something is consistent with the bought payout table, and can still be a loss. The subsequent graded upgrade changes new purchases on opted-in engines and has its own parity and reserve tests. It gives equal increments per correct leg; a zero all-wrong payout is assured only for the demonstrated fresh-book cases, not all mixed histories. Existing NFTs retain their purchased terms. See [current policy](../protocol/PRICING.md#q1b-graded-linear-targets-for-multi-event-orders-2026-11-07) and [reconciliation evidence](graded-reconciliation.json).
 
 ## UX changes
 

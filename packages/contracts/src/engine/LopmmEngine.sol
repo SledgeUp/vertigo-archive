@@ -100,6 +100,7 @@ contract LopmmEngine {
     event Claimed(uint256 indexed positionId, address indexed owner, uint256 amountUsdc);
     event ExcessWithdrawn(address indexed to, uint256 amountUsdc);
     event VenueChanged(uint8 mode, address hook);
+    event TargetRuleChanged(bool graded, uint64 fromVersion);
     event PositionSold(
         uint256 indexed positionId,
         address indexed seller,
@@ -134,6 +135,11 @@ contract LopmmEngine {
     uint8 public venueMode;
     /// @notice The Uniswap v4 hook allowed to call tradeFromHook.
     address public uniswapHook;
+    /// @notice True once the owner switched multi-event orders to the graded target rule, where
+    /// payouts rise in equal steps with the number of correct legs. Positions bought before keep
+    /// their stored payouts; gradedFromVersion is the first stateVersion priced with the new rule.
+    bool public gradedTargets;
+    uint64 public gradedFromVersion;
 
     /// @notice Pure sell pricing and preview encoding, fixed per implementation.
     LopmmEngineLens public immutable lens;
@@ -270,7 +276,16 @@ contract LopmmEngine {
 
     /// @notice Feasible requested-probability interval for one side of a selection.
     function bounds(uint16 mask, uint8 side) external view returns (Pricing.Bounds memory) {
-        return lens.bounds(quote(mask), side, floorWad);
+        return lens.bounds(quote(mask), side, floorWad, gradedTargets);
+    }
+
+    /// @notice One-time, owner-only switch to the graded target rule for new orders.
+    function enableGradedTargets() external {
+        if (msg.sender != owner) revert Unauthorized();
+        if (gradedTargets) revert InvalidConfiguration();
+        gradedTargets = true;
+        gradedFromVersion = stateVersion;
+        emit TargetRuleChanged(true, stateVersion);
     }
 
     /// @notice Read-only preview against authoritative state, with the version to bind.
@@ -291,7 +306,8 @@ contract LopmmEngine {
                         side,
                         requestedWad,
                         stateVersion,
-                        positions.nextId()
+                        positions.nextId(),
+                        gradedTargets
                     )
                 )
             );
@@ -428,8 +444,9 @@ contract LopmmEngine {
         if (expected != stateVersion) revert StaleState(expected, stateVersion);
         _requireOpen(mask);
 
-        (Pricing.Preview memory p,,) =
-            lens.previewOrder(config(), mask, selectedBooks(mask), side, requested, 0, 0);
+        (Pricing.Preview memory p,,) = lens.previewOrder(
+            config(), mask, selectedBooks(mask), side, requested, 0, 0, gradedTargets
+        );
         if (p.status != Pricing.Status.Priced) revert NotPriced(p.status);
         payment = p.totalPaymentUsdc;
         if (expectedPayment != 0 && payment != expectedPayment) revert InvalidSwap();

@@ -239,6 +239,7 @@ it("quotes the typed amount for the verified human and preserves router/receipt 
     totalPaymentUsdc: 4990000n,
     maxPaymentUsdc: 5000000n,
     allowance: { remainingUsdc: 10000000n },
+    preview: { nextSnapshot: { targetRule: "graded" } },
     quote: {
       schemaVersion: "0.1.0",
       mode: "live",
@@ -283,6 +284,7 @@ it("quotes the typed amount for the verified human and preserves router/receipt 
   });
   expect(q).toMatchObject({
     owner: a,
+    targetRule: "graded",
     total: "4.99",
     budget: "5",
     totalPaymentUsdc: "4990000",
@@ -342,7 +344,11 @@ it("does not persist a quote rejected by the live router", async () => {
 it("reads current NFT holdings and enables settlement for payable and zero-payout positions", async () => {
   const { live } = setup();
   const read = mocks.client.readContract.getMockImplementation()!;
-  mocks.client.readContract.mockImplementation((args: any) => args.functionName === "eventText" ? Promise.resolve("Example event") : read(args));
+  mocks.client.readContract.mockImplementation((args: any) =>
+    args.functionName === "eventText"
+      ? Promise.resolve("Example event")
+      : read(args),
+  );
   mocks.readPositionsOf.mockResolvedValue([
     {
       positionId: 1n,
@@ -470,6 +476,7 @@ function okQuote() {
     totalPaymentUsdc: 4990000n,
     maxPaymentUsdc: 5000000n,
     allowance: { remainingUsdc: 10000000n },
+    preview: { nextSnapshot: { targetRule: "graded" } },
     quote: {
       schemaVersion: "0.1.0",
       mode: "live",
@@ -520,6 +527,7 @@ it("prepares a Uniswap v4 trade when the operator switched the engine to Uniswap
   );
   expect(q).toMatchObject({
     venue: "uniswap",
+    targetRule: "graded",
     transaction: { to: b, data: "0x3333" },
     approvals: [
       { kind: "erc20", amount: "4990000" },
@@ -548,4 +556,43 @@ it("ignores any venue the member sends; 1inch and dual-venue engines quote on 1i
   });
   expect((await live.quote(session, forced)).venue).toBe("oneinch");
   expect(mocks.buildUniswapTrade).not.toHaveBeenCalled();
+});
+
+it("labels purchased rules by the switch version without rewriting stored payouts", async () => {
+  const { live } = setup();
+  const read = mocks.client.readContract.getMockImplementation()!;
+  mocks.client.readContract.mockImplementation((args: any) => {
+    if (args.functionName === "gradedTargets") return Promise.resolve(true);
+    if (args.functionName === "gradedFromVersion") return Promise.resolve(23n);
+    if (args.functionName === "eventText")
+      return Promise.resolve("Example event");
+    return read(args);
+  });
+  const oldPayouts = [8509895441979934300n, 18078934938943500900n];
+  const newPayouts = [800n, 1960073760785579700n];
+  mocks.readPositionsOf.mockResolvedValue([
+    {
+      positionId: 21n,
+      stateVersion: 22n,
+      status: "open",
+      payoutUsdc: null,
+      payoutsWad: oldPayouts,
+      legs: [{ eventId: 0, closesAt: 4_000_000_000 }],
+    },
+    {
+      positionId: 22n,
+      stateVersion: 23n,
+      status: "open",
+      payoutUsdc: null,
+      payoutsWad: newPayouts,
+      legs: [{ eventId: 0, closesAt: 4_000_000_000 }],
+    },
+  ]);
+  const result = await live.positions("public", b);
+  expect(result.positions.map((p: any) => p.payoutRule)).toEqual([
+    "proportional",
+    "graded",
+  ]);
+  expect(result.positions[0].payoutsWad).toEqual(oldPayouts.map(String));
+  expect(result.positions[1].payoutsWad).toEqual(newPayouts.map(String));
 });

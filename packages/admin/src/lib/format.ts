@@ -14,6 +14,24 @@ export function asAddress(value: string): Address {
   if (!isAddress(trimmed)) throw new Error(`Not an address: ${trimmed || "(empty)"}`);
   return trimmed as Address;
 }
+/** The operator works in India: every admin date and time is shown in IST (Asia/Kolkata). */
+const istDateTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+const istTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
 export function when(seconds: number) {
-  return seconds ? new Date(seconds * 1000).toLocaleString() : "—";
+  return seconds ? `${istDateTime.format(new Date(seconds * 1000))} IST` : "—";
 }
+export const timeIst = (date: Date) => `${istTime.format(date)} IST`;

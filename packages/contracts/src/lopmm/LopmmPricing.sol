@@ -12,6 +12,11 @@ library LopmmPricing {
     using SafeCast for int256;
     uint256 internal constant WAD = 1e18;
     uint256 internal constant TOKEN_SCALE = 1e12;
+    /// @dev Graded rule (see gradedTarget): tilt bracket, tilt and bound bisection steps. These
+    /// match packages/lopmm-core/src/target.ts exactly.
+    uint256 internal constant GRADED_MAX_TILT = 1_000_000e18;
+    uint256 internal constant GRADED_TILT_ITERATIONS = 96;
+    uint256 internal constant GRADED_BOUND_ITERATIONS = 64;
     enum Status {
         NoOp,
         Dust,
@@ -165,6 +170,138 @@ library LopmmPricing {
         Fixed.distribution(target, floor);
     }
 
+    function matchingLegs(uint256 j, uint256 s, uint256 legs) private pure returns (uint256) {
+        uint256 diff = (j ^ s) & ((uint256(1) << legs) - 1);
+        uint256 n = 0;
+        for (; diff != 0; diff &= diff - 1) {
+            n++;
+        }
+        return legs - n;
+    }
+
+    function powWad(uint256 w, uint256 m) private pure returns (uint256 r) {
+        r = WAD;
+        for (uint256 i = 0; i < m; i++) {
+            r = r * w / WAD;
+        }
+    }
+
+    function tiltHigh(uint256[4] memory groups, uint256 legs, uint256 qs, uint256 p, uint256 w)
+        private
+        pure
+        returns (bool)
+    {
+        uint256 sum = 0;
+        uint256 power = WAD;
+        for (uint256 m = 0; m <= legs; m++) {
+            sum += groups[m] * power;
+            if (m < legs) power = power * w / WAD;
+        }
+        return qs * power * WAD >= p * sum;
+    }
+
+    /// @notice Graded (linear) target: t_s = p and t_j ∝ q_j · w^{m_j} for the others, where m_j
+    /// counts the legs pattern j gets right and w >= 1 solves q_s·w^k = p·Σ q_j·w^{m_j}. LMSR
+    /// payouts then rise in equal steps with the number of correct legs. Returns ok = false
+    /// instead of reverting when infeasible, so bounds can search with it.
+    function gradedTarget(uint256[] memory q, uint8 side, uint256 p, uint256 floor)
+        internal
+        pure
+        returns (bool ok, uint256[] memory target)
+    {
+        uint256 n = q.length;
+        uint256 legs = 0;
+        while ((uint256(1) << legs) < n) {
+            legs++;
+        }
+        if ((uint256(1) << legs) != n || legs == 0 || legs > 3 || side >= n || p == 0 || p >= WAD) {
+            return (false, target);
+        }
+        uint256[4] memory groups;
+        for (uint256 j = 0; j < n; j++) {
+            groups[matchingLegs(j, side, legs)] += q[j];
+        }
+        uint256 qs = q[side];
+        if (!tiltHigh(groups, legs, qs, p, GRADED_MAX_TILT)) return (false, target);
+        uint256 lo = WAD;
+        uint256 hi = GRADED_MAX_TILT;
+        for (uint256 i = 0; i < GRADED_TILT_ITERATIONS; i++) {
+            uint256 mid = (lo + hi) / 2;
+            if (tiltHigh(groups, legs, qs, p, mid)) hi = mid;
+            else lo = mid;
+        }
+        uint256[] memory weights = new uint256[](n - 1);
+        uint256 largest = 0;
+        uint256 index = 0;
+        for (uint256 j = 0; j < n; j++) {
+            if (j == side) continue;
+            weights[index] = q[j] * powWad(hi, matchingLegs(j, side, legs)) / WAD;
+            if (weights[index] > largest) largest = weights[index];
+            index++;
+        }
+        uint256 scale = largest / WAD + 1;
+        for (uint256 i = 0; i < weights.length; i++) {
+            weights[i] /= scale;
+            if (weights[i] == 0) return (false, target);
+        }
+        uint256[] memory others = Fixed.apportion(weights, WAD - p);
+        target = new uint256[](n);
+        index = 0;
+        for (uint256 j = 0; j < n; j++) {
+            target[j] = j == side ? p : others[index++];
+            if (target[j] < floor) return (false, target);
+        }
+        ok = true;
+    }
+
+    function buildGradedTarget(
+        uint256[] memory currentQuote,
+        uint8 side,
+        uint256 requested,
+        uint256 floor
+    ) internal pure returns (uint256[] memory target, bool unchanged) {
+        if (currentQuote.length == 2) {
+            return buildTarget(currentQuote, side, requested, floor);
+        }
+        Bounds memory interval = bounds(currentQuote, side, floor);
+        if (isNoChange(interval.currentWad, requested)) return (currentQuote, true);
+        if (requested < interval.minimumPaidWad) revert InvalidTarget();
+        bool ok;
+        (ok, target) = gradedTarget(currentQuote, side, requested, floor);
+        if (!ok) revert InvalidTarget();
+        Fixed.distribution(target, floor);
+    }
+
+    /// @notice Feasible paid interval under the graded rule: the proportional minimum, and the
+    /// largest p whose graded target keeps every entry at or above the floor.
+    function gradedBounds(uint256[] memory currentQuote, uint8 side, uint256 floor)
+        internal
+        pure
+        returns (Bounds memory result)
+    {
+        result = bounds(currentQuote, side, floor);
+        if (currentQuote.length == 2) return result;
+        uint256 minimum = result.minimumPaidWad;
+        (bool feasible,) = minimum < WAD
+            ? gradedTarget(currentQuote, side, minimum, floor)
+            : (false, new uint256[](0));
+        if (!feasible) {
+            result.maximumWad = minimum.toInt256() - 1;
+            result.available = false;
+            return result;
+        }
+        uint256 lo = minimum;
+        uint256 hi = WAD - floor * (currentQuote.length - 1) + 1;
+        for (uint256 i = 0; i < GRADED_BOUND_ITERATIONS && hi - lo > 1; i++) {
+            uint256 mid = (lo + hi) / 2;
+            (bool ok,) = gradedTarget(currentQuote, side, mid, floor);
+            if (ok) lo = mid;
+            else hi = mid;
+        }
+        result.maximumWad = lo.toInt256();
+        result.available = true;
+    }
+
     function start(uint16[] memory selected, uint128[][] memory blocks, uint256[] memory target)
         private
         pure
@@ -281,11 +418,24 @@ library LopmmPricing {
         uint8 side,
         uint256 requested
     ) internal pure returns (Preview memory result) {
+        return previewOrder(config, mask, blocks, side, requested, false);
+    }
+
+    /// @notice Order preview under the proportional rule or, with `graded`, the graded rule.
+    function previewOrder(
+        Config memory config,
+        uint16 mask,
+        uint128[][] memory blocks,
+        uint8 side,
+        uint256 requested,
+        bool graded
+    ) internal pure returns (Preview memory result) {
         uint16[] memory selected = validate(config, mask, blocks);
         uint256[] memory currentQuote =
             Fixed.quote(aggregate(selected.length - 1, selected, blocks), config.liquidityWad);
-        (uint256[] memory target, bool unchanged) =
-            buildTarget(currentQuote, side, requested, config.floorWad);
+        (uint256[] memory target, bool unchanged) = graded
+            ? buildGradedTarget(currentQuote, side, requested, config.floorWad)
+            : buildTarget(currentQuote, side, requested, config.floorWad);
         result = start(selected, blocks, target);
         if (!unchanged) route(config, mask, result);
         finish(config, mask, result);

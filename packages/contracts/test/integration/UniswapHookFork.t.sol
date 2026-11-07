@@ -298,6 +298,65 @@ contract UniswapHookForkTest is Test {
         assertEq(usdc.allowance(address(engine), engine.router()), 0);
     }
 
+    /// @dev Graded targets on the live Mumbai engine: a parlay bought through Uniswap and one
+    /// bought through 1inch both pay more for every correct leg, and least when all legs miss.
+    function testGradedParlayOnBothVenues() public {
+        uint16 mask;
+        uint256 legs;
+        for (uint8 id; id < engine.eventCount() && legs < 3; id++) {
+            (LopmmEngine.EventInfo memory info, uint8 state) = engine.eventInfo(id);
+            if (info.criteriaHash != 0 && state == 0) {
+                mask |= uint16(1) << id;
+                legs++;
+            }
+        }
+        if (legs < 2) vm.skip(true);
+        uint8 side = uint8((1 << legs) - 1);
+        if (!engine.gradedTargets()) {
+            vm.prank(engine.owner());
+            engine.enableGradedTargets();
+        }
+
+        (uint256 requested, Pricing.Preview memory p) = preview(mask, side);
+        uint256 uniId = positions.nextId();
+        swapViaRouter(p.totalPaymentUsdc, takerData(mask, side, requested, 21));
+        assertGraded(positions.position(uniId).payoutsWad, side, legs);
+
+        (uint256 requested2, Pricing.Preview memory p2) = preview(mask, side);
+        uint256 aquaId = positions.nextId();
+        TakerTraitsLib.Args memory args;
+        args.isFirstTransferFromTaker = true;
+        args.useTransferFromAndAquaPush = true;
+        args.threshold = abi.encode(p2.totalPaymentUsdc);
+        args.deadline = uint40(block.timestamp + 60);
+        args.instructionsArgs = takerData(mask, side, requested2, 22);
+        AquaSwapVMRouter router = AquaSwapVMRouter(payable(engine.router()));
+        vm.startPrank(trader);
+        usdc.approve(address(router), p2.totalPaymentUsdc);
+        router.swap(
+            engine.order(), address(usdc), address(positions), aquaId, TakerTraitsLib.build(args)
+        );
+        vm.stopPrank();
+        assertGraded(positions.position(aquaId).payoutsWad, side, legs);
+    }
+
+    function assertGraded(uint256[] memory payouts, uint8 side, uint256 legs) internal pure {
+        uint256[4] memory least;
+        uint256[4] memory most;
+        for (uint256 j; j < payouts.length; j++) {
+            uint256 m;
+            for (uint256 i; i < legs; i++) {
+                if ((j >> i) & 1 == (side >> i) & 1) m++;
+            }
+            if (least[m] == 0 || payouts[j] < least[m]) least[m] = payouts[j];
+            if (payouts[j] > most[m]) most[m] = payouts[j];
+        }
+        // Every extra correct leg pays strictly more than any pattern with fewer correct legs.
+        for (uint256 m = 1; m <= legs; m++) {
+            require(least[m] > most[m - 1], "payouts must rise with correct legs");
+        }
+    }
+
     function preview(uint16 mask, uint8 side)
         internal
         view

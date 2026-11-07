@@ -4,8 +4,11 @@ pragma solidity 0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {LopmmPricing} from "../../src/lopmm/LopmmPricing.sol";
 import {LopmmQuoter} from "../../src/lopmm/LopmmQuoter.sol";
+import {LopmmEngineLens} from "../../src/lopmm/LopmmEngineLens.sol";
 
-/// @notice 10,000 exact TS/Solidity comparisons, reproducibly generated before tests.
+/// @notice 10,000 exact TS/Solidity comparisons, reproducibly generated before tests. Mode 0 is a
+/// distribution trade, 1 a proportional order and 2 a graded order (whose feasible maximum is
+/// compared too).
 contract LopmmParityTest is Test {
     struct Case {
         uint8 mode;
@@ -16,11 +19,14 @@ contract LopmmParityTest is Test {
         uint8 side;
         uint256 requested;
         bytes32 expectedHash;
+        uint256 boundsMax;
     }
     LopmmQuoter private quoter;
+    LopmmEngineLens private lens;
 
     function setUp() public {
         quoter = new LopmmQuoter();
+        lens = new LopmmEngineLens();
     }
 
     function batch(uint256 index) private view {
@@ -34,9 +40,23 @@ contract LopmmParityTest is Test {
         assertEq(cases.length, 100, "Regenerate the full 10,000-case fixture set");
         for (uint256 i; i < cases.length; i++) {
             Case memory c = cases[i];
-            LopmmPricing.Preview memory actual = c.mode == 0
-                ? quoter.previewDistribution(c.config, c.mask, c.blocks, c.target)
-                : quoter.previewOrder(c.config, c.mask, c.blocks, c.side, c.requested);
+            LopmmPricing.Preview memory actual;
+            if (c.mode == 0) {
+                actual = quoter.previewDistribution(c.config, c.mask, c.blocks, c.target);
+            } else if (c.mode == 1) {
+                actual = quoter.previewOrder(c.config, c.mask, c.blocks, c.side, c.requested);
+            } else {
+                (actual,,) =
+                    lens.previewOrder(c.config, c.mask, c.blocks, c.side, c.requested, 0, 0, true);
+                LopmmPricing.Bounds memory b = lens.bounds(
+                    lens.quote(c.config, c.mask, c.blocks), c.side, c.config.floorWad, true
+                );
+                assertEq(
+                    b.available ? uint256(b.maximumWad) : 0,
+                    c.boundsMax,
+                    string.concat("Graded bounds case ", vm.toString(index * 100 + i))
+                );
+            }
             assertEq(
                 keccak256(abi.encode(actual)),
                 c.expectedHash,

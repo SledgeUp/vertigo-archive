@@ -410,6 +410,7 @@ export class LiveService {
       });
       const quote = wire({
         ...result.quote,
+        targetRule: result.preview.nextSnapshot.targetRule,
         id: randomUUID(),
         owner: s.wallet,
         engineId: b.engineId,
@@ -473,6 +474,7 @@ export class LiveService {
     });
     const quote = wire({
       ...result.quote,
+      targetRule: result.preview.nextSnapshot.targetRule,
       id: randomUUID(),
       owner: s.wallet,
       engineId: b.engineId,
@@ -547,6 +549,22 @@ export class LiveService {
       wallet,
       { fromBlock: BigInt(this.manifest.deployedAtBlock) },
     );
+    const [graded, gradedFrom] = await Promise.all([
+      this.client
+        .readContract({
+          address: this.engine(id),
+          abi: lopmmEngineAbi,
+          functionName: "gradedTargets",
+        })
+        .catch(() => null),
+      this.client
+        .readContract({
+          address: this.engine(id),
+          abi: lopmmEngineAbi,
+          functionName: "gradedFromVersion",
+        })
+        .catch(() => null),
+    ]);
     const labels = await Promise.all(
       [...new Set(entries.flatMap((p) => p.legs.map((l) => l.eventId)))].map(
         async (eventId) =>
@@ -574,6 +592,12 @@ export class LiveService {
       positions: page.map((p) => ({
         ...p,
         positionContract: snap.positions,
+        payoutRule:
+          typeof graded === "boolean" && typeof gradedFrom === "bigint"
+            ? graded && BigInt(p.stateVersion) >= gradedFrom
+              ? "graded"
+              : "proportional"
+            : "unknown",
         legs: p.legs.map((leg) => ({
           ...leg,
           question: eventText[leg.eventId] || `Event ${leg.eventId}`,

@@ -1,0 +1,133 @@
+{
+  "enabled": true,
+  "from": "23",
+  "legacySquadGraded": false,
+  "examples": [
+    {
+      "id": "22",
+      "stateVersion": "23",
+      "payouts": [
+        "800",
+        "1960073760785579700",
+        "1960073760785580000",
+        "3920147521571159800",
+        "1960073760785580300",
+        "3920147521571160200",
+        "3920147521571159300",
+        "5880221282356739200"
+      ]
+    },
+    {
+      "id": "23",
+      "stateVersion": "24",
+      "payouts": [
+        "1300",
+        "1943642356678425800",
+        "1943642356678426000",
+        "3887284713356852000",
+        "1943642356678426800",
+        "3887284713356852700",
+        "3887284713356852400",
+        "5830927070035278000"
+      ]
+    }
+  ],
+  "oldPosition15Payouts": [
+    "8509895441979934300",
+    "8509895441979933100",
+    "8509895441979933800",
+    "8509895441979933500",
+    "8509895441979933400",
+    "8509895441979934100",
+    "8509895441979933400",
+    "18078934938943500900"
+  ],
+  "historyConsistent": true,
+  "mixedHistoryCounterexample": {
+    "setup": "fresh b=100, proportional AB Yes/Yes target 0.5, then switch to graded; ABC Yes/Yes/Yes target midpoint of bounds",
+    "requested": "358909793311538062",
+    "payouts": [
+      "16640477832084180700",
+      "51699927376810370100",
+      "51699927376810368400",
+      "86759376921536559800",
+      "51699927376810369000",
+      "86759376921536560400",
+      "86759376921536560500",
+      "121818826466262749900"
+    ]
+  },
+  "observedAt": "2026-11-07T01:07:54.518Z",
+  "chainId": 11155111,
+  "liveAmountQuote": {
+    "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+    "legs": [
+      {
+        "eventId": 5,
+        "yes": true
+      },
+      {
+        "eventId": 6,
+        "yes": true
+      },
+      {
+        "eventId": 7,
+        "yes": true
+      }
+    ],
+    "stateVersion": "25",
+    "targetRule": "graded",
+    "paymentUsdc": "4981797",
+    "rows": [
+      {
+        "pattern": 0,
+        "label": "NNN",
+        "payout": "0",
+        "net": "-4.981797"
+      },
+      {
+        "pattern": 1,
+        "label": "NNY",
+        "payout": "3.30335",
+        "net": "-1.678447"
+      },
+      {
+        "pattern": 2,
+        "label": "NYN",
+        "payout": "3.30335",
+        "net": "-1.678447"
+      },
+      {
+        "pattern": 3,
+        "label": "NYY",
+        "payout": "6.6067",
+        "net": "1.624903"
+      },
+      {
+        "pattern": 4,
+        "label": "YNN",
+        "payout": "3.30335",
+        "net": "-1.678447"
+      },
+      {
+        "pattern": 5,
+        "label": "YNY",
+        "payout": "6.6067",
+        "net": "1.624903"
+      },
+      {
+        "pattern": 6,
+        "label": "YYN",
+        "payout": "6.6067",
+        "net": "1.624903"
+      },
+      {
+        "pattern": 7,
+        "label": "YYY",
+        "payout": "9.91005",
+        "net": "4.928253"
+      }
+    ],
+    "contractParity": "quoteByAmount compared every WAD payout, fee, payment and state version against previewOrder at the pinned block"
+  }
+}

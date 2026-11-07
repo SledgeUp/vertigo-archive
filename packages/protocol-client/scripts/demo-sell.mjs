@@ -4,11 +4,14 @@
 //
 //   RPC_URL=... TRADER_PRIVATE_KEY=0x.. CAPACITY_SIGNER_PRIVATE_KEY=0x.. \
 //   node scripts/demo-sell.mjs [engine] [amountTokens]        (after `pnpm build`)
+// With LEGS=2 or 3 it buys a multi-event parlay on each venue instead (parlays are held to
+// resolution, so there is no sale) and prints the stored payout for every outcome.
 import { readFileSync } from 'node:fs';
 import { createPublicClient, createWalletClient, encodeFunctionData, erc20Abi, formatUnits, http, keccak256, stringToHex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { capacityTypes } from '@vertigo/interfaces';
 import {
+  vertigoPositionsAbi,
   buildAmountTrade,
   buildAquaSell,
   buildUniswapSell,
@@ -47,13 +50,16 @@ if ((await balance()) < 10_000_000n) {
 
 const venue = await readVenue(client, engine);
 if (venue.mode !== 2 || !venue.poolKey) throw new Error('Engine must be in dual-venue mode (2) with a Uniswap pool');
-let eventId = -1;
+const LEGS = Number(process.env.LEGS ?? 1);
+const openIds = [];
 const count = await client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'eventCount' });
-for (let id = 0; id < count && eventId < 0; id++) {
+for (let id = 0; id < count && openIds.length < LEGS; id++) {
   const [info, state] = await client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: 'eventInfo', args: [id] });
-  if (info.criteriaHash !== `0x${'00'.repeat(32)}` && state === 0) eventId = id;
+  if (info.criteriaHash !== `0x${'00'.repeat(32)}` && state === 0) openIds.push(id);
 }
-if (eventId < 0) throw new Error('No open event on this engine');
+if (openIds.length < LEGS) throw new Error(`Need ${LEGS} open events on this engine`);
+const eventId = openIds[0];
+const legsFor = () => openIds.map((id) => ({ eventId: id, yes: true }));
 const humanId = keccak256(stringToHex(`demo-human:${trader.address.toLowerCase()}`));
 
 async function voucherFor(salt) {
@@ -79,7 +85,7 @@ async function voucherFor(salt) {
 
 async function round(kind) {
   const { voucher, signature, deadline } = await voucherFor(kind);
-  const result = await quoteByAmount(client, engine, { legs: [{ eventId, yes: true }], amountUsdc, humanId, deadline });
+  const result = await quoteByAmount(client, engine, { legs: legsFor(), amountUsdc, humanId, deadline });
   if (!result.ok) throw new Error(`${result.reason}: ${result.message}`);
   const before = await balance();
   let buyHash;
@@ -95,6 +101,15 @@ async function round(kind) {
   }
   const paid = before - (await balance());
   const id = result.positionId;
+  if (LEGS > 1) {
+    const positions = (await readEngine(client, engine)).positions;
+    const record = await client.readContract({ address: positions, abi: vertigoPositionsAbi, functionName: 'position', args: [id] });
+    const payouts = record.payoutsWad.map((w, pattern) => ({
+      outcome: pattern.toString(2).padStart(LEGS, '0').replaceAll('1', 'Y').replaceAll('0', 'N'),
+      payout: (Number(w) / 1e18).toFixed(4),
+    }));
+    return { venue: kind, events: openIds, positionId: id.toString(), paid: usdc(paid), buy: buyHash, payouts };
+  }
   const quote = await quoteSell(client, engine, id);
   if (!quote.ok) throw new Error(quote.reason);
   const snapshot = await readEngine(client, engine);

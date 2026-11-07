@@ -1,5 +1,34 @@
 # Vertigo implementation status
 
+## Graded payout and UX reconciliation — 7 November 2026
+
+Reconciled the graded upgrade with visible transaction notifications, All squads
+portfolio aggregation and open-position counts. Preserved the searchable squad
+picker and admin updates. Quotes and positions now distinguish graded and legacy
+terms while showing only actual contract payouts. Both quote venues carry rule
+metadata; position labels use the exact pre-trade switch boundary.
+
+`pnpm check` passed: 399 tests, types, three Next production builds and the
+10,000-case exact pricing parity suite. A separate Sepolia fork run passed all
+15 venue tests, including graded buys through both routes, sales and claims.
+Live Mumbai positions 22/23 and history replay checked; public position 15 keeps
+its original table. A fresh five-token quote matched deployed pricing exactly.
+
+Found and documented a limit in the new rule: equal increments are preserved,
+but historical correlated books can leave a positive zero-match base. Added TS
+and Solidity regressions for that case. praxxandraxxclub still needs its owner's
+opt-in; no public transaction or wallet signature was sent during this work.
+See [full reconciliation evidence](qa/GRADED_RECONCILIATION.md).
+
+## Graded parlay payouts (2026-11-07)
+
+Multi-event orders now pay in equal steps by correct legs (fresh-book all wrong ≈ 0; historic books may retain a base) instead
+of one flat amount for every miss; see `docs/protocol/PRICING.md` §Q1b. New lens and engine
+implementation deployed and verified, beacon upgraded, 12 engines switched (B's praxxandraxxclub
+unchanged until its owner switches). Live proof on Mumbai: Uniswap parlay #22 and 1inch parlay #23
+both pay 0 / ~1.95 / ~3.9 / ~5.85 vTEST for 0 / 1 / 2 / 3 correct legs. Price history stays
+consistent across the switch. Receipts: `deployments/11155111.json` → `gradedTargets`.
+
 ## Portfolio and transaction feedback QA — 7 November 2026
 
 Added a shared fixed-position notification system for preparation, wallet
@@ -13,7 +42,7 @@ transactions stay bound to the actual position's engine and token contract.
 
 Replayed public-engine position #15 from the historical state-version sequence:
 payment and all eight payouts match the stored contract values exactly. Its
-flat non-YYY payout is the current target policy, not a UI/table indexing bug.
+flat non-YYY payout is the legacy target policy, not a UI/table indexing bug.
 Gross payout and net gain/loss now display at collateral precision. No payout
 terms or pricing contracts changed. Explanation and evidence are in
 [the QA report](qa/POSITION_15_AND_UX.md).
