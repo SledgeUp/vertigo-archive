@@ -4,13 +4,13 @@ For new development, start with the **[consumer two-engineer plan](consumer/TEAM
 
 ## Consumer product planning
 
-[Consumer product build plan](VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) — post-hackathon research, proposed scope, integration removal, architecture, two-engineer delivery, risks, validation and funding. This is a proposal; the current implementation guides below describe the existing prototype.
+[Consumer product build plan](VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) — confirmed hybrid direction (sports friend groups, matchdays and genuine joint-priced predictions), open mechanism/economic decisions, integration removal, architecture, delivery, validation and funding. Detailed defaults still require decision closure; the current implementation guides below describe the existing prototype.
 
 | Consumer document | Purpose |
 |---|---|
 | [Team delivery plan](consumer/TEAM_BUILD_PLAN.md) | Ownership, milestones, independent work and integration removal |
-| [Engineer A briefing](consumer/ENGINEER_A.md) | Pricing, ledger, settlement; 1inch/Uniswap removal |
-| [Engineer B / user briefing](consumer/ENGINEER_B.md) | App, identity, groups; World/ENS removal |
+| [Engineer A briefing](consumer/ENGINEER_A.md) | Joint/single pricing, model tests, ledger, settlement; 1inch/Uniswap removal |
+| [Engineer B / user briefing](consumer/ENGINEER_B.md) | App, identity, matchday groups, sharing/privacy; World/ENS removal |
 | [Shared contract](consumer/SHARED_CONTRACT.md) | IDs, units, APIs, authorization, transaction invariants and fixtures |
 | [Decision log](consumer/DECISION_LOG.md) | Open D01–D08 and schema freeze record |
 

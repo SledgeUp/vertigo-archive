@@ -1,6 +1,6 @@
 # Vertigo
 
-**Consumer development:** [overall product plan](docs/VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) · [two-engineer delivery](docs/consumer/TEAM_BUILD_PLAN.md) · [A briefing](docs/consumer/ENGINEER_A.md) · [B briefing](docs/consumer/ENGINEER_B.md). These describe planned work; the application below is the existing hackathon implementation.
+**Consumer development:** [overall product plan](docs/VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) · [two-engineer delivery](docs/consumer/TEAM_BUILD_PLAN.md) · [A briefing](docs/consumer/ENGINEER_A.md) · [B briefing](docs/consumer/ENGINEER_B.md). The confirmed consumer direction combines sports friend groups, recurring matchdays and genuinely joint-priced predictions. Mechanism/economic details remain open in the [decision log](docs/consumer/DECISION_LOG.md). These documents describe planned work; the application below is the existing hackathon implementation.
 
 Prediction markets for friend groups. Each squad has its own funded engine; users combine up to three events, review every possible payout and buy a position NFT. Single-event positions can be sold before close. Held positions settle against their stored payout table. Upgraded engines use graded multi-event payouts: each correct prediction adds the same increment, with a possible base payout on previously traded books. Older positions keep their purchased terms.
 
