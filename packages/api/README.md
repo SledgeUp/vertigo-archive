@@ -1,9 +1,7 @@
 # @vertigo/api
 
-Owner: B.
+Legacy Hono API for the deployed hackathon app: wallet sessions, World, ENS, live trading/voting/activity and async SQLite/Redis persistence. The new consumer API is a separate planned build entry; new ownership is split by domain in the consumer delivery plan.
 
-Hono service, SQLite fixture state, wallet sessions, World verification boundary and public WebSocket invalidations. The blockchain indexer, keeper and real protocol provider remain pending.
-
-See [current status](../../docs/STATUS.md), [interface proposal](../../docs/INTERFACES.md) and [implementation plan](../../CODEBASE_PLAN.md).
+See [current status](../../docs/STATUS.md), [interface proposal](../../docs/INTERFACES.md) and [consumer delivery plan](../../docs/consumer/TEAM_BUILD_PLAN.md).
 
 Commands: `pnpm dev:api` and `pnpm --filter @vertigo/api typecheck`. API behavioral tests run through root `pnpm test`.

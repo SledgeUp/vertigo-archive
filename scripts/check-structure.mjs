@@ -50,7 +50,12 @@ for (const name of packages) {
   if (name === "lopmm-core") assert.equal(dependencies.length, 0);
 }
 for (const path of [
-  "CODEBASE_PLAN.md",
+  "docs/VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md",
+  "docs/consumer/TEAM_BUILD_PLAN.md",
+  "docs/consumer/ENGINEER_A.md",
+  "docs/consumer/ENGINEER_B.md",
+  "docs/consumer/SHARED_CONTRACT.md",
+  "docs/consumer/DECISION_LOG.md",
   "REPO_STRUCTURE.md",
   ".env.example",
   "packages/contracts/foundry.toml",

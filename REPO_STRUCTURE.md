@@ -26,3 +26,7 @@
 | `scripts` | Workspace checks and development tooling |
 
 The web app uses the protocol client rather than importing the API implementation. API-host wraps the API without importing the member/admin applications. Pricing is independent of chain and presentation code. Backend storage can change between SQLite and Redis without changing the onchain engine.
+
+## Planned consumer boundaries
+
+The [two-engineer plan](docs/consumer/TEAM_BUILD_PLAN.md) proposes isolated `packages/consumer-web`, `packages/consumer-api`, `packages/consumer-contracts` and `packages/prediction-core` builds. These do not exist yet and are not implemented features. A owns the new pricing/ledger/settlement and 1inch/Uniswap removal; B owns app/auth/groups, World/ENS removal and shared composition. Existing packages above remain the legacy source map.

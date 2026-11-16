@@ -1,10 +1,8 @@
 # @vertigo/protocol-client
 
-Owner: A; application draft contributed by B.
+Legacy contract client: ABIs, chain reads, onchain pricing cross-checks, transaction builders, positions, ENS voting and historical replay. Consumer points commands will use a separate application contract, not these wallet transaction builders.
 
-Typed HTTP client and labeled fresh-book fixtures, plus the LOPMM engine client at `@vertigo/protocol-client/engine`. TypeScript source exports are consumed by workspace tooling.
-
-See [current status](../../docs/STATUS.md), [interface proposal](../../docs/INTERFACES.md) and [implementation plan](../../CODEBASE_PLAN.md).
+See [current status](../../docs/STATUS.md), [interface proposal](../../docs/INTERFACES.md) and [consumer delivery plan](../../docs/consumer/TEAM_BUILD_PLAN.md).
 
 Commands: `pnpm --filter @vertigo/protocol-client typecheck`. The Next.js build validates its browser consumer.
 

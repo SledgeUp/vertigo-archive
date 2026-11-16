@@ -73,7 +73,7 @@ unmeasured. Test-function gas includes harness activity, not a three-leg benchma
 | S4 public custom router and three-leg gas | Pending |
 | Mentor qualification of delayed claims/representation | Pending; no automatic external messages sent |
 
-See [COMPATIBILITY_PLAN.md](../COMPATIBILITY_PLAN.md), [dependency-pins.json](../dependency-pins.json)
+See [retained compatibility results](1inch/COMPATIBILITY_RESULTS.json), [dependency-pins.json](../dependency-pins.json)
 and [third-party notices](../THIRD_PARTY_NOTICES.md). Do not promote the controlled
 smoke resolver, permissionless test mint or fixed payout terms into the production engine.
 

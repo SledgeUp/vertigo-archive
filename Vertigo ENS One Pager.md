@@ -1,4 +1,4 @@
-# Vertigo — ENS booth one-pager
+# Vertigo
 
 Vertigo lets friends create a shared prediction pool, combine up to three related events, and see what each possible outcome pays before buying. Each position is an NFT. Once the events are settled, its holder can claim the payout.
 

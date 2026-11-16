@@ -1,3 +1,5 @@
+> **Historical source specification — not an active build instruction.** Retained as design provenance. For current consumer work use [the product plan](docs/VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) and [two-engineer handoff](docs/consumer/TEAM_BUILD_PLAN.md). Requirements below describe the hackathon design, not the agreed consumer product.
+
 # Parlay Pool: ETHGlobal Mumbai Build Plan
 
 Team of 2 | Targets: 1inch Aqua (SwapVM), World IDKit, Chainlink CRE | Drafted 29 Oct 2026
