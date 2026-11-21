@@ -30,7 +30,6 @@ export interface EngineView {
   positions: Address;
   admin: Address;
   owner: Address;
-  ensNode: Hex;
   promotional: boolean;
   eventCount: number;
   liquidityWad: bigint;
@@ -41,9 +40,6 @@ export interface EngineView {
   nextPositionId: bigint;
   members: Address[];
   events: EventView[];
-  /** 0 = 1inch only, 1 = Uniswap v4 only, 2 = both. Pre-venue engines read as 0. */
-  venueMode: 0 | 1 | 2;
-  uniswapHook: Address | null;
 }
 
 const ZERO = "0x0000000000000000000000000000000000000000000000000000000000000000";
@@ -143,7 +139,6 @@ export async function loadEngines(): Promise<EngineView[]> {
         positions: squad.positions,
         admin: squad.admin,
         owner,
-        ensNode: squad.ensNode,
         promotional: squad.promotional,
         eventCount,
         liquidityWad,
@@ -154,25 +149,9 @@ export async function loadEngines(): Promise<EngineView[]> {
         nextPositionId,
         members,
         events: await loadEvents(squad.engine, eventCount),
-        ...(await loadVenue(squad.engine)),
       } satisfies EngineView;
     }),
   );
-}
-
-const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
-
-async function loadVenue(engine: Address): Promise<{ venueMode: 0 | 1 | 2; uniswapHook: Address | null }> {
-  const [mode, hook] = await Promise.all([
-    publicClient.readContract({ address: engine, abi: lopmmEngineAbi, functionName: "venueMode" }).catch(() => 0),
-    publicClient
-      .readContract({ address: engine, abi: lopmmEngineAbi, functionName: "uniswapHook" })
-      .catch(() => ZERO_ADDRESS as Address),
-  ]);
-  return {
-    venueMode: (mode > 2 ? 0 : mode) as 0 | 1 | 2,
-    uniswapHook: hook.toLowerCase() === ZERO_ADDRESS ? null : hook,
-  };
 }
 
 const IMPLEMENTATION_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
