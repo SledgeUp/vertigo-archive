@@ -168,8 +168,7 @@ export function LiveTrading({
     });
     onSubmitted?.(h);
     const r = await pc.waitForTransactionReceipt({ hash: h });
-    if (r.status !== "success")
-      throw new Error("Transaction reverted.");
+    if (r.status !== "success") throw new Error("Transaction reverted.");
     feedback({
       id: "action",
       title: `${label} confirmed.`,
@@ -308,16 +307,6 @@ export function LiveTrading({
       )}
 
       <div className="lt-explore" hidden={activeTab !== "Explore"}>
-        <header className="lt-section-head">
-          <div>
-            <span className="mini-label">Markets</span>
-            <h2>Every squad market</h2>
-            <p className="fine">
-              Trading is closed. Prices and history stay visible, and resolved
-              positions can be claimed from My predictions.
-            </p>
-          </div>
-        </header>
         <MarketOverview engines={poolEngines} />
         <LiveMarketGrid pools={livePools} />
       </div>
@@ -496,7 +485,9 @@ export function LiveTrading({
                       </strong>
                     </div>
                   </div>
-                  <p className="fine">Payouts were fixed when this position was bought.</p>
+                  <p className="fine">
+                    Payouts were fixed when this position was bought.
+                  </p>
                   <section className="position-payouts">
                     <h4>Possible payouts</h4>
                     <div className="payout-scroll">

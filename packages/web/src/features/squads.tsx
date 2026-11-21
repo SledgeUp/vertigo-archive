@@ -187,8 +187,8 @@ export function Squads({
         </span>
       </div>
       <p>
-        Choose a squad to see its members, manage invitations and resolve
-        closed events.
+        Choose a squad to see its members, manage invitations and resolve closed
+        events.
       </p>
       <button disabled={busy} onClick={() => void run(refresh)}>
         Refresh squads
@@ -217,10 +217,19 @@ export function Squads({
             }
           >
             <span className="sw-choice-icon" aria-hidden="true">
-              {s.name.slice(0, 1).toUpperCase()}
+              {(
+                data.engines.find(
+                  (e: any) =>
+                    e.address.toLowerCase() === s.engine.toLowerCase(),
+                )?.name ?? s.name
+              )
+                .slice(0, 1)
+                .toUpperCase()}
             </span>
             <span>
-              {s.name}
+              {data.engines.find(
+                (e: any) => e.address.toLowerCase() === s.engine.toLowerCase(),
+              )?.name ?? s.name}
               <small>
                 {address?.toLowerCase() === s.engine.toLowerCase()
                   ? "Selected squad"

@@ -138,7 +138,7 @@ export function LiveMarketGrid({
   return (
     <section className="live-grid-section">
       <div className="events-heading">
-        <h2>Explore predictions</h2>
+        <h2>Markets</h2>
         <button
           className="secondary"
           disabled={loading}
@@ -324,12 +324,7 @@ export function LiveMarketGrid({
         </p>
       )}
 
-      {sheet && (
-        <EventSheet
-          target={sheet}
-          onClose={() => setSheet(null)}
-        />
-      )}
+      {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
     </section>
   );
 }

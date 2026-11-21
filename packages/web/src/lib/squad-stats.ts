@@ -32,11 +32,19 @@ const erc20BalanceAbi = [
   },
 ] as const;
 const nextIdAbi = [
-  { type: "function", name: "nextId", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  {
+    type: "function",
+    name: "nextId",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
 ] as const;
 
 /** Stats for many engines in one batched read; engines that fail to read are left out. */
-export async function readSquadStats(engines: Address[]): Promise<SquadStats[]> {
+export async function readSquadStats(
+  engines: Address[],
+): Promise<SquadStats[]> {
   const results = await Promise.allSettled(
     engines.map(async (engine) => {
       const [balanceUsdc, reservedUsdc, count, positions] = await Promise.all([
@@ -46,23 +54,46 @@ export async function readSquadStats(engines: Address[]): Promise<SquadStats[]> 
           functionName: "balanceOf",
           args: [engine],
         }),
-        client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: "reservedUsdc" }),
-        client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: "eventCount" }),
-        client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: "positions" }),
+        client.readContract({
+          address: engine,
+          abi: lopmmEngineAbi,
+          functionName: "reservedUsdc",
+        }),
+        client.readContract({
+          address: engine,
+          abi: lopmmEngineAbi,
+          functionName: "eventCount",
+        }),
+        client.readContract({
+          address: engine,
+          abi: lopmmEngineAbi,
+          functionName: "positions",
+        }),
       ]);
       const [states, nextId] = await Promise.all([
         Promise.all(
           Array.from({ length: Number(count) }, (_, id) =>
-            client.readContract({ address: engine, abi: lopmmEngineAbi, functionName: "eventInfo", args: [id] }),
+            client.readContract({
+              address: engine,
+              abi: lopmmEngineAbi,
+              functionName: "eventInfo",
+              args: [id],
+            }),
           ),
         ),
-        client.readContract({ address: positions, abi: nextIdAbi, functionName: "nextId" }),
+        client.readContract({
+          address: positions,
+          abi: nextIdAbi,
+          functionName: "nextId",
+        }),
       ]);
       return {
         engine,
         balanceUsdc,
         reservedUsdc,
-        openMarkets: states.filter(([info, state]) => info.criteriaHash !== ZERO && state === 0).length,
+        openMarkets: states.filter(
+          ([info, state]) => info.criteriaHash !== ZERO && state === 0,
+        ).length,
         positions: Number(nextId) - 1,
       } satisfies SquadStats;
     }),

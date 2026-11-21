@@ -196,7 +196,7 @@
 
 .command {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   border: 1px solid var(--line);
   border-radius: var(--r-2);
@@ -206,23 +206,21 @@
 
 .command-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: var(--s-6) var(--s-5);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-5);
   padding: var(--s-6);
-  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .command-stats .v-stat {
   display: flex;
   flex-direction: column;
   gap: var(--s-1);
-  padding-bottom: var(--s-5);
-  border-bottom: 1px solid var(--line);
+  min-width: 0;
 }
 
 .command-stats .v-stat__value {
-  font: 300 var(--fs-28) / 1.1 var(--font-mono);
+  font: 300 var(--fs-20) / 1.2 var(--font-mono);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -235,8 +233,8 @@
 .drawer {
   display: flex;
   flex-direction: column;
-  max-height: min(72vh, 720px);
-  min-height: 480px;
+  max-height: 420px;
+  min-height: 0;
   overflow: auto;
   background: var(--ink-1);
 }
@@ -719,8 +717,7 @@ button.btn:disabled {
   }
 
   .command-stats {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .drawer {

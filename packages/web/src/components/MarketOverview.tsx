@@ -66,7 +66,9 @@ export function MarketOverview({ engines }: { engines: Address[] }) {
         ))}
       </dl>
       {failed && (
-        <p className="fine">Some squads could not be read; totals may be incomplete.</p>
+        <p className="fine">
+          Some squads could not be read; totals may be incomplete.
+        </p>
       )}
     </section>
   );

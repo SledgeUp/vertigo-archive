@@ -575,7 +575,8 @@ export default function Home() {
             </h1>
             <p>
               Follow every squad market, review your positions and claim
-              resolved payouts.
+              resolved payouts. Trading is closed; prices and history stay
+              visible.
             </p>
           </div>
         </section>
@@ -613,9 +614,7 @@ export default function Home() {
                   <section className="events-section sample-section">
                     <div className="events-heading">
                       <h2>Practice markets</h2>
-                      <span>
-                        {markets.length} sample events
-                      </span>
+                      <span>{markets.length} sample events</span>
                     </div>
                     <div
                       className="filters"
