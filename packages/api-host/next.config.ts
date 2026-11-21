@@ -7,7 +7,6 @@ const config: NextConfig = {
     "@vertigo/api",
     "@vertigo/interfaces",
     "@vertigo/protocol-client",
-    "@vertigo/ens",
     "@vertigo/lopmm-core",
   ],
   outputFileTracingRoot: root,

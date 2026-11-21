@@ -1,7 +1,7 @@
 import {
   readActivity,
   type ActivityItem,
-} from "@vertigo/protocol-client/engine";
+} from "@vertigo/protocol-client/core";
 import { VertigoError } from "@vertigo/interfaces";
 import { isAddress } from "viem";
 import { LiveService, wire } from "./live";

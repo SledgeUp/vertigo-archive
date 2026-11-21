@@ -1,7 +1,6 @@
 import { readPortfolio } from "./portfolio";
 import { VotingService } from "./voting";
 import { ActivityService } from "./activity";
-import { EnsOutcomes } from "./ens-outcomes";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -15,29 +14,19 @@ import {
   VertigoError,
   type Leg,
 } from "@vertigo/interfaces";
-import {
-  readRecords,
-  buildRecordWrite,
-  buildPermissionChange,
-  readPermission,
-  checkWrite,
-  verifyPermissionReceipt,
-} from "@vertigo/ens";
 import { Store, type DocumentStore } from "./store";
 import { FixtureProvider, DEMO_WALLET } from "./fixture-provider";
 import { Auth } from "./auth";
-import { wire, LiveService, type LiveManifest } from "./live";
+import { LiveService, type LiveManifest } from "./live";
 import { WorldService, type WorldConfig } from "./world";
 import { mountRpcProxy } from "./rpc-proxy";
-import { rpcList } from "@vertigo/protocol-client/engine";
+import { rpcList } from "@vertigo/protocol-client/core";
 export interface AppOptions {
   store?: DocumentStore;
   mode?: string;
   origin?: string;
   world?: WorldConfig;
   rpcUrl?: string;
-  resolver?: Address;
-  parent?: string;
   liveManifest?: LiveManifest;
   broadcast?: (value: unknown) => void;
   /** Extra sites (e.g. the admin portal) allowed to call the read-only /api/rpc proxy. */
@@ -179,10 +168,6 @@ export function createApp(options: AppOptions = {}) {
         environment: w?.environment ?? "sandbox",
         action: w?.action ?? "vertigo-capacity-v1",
       },
-      ens: {
-        configured: !!(options.rpcUrl && options.resolver),
-        parentName: options.parent ?? null,
-      },
       protocolReady: !!live,
     } satisfies Config);
   });
@@ -219,32 +204,6 @@ export function createApp(options: AppOptions = {}) {
       await new VotingService(liveService()).confirm((await session(c)), b.id, b.hash),
     );
   });
-  app.get("/api/live/ens-vote", async (c) =>
-    c.json(
-      wire(
-        await new EnsOutcomes(liveService()).preview(
-          c.req.query("engine") ?? "mumbai",
-          Number(c.req.query("event")),
-        ),
-      ),
-    ),
-  );
-  app.post("/api/live/ens-vote/prepare", async (c) =>
-    c.json(
-      await new EnsOutcomes(liveService()).prepare(
-        (await session(c)),
-        await c.req.json(),
-      ),
-    ),
-  );
-  app.post("/api/live/ens-vote/submit", async (c) =>
-    c.json(
-      await new EnsOutcomes(liveService()).submit(
-        (await session(c)),
-        await c.req.json(),
-      ),
-    ),
-  );
   app.get("/api/live/squads", async (c) =>
     c.json(await liveService().squads()),
   );
@@ -255,21 +214,6 @@ export function createApp(options: AppOptions = {}) {
         c.req.query("wallet") as Address | undefined,
       ),
     ),
-  );
-  app.post("/api/live/selection", async (c) => {
-    const b = await c.req.json();
-    return c.json(await liveService().selection(b.engineId, b.legs));
-  });
-  app.post("/api/live/quote", async (c) =>
-    c.json(await liveService().quote((await session(c)), await c.req.json())),
-  );
-  app.post("/api/live/confirm", async (c) => {
-    const s = (await session(c)),
-      b = await c.req.json();
-    return c.json(await liveService().confirm(s, b.quoteId, b.hash));
-  });
-  app.post("/api/live/sell", async (c) =>
-    c.json(await liveService().sell((await session(c)), await c.req.json())),
   );
   app.get("/api/live/portfolio", async (c) => {
     const user = await session(c);
@@ -288,11 +232,6 @@ export function createApp(options: AppOptions = {}) {
       ),
     );
   });
-  app.post("/api/live/mint", async (c) => {
-    const s = (await session(c));
-    await liveService().ready(c.req.query("engine") ?? "mumbai");
-    return c.json(await liveService().mint(s.wallet));
-  });
   app.get("/api/markets", async (c) =>
     c.json(
       await fixture().markets(
@@ -309,7 +248,6 @@ export function createApp(options: AppOptions = {}) {
     return c.json({
       id: "mumbai",
       name: "Mumbai builders",
-      ensName: null,
       engineId: await fixture().activeEngineId(),
       members: [
         { name: "You", role: "App & identity" },
@@ -484,189 +422,6 @@ export function createApp(options: AppOptions = {}) {
     const result = await p.claim(owner, b.positionId);
     changed();
     return c.json(result);
-  });
-  app.get("/api/ens/records", async (c) => {
-    if (!options.rpcUrl || !options.resolver)
-      throw new VertigoError(
-        "ENS_NOT_CONFIGURED",
-        "Configure a Sepolia RPC and ENS resolver address.",
-        503,
-      );
-    return c.json(
-      await readRecords(
-        options.rpcUrl.split(",")[0]!.trim(),
-        options.resolver,
-        c.req.query("name") ?? "",
-      ),
-    );
-  });
-  app.post("/api/ens/prepare-write", async (c) => {
-    (await session(c));
-    if (!options.resolver)
-      throw new VertigoError(
-        "ENS_NOT_CONFIGURED",
-        "Configure the ENS resolver address.",
-        503,
-      );
-    const b = await c.req.json();
-    return c.json(buildRecordWrite(options.resolver, b.name, b.key, b.value));
-  });
-  function ensSettings() {
-    if (!options.rpcUrl || !options.resolver || !options.parent)
-      throw new VertigoError(
-        "ENS_NOT_CONFIGURED",
-        "Configure the ENS RPC, parent and resolver.",
-        503,
-      );
-    return {
-      // ENS clients take one URL; RPC_URL may list fallbacks for the engine reads.
-      rpc: options.rpcUrl.split(",")[0]!.trim(),
-      resolver: options.resolver,
-      parent: options.parent,
-    };
-  }
-  app.get("/api/ens/permissions", async (c) => {
-    const actor = (await session(c)).wallet,
-      e = ensSettings();
-    return c.json(
-      await readPermission(
-        e.rpc,
-        e.resolver,
-        c.req.query("name") ?? "",
-        e.parent,
-        c.req.query("delegate") as Address,
-        c.req.query("key") ?? "",
-        actor,
-      ),
-    );
-  });
-  app.post("/api/ens/permissions/:operation", async (c) => {
-    const actor = (await session(c)).wallet,
-      e = ensSettings(),
-      b = await c.req.json();
-    const state = await readPermission(
-      e.rpc,
-      e.resolver,
-      b.name,
-      e.parent,
-      b.delegate,
-      b.key,
-      actor,
-    );
-    const operation = c.req.param("operation");
-    if (operation === "simulate") {
-      const result = await checkWrite(
-        e.rpc,
-        e.resolver,
-        b.name,
-        e.parent,
-        b.delegate,
-        b.key,
-        b.value,
-      );
-      await store.set("ens-permission-check", crypto.randomUUID(), {
-        ...result,
-        name: state.name,
-        key: b.key,
-        delegate: b.delegate,
-        resolver: e.resolver,
-        checkedAt: Date.now(),
-        permission: state,
-      });
-      return c.json(result);
-    }
-    if (operation === "prepare-write") {
-      if (actor.toLowerCase() !== b.delegate.toLowerCase())
-        throw new VertigoError(
-          "FORBIDDEN",
-          "Connect the delegate wallet for this write.",
-          403,
-        );
-      return c.json(buildRecordWrite(e.resolver, b.name, b.key, b.value));
-    }
-    if (operation === "prepare") {
-      if (b.scopeAccepted !== true)
-        throw new VertigoError(
-          "SCOPE_REQUIRED",
-          "Acknowledge that this key permission covers all names on this resolver.",
-        );
-      if (actor.toLowerCase() === b.delegate.toLowerCase())
-        throw new VertigoError(
-          "INVALID_DELEGATE",
-          "Choose a different delegate wallet.",
-        );
-      if (!state.canManage)
-        throw new VertigoError(
-          "FORBIDDEN",
-          "This wallet cannot manage the selected key.",
-          403,
-        );
-      return c.json(
-        buildPermissionChange(
-          e.resolver,
-          b.name,
-          e.parent,
-          b.delegate,
-          b.key,
-          b.action,
-        ),
-      );
-    }
-    if (operation === "receipt") {
-      const expected =
-        b.action === "write"
-          ? buildRecordWrite(e.resolver, b.name, b.key, b.value)
-          : buildPermissionChange(
-              e.resolver,
-              b.name,
-              e.parent,
-              b.delegate,
-              b.key,
-              b.action,
-            );
-      if (
-        b.action === "write" &&
-        actor.toLowerCase() !== b.delegate.toLowerCase()
-      )
-        throw new VertigoError(
-          "FORBIDDEN",
-          "Connect the delegate wallet for the delegated write.",
-          403,
-        );
-      const receipt = await verifyPermissionReceipt(
-        e.rpc,
-        e.resolver,
-        expected,
-        actor,
-        b.hash,
-      );
-      const evidence = {
-        ...receipt,
-        action: b.action,
-        name: state.name,
-        key: b.key,
-        delegate: b.delegate,
-        permissionAfter: state,
-        ...(b.action === "write" ? { value: b.value } : {}),
-      };
-      await store.set("ens-permission-evidence", receipt.hash, evidence);
-      return c.json(evidence);
-    }
-    throw new VertigoError("NOT_FOUND", "Unknown permission operation.", 404);
-  });
-  app.get("/api/ens/permission-checks", async (c) => {
-    (await session(c));
-    const e = ensSettings();
-    return c.json(
-      (await store.list<{ resolver: string }>("ens-permission-check")).filter((r) => r.resolver.toLowerCase() === e.resolver.toLowerCase()),
-    );
-  });
-  app.get("/api/ens/permission-evidence", async (c) => {
-    (await session(c));
-    const e = ensSettings();
-    return c.json(
-      (await store.list<{ resolver: string }>("ens-permission-evidence")).filter((r) => r.resolver.toLowerCase() === e.resolver.toLowerCase()),
-    );
   });
   app.post("/api/events", async (c) => {
     (await session(c));

@@ -1,7 +1,7 @@
 import {
   createEngineReadClient,
   capacityGateAbi,
-} from "@vertigo/protocol-client/engine";
+} from "@vertigo/protocol-client/core";
 import { createApp } from "./app";
 import { RedisStore, Store, type DocumentStore } from "./store";
 import type { Address } from "@vertigo/interfaces";
@@ -38,8 +38,6 @@ export function createConfiguredApp(
       .split(",")
       .map((o) => o.trim())
       .filter(Boolean),
-    resolver: env.ENS_RESOLVER_ADDRESS as Address | undefined,
-    parent: env.ENS_PARENT_NAME,
     world: {
       appId: env.WORLD_APP_ID ?? "",
       rpId: env.WORLD_RP_ID ?? "",
