@@ -176,8 +176,15 @@ contract LopmmEngine {
             EventSpec calldata e = initialEvents[i];
             _define(e.eventId, e.criteriaHash, e.closesAt, e.resolver);
         }
-        // Collateral is never approved to Aqua, so the strategy can only release positions
-        // minted to this engine during a swap.
+        // =========================================================================================
+        // ★ 1INCH TOUCHPOINT 1/6 · SHIP THE STRATEGY TO AQUA (once, when the factory creates a squad)
+        //   - The engine becomes an Aqua maker for two tokens: vTEST collateral and position NFTs.
+        //   - Aqua may move POSITIONS only. Collateral is never approved to Aqua, so the strategy
+        //     can only release positions minted to this engine during a swap (sells use a
+        //     just-in-time approval, see touchpoint 5).
+        //   - Positions get a virtual balance of uint248.max: NFTs are minted on demand, not stocked.
+        //   - The returned strategyHash pins every later swap to exactly this strategy.
+        // =========================================================================================
         p.positions.setApprovalForAll(address(p.aqua), true);
         address[] memory tokens = new address[](2);
         tokens[0] = address(p.collateral);
@@ -190,6 +197,12 @@ contract LopmmEngine {
 
     // ---------------------------------------------------------------- strategy
 
+    // =============================================================================================
+    // ★ 1INCH TOUCHPOINT 2/6 · THE SWAPVM PROGRAM (read by Aqua at ship time and by the client)
+    //   One instruction: Extruction (opcode 0x20) + 20-byte argument (0x14) = this engine's
+    //   address. SwapVM therefore calls back into extruction() below for every quote and swap.
+    //   useAquaInsteadOfSignature: the Aqua shipment authorises the order, so nobody signs orders.
+    // =============================================================================================
     /// @notice The single Aqua strategy: an Extruction call into this engine.
     function order() public view returns (ISwapVM.Order memory) {
         MakerTraitsLib.Args memory args;
@@ -288,6 +301,10 @@ contract LopmmEngine {
         emit TargetRuleChanged(true, stateVersion);
     }
 
+    // ★ LOPMM PRICING · public quote for clients: same lens call as a trade, never writes. The
+    // returned stateVersion is what an order must carry (stale → StaleState revert in _trade).
+    // The engine forwards the lens's ABI-encoded return data in assembly, so it never links the
+    // large Preview encoder (this is what keeps the engine under the EIP-170 size limit).
     /// @notice Read-only preview against authoritative state, with the version to bind.
     function previewOrder(uint16 mask, uint8 side, uint256 requestedWad)
         external
@@ -326,6 +343,13 @@ contract LopmmEngine {
         emit VenueChanged(mode, hook);
     }
 
+    // =============================================================================================
+    // ★ 1INCH TOUCHPOINT 3/6 · EXTRUCTION: WHERE EVERY 1INCH TRADE IS PRICED
+    //   Called by the AquaSwapVMRouter while it runs the program (touchpoint 2), on every quote
+    //   (isStaticContext = true, nothing is written) and every swap (same code, committed).
+    //   Guards: only our router, 1inch venue enabled for this squad, exact shipped strategy.
+    //   Returns updated swap registers: SwapVM then moves the tokens through Aqua.
+    // =============================================================================================
     /// @notice SwapVM Extruction entry point for both quote (static) and swap.
     function extruction(
         bool isStaticContext,
@@ -341,8 +365,10 @@ contract LopmmEngine {
             revert InvalidStrategy();
         }
         updated = swap;
-        // Sell: exact-in of the position (amountIn is its ID) for collateral. takerData carries
-        // the expected state version. Aqua pushes the position in and pulls the refund out.
+        // ★ 3a · SELL = EXACT-IN SWAP: position NFT in (amountIn = its ID), vTEST out.
+        // takerData carries the expected state version (stale quote → revert). _sell prices the
+        // exact LMSR inverse and sets amountOut = refund. Aqua pushes the position in and pulls
+        // the refund out.
         if (
             query.isExactIn && query.tokenIn == address(positions)
                 && query.tokenOut == address(collateral)
@@ -357,8 +383,14 @@ contract LopmmEngine {
             query.isExactIn || query.tokenIn != address(collateral)
                 || query.tokenOut != address(positions)
         ) revert InvalidSwap();
+        // ★ 3b · BUY = EXACT-OUT SWAP: vTEST in, position NFT out.
+        // THE TRICK: amountOut is not a quantity, it is the ID of the NFT about to be minted.
+        // Requiring amountOut == nextId means the trader receives exactly this new NFT and nothing
+        // else can ever be pulled from the engine.
         uint256 positionId = positions.nextId();
         if (swap.amountOut != positionId) revert WrongPositionId(positionId, swap.amountOut);
+        // _trade: decode the bet from takerData, price it with LOPMM (lens), check the reserve and
+        // the World ID allowance, mint the NFT to this engine. amountIn = fee-inclusive payment.
         // Aqua pushes the payment after this call, so the reserve check counts it as incoming.
         (uint256 consumed, uint256 payment) =
             _trade(query.taker, takerData, !isStaticContext, false, address(this), 0);
@@ -405,6 +437,7 @@ contract LopmmEngine {
         _requireOpen(r.mask);
         uint128[] memory book = selectedBooks(r.mask)[0];
         uint256 fee;
+        // ★ LOPMM PRICING 2/2 → lens.previewSell (exact LMSR inverse of the purchase).
         (refund, fee, book) = lens.previewSell(config(), book, r.payoutsWad);
         if (expectedRefund != 0 && refund != expectedRefund) revert InvalidSwap();
         if (!commit) return refund;
@@ -415,6 +448,9 @@ contract LopmmEngine {
         emit BlockUpdated(r.mask, version + 1);
         reservedUsdc -= r.maxPayoutUsdc;
         positions.markSold(positionId, refund, version);
+        // ★ 1INCH TOUCHPOINT 5/6 · JUST-IN-TIME APPROVAL (1inch sells only, to == address(0))
+        // Approve Aqua for exactly the refund; the router's pull right after the Extruction uses
+        // it up, so no standing allowance on the pool's collateral ever exists.
         if (to == address(0)) collateral.forceApprove(address(aqua), refund);
         else collateral.safeTransfer(to, refund);
         emit PositionSold(positionId, seller, version, refund, fee);
@@ -444,6 +480,8 @@ contract LopmmEngine {
         if (expected != stateVersion) revert StaleState(expected, stateVersion);
         _requireOpen(mask);
 
+        // ★ LOPMM PRICING 1/2 → lens.previewOrder (full-trade). Then: exact payment check, and the
+        // full-reserve rule: balance (+ incoming payment) must cover every open max payout.
         (Pricing.Preview memory p,,) = lens.previewOrder(
             config(), mask, selectedBooks(mask), side, requested, 0, 0, gradedTargets
         );

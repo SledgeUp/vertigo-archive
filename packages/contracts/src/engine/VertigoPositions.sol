@@ -6,6 +6,15 @@ import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 
+// =================================================================================================
+// ★ 1INCH TOUCHPOINT 4/6 · THE POSITION NFT IS THE SWAP OUTPUT
+//   SwapVM needs a positive token output; a prediction position is not a fungible token.
+//   ERC-20  transferFrom(address,address,uint256)  → selector 0x23b872dd
+//   ERC-721 transferFrom(address,address,uint256)  → selector 0x23b872dd   (identical)
+//   So when Aqua "transfers amount X of token positions" it calls transferFrom(engine, taker, X),
+//   and because X is the NFT ID (touchpoint 3b), it moves exactly that NFT.
+//   Plain transferFrom: no ERC-721 receiver callback runs, so no reentrancy surface.
+// =================================================================================================
 /// @notice One ERC-721 per purchased LOPMM position, carrying the full immutable record onchain.
 /// @dev Minted only by the bound engine. The SwapVM output leg moves it with the ERC-20-shaped
 /// `transferFrom(maker, taker, positionId)` call, which shares the ERC-721 selector.
