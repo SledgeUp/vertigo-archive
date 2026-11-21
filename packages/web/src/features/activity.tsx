@@ -4,7 +4,7 @@ import { formatUnits } from "viem";
 import { createClient } from "@vertigo/protocol-client";
 const api = createClient();
 const result = (v: number) => ["No", "Yes", "Void"][v] || "Unknown";
-const amount = (v: string) => `${formatUnits(BigInt(v), 6)} test tokens`;
+const amount = (v: string) => `${formatUnits(BigInt(v), 6)} vTEST`;
 const short = (v: string) => `${v.slice(0, 6)}…${v.slice(-4)}`;
 function describe(i: any) {
   if (i.kind === "trade")
@@ -12,7 +12,7 @@ function describe(i: any) {
   if (i.kind === "claim")
     return `${short(i.owner)} settled position #${i.positionId}: ${amount(i.amountUsdc)}.`;
   if (i.kind === "ens-import")
-    return `Signed ENS outcome imported for event ${i.eventId}. This starts the challenge period.`;
+    return `Outcome proposed for event ${i.eventId}. This starts the challenge period.`;
   return `Event ${i.eventId} resolved ${result(i.outcome)}.`;
 }
 export function Activity({
@@ -107,7 +107,6 @@ export function Activity({
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option value="all">All activity</option>
             <option value="trade">Trades</option>
-            <option value="ens-import">ENS imports</option>
             <option value="resolution">Resolutions</option>
             <option value="claim">Claims</option>
           </select>
@@ -150,7 +149,7 @@ export function Activity({
                     : i.kind === "claim"
                       ? "Position settled"
                       : i.kind === "ens-import"
-                        ? "ENS result imported"
+                        ? "Outcome proposed"
                         : "Event resolved"}
                 </span>
                 <p>{describe(i)}</p>

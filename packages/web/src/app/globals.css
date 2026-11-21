@@ -1051,10 +1051,10 @@ td.neg {
 }
 
 .lt-explore:not([hidden]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--console);
+  display: flex;
+  flex-direction: column;
   gap: var(--s-6);
-  align-items: start;
+  min-width: 0;
 }
 
 .lt-main {
