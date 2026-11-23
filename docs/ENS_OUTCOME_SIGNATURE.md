@@ -1,6 +1,6 @@
 # ENS outcome proposals: signed import (frozen v1)
 
-Engineer A's reply to [ENS_OUTCOME_HANDOFF.md](HOW_VERTIGO_WORKS.md). The schema below is
+The schema below is
 **frozen**: the live contract verifies exactly this. Any change needs a new version label and a
 resolver upgrade.
 

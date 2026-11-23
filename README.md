@@ -4,10 +4,6 @@
 
 Prediction markets for friend groups. Each squad has its own funded engine; users combine up to three events, review every possible payout and buy a position NFT. Single-event positions can be sold before close. Held positions settle against their stored payout table. Upgraded engines use graded multi-event payouts: each correct prediction adds the same increment, with a possible base payout on previously traded books. Older positions keep their purchased terms.
 
-**[Read the complete plain-language technical guide](docs/HOW_VERTIGO_WORKS.md)** — maths, pricing, liquidity, 1inch, Uniswap hooks, identity and resolution.
-
-**[Research paper: an onchain LOPMM with graded payouts, sell-back and Uniswap v4 execution](docs/VERTIGO_RESEARCH.md)** — formal results and proofs.
-
 ## Application
 
 - [Web app](https://vertigo-markets.vercel.app)
@@ -42,10 +38,7 @@ Local persistence uses SQLite; hosted API persistence uses Upstash Redis. The st
 `pnpm check` runs structure/pin checks, types, builds, application/SDK tests and Foundry tests. Contract tests generate the pricing parity cases. Numerical reference checks require Python 3.11+. Fork rehearsals need their documented RPC configuration and are separate from public wallet transactions.
 
 - [Documentation directory](docs/README.md)
-- [Current status and validation history](docs/STATUS.md)
+
 - [Contract addresses and receipts](deployments/11155111.json)
-- [ENS booth one-pager](Vertigo%20ENS%20One%20Pager.md)
-- [1inch public integration evidence](docs/1inch/LIVE_INTEGRATION.md)
-- [Uniswap public integration evidence](docs/uniswap/LIVE_INTEGRATION.md)
+
 - [Repository structure](REPO_STRUCTURE.md)
-- [AI usage](docs/AI_USAGE.md), [reuse](docs/REUSED_COMPONENTS.md), [licenses](THIRD_PARTY_NOTICES.md), [Uniswap v4 developer feedback](FEEDBACK.md)

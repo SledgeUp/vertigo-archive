@@ -59,8 +59,7 @@ for (const path of [
   "REPO_STRUCTURE.md",
   ".env.example",
   "packages/contracts/foundry.toml",
-  "docs/STATUS.md",
-  "docs/SPIKE.md",
+  "docs/DEPLOYMENT.md",
 ]) {
   assert.ok(existsSync(new URL(path, root)), `Missing ${path}`);
 }

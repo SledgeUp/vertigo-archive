@@ -31,8 +31,4 @@ Tests require Python >=3.11 for the independent 70-digit Decimal oracle (standar
 library only). The suite includes 10,000 deterministic parity trades with seed
 20261105; no paid network/API access is needed.
 
-Read [the target/rounding/search policy](../../docs/protocol/PRICING.md) before
-integration. There is a reproduced nonmonotonic cost case: do not use binary
-search. Priced targets reject infeasibility rather than clamp. No-op and dust
-previews must not be submitted as executable trades. Solidity parity and the
-custom SwapVM LOPMM instruction remain pending.
+The budget search accounts for nonmonotonic costs. Priced targets reject infeasible orders. No-op and dust previews cannot execute.

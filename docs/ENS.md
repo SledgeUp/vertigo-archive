@@ -18,10 +18,9 @@ signatures. Event 3's contradictory wording is preserved, not treated as Yes.
 
 ## Current booth snapshot — 6 November 2026, 17:34 IST
 
-See [Vertigo ENSv2 Booth Brief](../Vertigo%20ENS%20One%20Pager.md) for the current pitch, demo route and evidence. Parent/Mumbai resolution and the engine record are live. Public grant 0x5c3121e80206fdad6bfb3f465f7a2506ea7cc5c9bc229074e510a7a15ef902d7 and delegated write 0x9ecf8577abf44057ddf2439567482744c8ce5a39ceec7bacc908d1b2f4b2e5d9 were independently reverified; the delegate currently has no scoped/root write right and its write simulation reverts. A separate public revocation receipt is not saved. Signed ENS import is deployed with proposer-signature authorization, and import/finalization have passed a real-contract fork. Public publication/import/finalization remain pending a corrected event: event 3 has contradictory before-close import criteria, while requested event 4 is not yet defined at the read snapshot. Current evidence is in ens/booth-status-sepolia.json and ens/booth-permissions-sepolia.json.
+Parent/Mumbai resolution and the engine record are live. Public grant 0x5c3121e80206fdad6bfb3f465f7a2506ea7cc5c9bc229074e510a7a15ef902d7 and delegated write 0x9ecf8577abf44057ddf2439567482744c8ce5a39ceec7bacc908d1b2f4b2e5d9 were independently reverified; the delegate currently has no scoped/root write right and its write simulation reverts. A separate public revocation receipt is not saved. Signed ENS import is deployed with proposer-signature authorization, and import/finalization have passed a real-contract fork. Public publication/import/finalization remain pending a corrected event: event 3 has contradictory before-close import criteria, while requested event 4 is not yet defined at the read snapshot. Current evidence is in ens/booth-status-sepolia.json and ens/booth-permissions-sepolia.json.
 
 The milestone notes below are historical and may describe work as pending that was completed later.
-
 
 Status: parent registration/ownership and resolver verified on Sepolia. Parent and squad wildcard reads work. Owner write simulation passes and an unrelated wallet reverts. The user published the first squad chain record, verified by receipt and read-back. Delegated permission transactions remain pending.
 

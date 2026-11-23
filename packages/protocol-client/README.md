@@ -2,7 +2,7 @@
 
 Legacy contract client: ABIs, chain reads, onchain pricing cross-checks, transaction builders, positions, ENS voting and historical replay. Consumer points commands will use a separate application contract, not these wallet transaction builders.
 
-See [current status](../../docs/STATUS.md), [interface proposal](../../docs/INTERFACES.md) and [consumer delivery plan](../../docs/consumer/TEAM_BUILD_PLAN.md).
+See [consumer delivery plan](../../docs/consumer/TEAM_BUILD_PLAN.md).
 
 Commands: `pnpm --filter @vertigo/protocol-client typecheck`. The Next.js build validates its browser consumer.
 
