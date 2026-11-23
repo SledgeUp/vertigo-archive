@@ -14,6 +14,7 @@ Start with the [consumer two-engineer plan](consumer/TEAM_BUILD_PLAN.md).
 | [Shared contract](consumer/SHARED_CONTRACT.md) | IDs, units, API and ownership boundaries, execution/funding states, invariants and fixtures |
 | [Decision log](consumer/DECISION_LOG.md) | Open D01–D08 and checkpoint/schema freeze records |
 | [Engineer A prior discovery](consumer/engineer-a/README.md) | Reusable legacy inventory and archived pricing/backing experiments; not current economics |
+| [Engineer B C0 handoff](consumer/engineer-b/README.md) | Platform research, stack/cost, social and identity contracts, privacy, prototype, fixtures and isolation inventory for review |
 
 ## Legacy operations
 
