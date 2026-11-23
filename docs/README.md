@@ -4,15 +4,16 @@ For new development, start with the **[consumer two-engineer plan](consumer/TEAM
 
 ## Consumer product planning
 
-[Consumer product build plan](VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) — confirmed hybrid direction (sports friend groups, matchdays and genuine joint-priced predictions), open mechanism/economic decisions, integration removal, architecture, delivery, validation and funding. Detailed defaults still require decision closure; the current implementation guides below describe the existing prototype.
+[Consumer product build plan](VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) — confirmed community marketplace direction: participant-funded custom pools, collaborative supported-venue parlays and prediction competitions; mechanics, funding, provider capabilities, integration removal, architecture, checkpoints and release gates. Detailed defaults require decision closure; currently deployed guides below describe the existing prototype.
 
 | Consumer document | Purpose |
 |---|---|
-| [Team delivery plan](consumer/TEAM_BUILD_PLAN.md) | Ownership, milestones, independent work and integration removal |
-| [Engineer A briefing](consumer/ENGINEER_A.md) | Joint/single pricing, model tests, ledger, settlement; 1inch/Uniswap removal |
-| [Engineer B / user briefing](consumer/ENGINEER_B.md) | App, identity, matchday groups, sharing/privacy; World/ENS removal |
-| [Shared contract](consumer/SHARED_CONTRACT.md) | IDs, units, APIs, authorization, transaction invariants and fixtures |
-| [Decision log](consumer/DECISION_LOG.md) | Open D01–D08 and schema freeze record |
+| [Team delivery plan](consumer/TEAM_BUILD_PLAN.md) | C0–C4, independent workstreams, reconciliation gates and legacy isolation |
+| [Engineer A briefing](consumer/ENGINEER_A.md) | Native pool/contest economics, catalog, venue execution, ledger and settlement; 1inch/Uniswap isolation |
+| [Engineer B / user briefing](consumer/ENGINEER_B.md) | App, identity, groups, collaborative drafts, consent/sharing/privacy; World/ENS isolation |
+| [Shared contract](consumer/SHARED_CONTRACT.md) | IDs, units, API and ownership boundaries, execution/funding states, invariants and fixtures |
+| [Decision log](consumer/DECISION_LOG.md) | Open D01–D08 and checkpoint/schema freeze records |
+| [Engineer A prior discovery](consumer/engineer-a/README.md) | Reusable legacy inventory and archived pricing/backing experiments; not current economics |
 
 ## Existing implementation, operations and research
 
