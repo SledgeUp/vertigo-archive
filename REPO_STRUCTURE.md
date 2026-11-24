@@ -27,6 +27,13 @@
 
 The web app uses the protocol client rather than importing the API implementation. API-host wraps the API without importing the member/admin applications. Pricing is independent of chain and presentation code. Backend storage can change between SQLite and Redis without changing the onchain engine.
 
-## Planned consumer boundaries
+## Consumer boundaries
 
-The [two-engineer plan](docs/consumer/TEAM_BUILD_PLAN.md) proposes isolated `packages/consumer-web`, `packages/consumer-api`, `packages/consumer-contracts` and `packages/prediction-core` builds. These do not exist yet and are not implemented features. A owns native pools, competitions, external catalog/execution, funding/ledger/settlement and 1inch/Uniswap isolation; B owns app/auth/groups, collaborative drafts/consent UX, World/ENS isolation and shared composition. The pure core is for allocation and scoring; no proprietary joint-pricing algorithm is a launch prerequisite. Existing packages above remain the legacy source map.
+| Path | Purpose |
+| --- | --- |
+| `packages/consumer-web` | Independent Next.js social app and managed authentication; local port 3200 |
+| `packages/consumer-api` | Hono composition, social SQL migrations, access and wallet ownership proof ports |
+| `packages/consumer-contracts` | Provisional B1 runtime schemas, social read models and browser client; joint financial schema not frozen |
+| `packages/prediction-core`, `packages/consumer-chain` | Planned A-owned allocation/scoring and chain adapter packages; not implemented in B1 |
+
+The [two-engineer plan](docs/consumer/TEAM_BUILD_PLAN.md) and [B1 setup guide](docs/consumer/engineer-b/B1_IMPLEMENTATION.md) describe current boundaries. A owns native pools, competitions, external catalog/execution, funding/ledger/settlement and 1inch/Uniswap isolation; B owns app/auth/groups, collaborative drafts/consent UX, World/ENS isolation and shared composition. Existing packages above remain the legacy source map. B1 has no economic execution or legacy integrations.
