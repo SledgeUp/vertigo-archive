@@ -22,6 +22,12 @@ import {
 } from "@vertigo/consumer-contracts";
 import { authConfigured, browserAuth } from "../lib/auth-browser";
 import {
+  PracticeExplore,
+  PracticeGroup,
+  PracticePredictions,
+  PracticePreferences,
+} from "./practice";
+import {
   discoverWallets,
   linkFundingWallet,
   loginWallet,
@@ -132,7 +138,7 @@ function Sheet({
   );
 }
 const categories = ["All", "Cricket", "Football", "Culture", "Technology"];
-export function ConsumerApp() {
+export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
   const [tab, setTab] = useState<Tab>("Explore");
   const [profile, setProfile] = useState<Profile | null>(null),
     [checking, setChecking] = useState(true);
@@ -153,6 +159,10 @@ export function ConsumerApp() {
     [inviteName, setInviteName] = useState(""),
     [inviteError, setInviteError] = useState("");
   const [market, setMarket] = useState<CatalogItem | null>(null);
+  const [practiceLink, setPracticeLink] = useState<{
+    groupId: string;
+    roundId: string;
+  } | null>(null);
   const [modal, setModal] = useState<
     "login" | "wallet" | "create-group" | "edit-group" | null
   >(null);
@@ -231,6 +241,16 @@ export function ConsumerApp() {
       history.replaceState(null, "", location.pathname + location.search);
     }
     setInvite(sessionStorage.getItem("vertigo-invite"));
+    const sharedRound = hash.get("practice");
+    if (sharedRound && /^[a-f0-9-]{36}\.[a-f0-9-]{36}$/i.test(sharedRound)) {
+      sessionStorage.setItem("vertigo-practice-link", sharedRound);
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    const savedRound = sessionStorage.getItem("vertigo-practice-link");
+    if (savedRound) {
+      const [groupId, roundId] = savedRound.split(".");
+      if (groupId && roundId) setPracticeLink({ groupId, roundId });
+    }
     if (new URLSearchParams(location.search).has("authError")) {
       setNotice({
         kind: "error",
@@ -306,6 +326,15 @@ export function ConsumerApp() {
       setInvites([]);
     }
   }, []);
+  useEffect(() => {
+    if (!checking && profile && practiceLink) {
+      sessionStorage.removeItem("vertigo-practice-link");
+      void refreshGroup(practiceLink.groupId).catch((e) => {
+        setPracticeLink(null);
+        setNotice({ kind: "error", text: errText(e) });
+      });
+    }
+  }, [checking, profile?.id, practiceLink, refreshGroup]);
   const run = async (action: () => Promise<unknown>, success?: string) => {
     if (running.current) return;
     running.current = true;
@@ -378,6 +407,7 @@ export function ConsumerApp() {
   const canManage = group?.role === "owner" || group?.role === "host";
   const selectGroup = (id: string) =>
     run(async () => {
+      setPracticeLink(null);
       setDraft(null);
       setNewInvite("");
       await refreshGroup(id);
@@ -706,6 +736,24 @@ export function ConsumerApp() {
                     )}
                   </>
                 )}
+                {practiceEnabled && (
+                  <PracticeExplore
+                    key={profile?.id ?? "guest"}
+                    profile={profile}
+                    category={category}
+                    query={query}
+                    onOpen={(groupId, roundId) => {
+                      setPracticeLink({ groupId, roundId });
+                      if (!profile) {
+                        sessionStorage.setItem(
+                          "vertigo-practice-link",
+                          groupId + "." + roundId,
+                        );
+                        login();
+                      }
+                    }}
+                  />
+                )}
               </>
             )}
             {tab === "Groups" && (
@@ -802,28 +850,37 @@ export function ConsumerApp() {
                           )}
                         </div>
                         {!group.role ? (
-                          <div className="callout">
-                            <p>
-                              Join this public group to see member details and
-                              participate.
-                            </p>
-                            <button
-                              className="button primary"
-                              disabled={busy}
-                              onClick={() =>
-                                profile
-                                  ? void run(async () => {
-                                      await post(
-                                        "/groups/" + group.id + "/join",
-                                      );
-                                      await refreshCurrent();
-                                    }, "Group joined.")
-                                  : login()
-                              }
-                            >
-                              Join group
-                            </button>
-                          </div>
+                          <>
+                            <div className="callout">
+                              <p>
+                                Join this public group to see member details and
+                                participate.
+                              </p>
+                              <button
+                                className="button primary"
+                                disabled={busy}
+                                onClick={() =>
+                                  profile
+                                    ? void run(async () => {
+                                        await post(
+                                          "/groups/" + group.id + "/join",
+                                        );
+                                        await refreshCurrent();
+                                      }, "Group joined.")
+                                    : login()
+                                }
+                              >
+                                Join group
+                              </button>
+                            </div>
+                            {profile && practiceEnabled && (
+                              <PracticeGroup
+                                key={profile.id + ":" + group.id}
+                                group={group}
+                                profile={profile}
+                              />
+                            )}
+                          </>
                         ) : (
                           <>
                             <div className="stats">
@@ -840,6 +897,18 @@ export function ConsumerApp() {
                                 <span>Teams</span>
                               </div>
                             </div>
+                            {profile && practiceEnabled && (
+                              <PracticeGroup
+                                key={profile.id + ":" + group.id}
+                                group={group}
+                                profile={profile}
+                                initialRoundId={
+                                  practiceLink?.groupId === group.id
+                                    ? practiceLink.roundId
+                                    : undefined
+                                }
+                              />
+                            )}
                             <div className="subsection">
                               <div className="spread">
                                 <h3>Rooms</h3>
@@ -1441,33 +1510,42 @@ export function ConsumerApp() {
                     </p>
                   </div>
                 </div>
-                <div className="panel">
-                  <Empty
-                    title={
-                      profile
-                        ? "No positions connected yet"
-                        : "Sign in to see your predictions"
-                    }
-                  >
-                    {profile
-                      ? "The financial and market execution modules are not connected to this foundation build."
-                      : "Your receipts are private to your account."}
-                  </Empty>
-                  <div className="center">
-                    {!profile ? (
-                      <button className="button primary" onClick={login}>
-                        Sign in
-                      </button>
-                    ) : (
-                      <button
-                        className="button"
-                        onClick={() => openTab("Groups")}
-                      >
-                        Explore your groups
-                      </button>
-                    )}
+                {profile && practiceEnabled ? (
+                  <PracticePredictions
+                    key={profile.id}
+                    profile={profile}
+                    groups={groups}
+                    onGroups={() => openTab("Groups")}
+                  />
+                ) : (
+                  <div className="panel">
+                    <Empty
+                      title={
+                        profile
+                          ? "No positions connected yet"
+                          : "Sign in to see your predictions"
+                      }
+                    >
+                      {profile
+                        ? "The financial and market execution modules are not connected to this foundation build."
+                        : "Your receipts are private to your account."}
+                    </Empty>
+                    <div className="center">
+                      {!profile ? (
+                        <button className="button primary" onClick={login}>
+                          Sign in
+                        </button>
+                      ) : (
+                        <button
+                          className="button"
+                          onClick={() => openTab("Groups")}
+                        >
+                          Explore your groups
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </>
             )}
             {tab === "Activity" && (
@@ -1491,6 +1569,9 @@ export function ConsumerApp() {
                     </button>
                   )}
                 </div>
+                {profile && practiceEnabled && (
+                  <PracticePreferences key={profile.id} profile={profile} />
+                )}
                 <section className="panel">
                   {!profile ? (
                     <Empty title="Sign in to see your activity" />

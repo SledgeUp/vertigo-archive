@@ -61,6 +61,7 @@ async function handler(request: Request) {
   }
   return createConsumerApi({
     db: database,
+    practiceEnabled: process.env.CONSUMER_ENVIRONMENT === "sandbox",
     origin: configuredOrigin(),
     authenticate: verifiedIdentity,
     jobSecret: process.env.CONSUMER_JOB_SECRET,
