@@ -27,6 +27,7 @@ import {
   PracticePredictions,
   PracticePreferences,
 } from "./practice";
+import { ParlayPanel, ParlayPredictions } from "./parlay";
 import {
   discoverWallets,
   linkFundingWallet,
@@ -159,6 +160,12 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
     [inviteName, setInviteName] = useState(""),
     [inviteError, setInviteError] = useState("");
   const [market, setMarket] = useState<CatalogItem | null>(null);
+  const [marketGroupId, setMarketGroupId] = useState(""),
+    [marketSide, setMarketSide] = useState<"yes" | "no">("yes");
+  const [draftLink, setDraftLink] = useState<{
+    groupId: string;
+    draftId: string;
+  } | null>(null);
   const [practiceLink, setPracticeLink] = useState<{
     groupId: string;
     roundId: string;
@@ -251,6 +258,16 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
       const [groupId, roundId] = savedRound.split(".");
       if (groupId && roundId) setPracticeLink({ groupId, roundId });
     }
+    const sharedDraft = hash.get("parlay");
+    if (sharedDraft && /^[a-f0-9-]{36}\.[a-f0-9-]{36}$/i.test(sharedDraft)) {
+      sessionStorage.setItem("vertigo-parlay-link", sharedDraft);
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    const savedDraft = sessionStorage.getItem("vertigo-parlay-link");
+    if (savedDraft) {
+      const [groupId, draftId] = savedDraft.split(".");
+      if (groupId && draftId) setDraftLink({ groupId, draftId });
+    }
     if (new URLSearchParams(location.search).has("authError")) {
       setNotice({
         kind: "error",
@@ -335,6 +352,28 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
       });
     }
   }, [checking, profile?.id, practiceLink, refreshGroup]);
+  useEffect(() => {
+    if (!checking && profile && draftLink) {
+      sessionStorage.removeItem("vertigo-parlay-link");
+      const epoch = authEpoch.current;
+      const link = draftLink;
+      void (async () => {
+        try {
+          const d = await request<Draft>("/drafts/" + link.draftId);
+          if (d.groupId !== link.groupId)
+            throw new Error("This slip does not belong to that group.");
+          if (epoch !== authEpoch.current) return;
+          await refreshGroup(link.groupId);
+          if (epoch === authEpoch.current) setDraft(d);
+        } catch (e) {
+          if (epoch === authEpoch.current)
+            setNotice({ kind: "error", text: errText(e) });
+        } finally {
+          if (epoch === authEpoch.current) setDraftLink(null);
+        }
+      })();
+    }
+  }, [checking, profile?.id, draftLink, refreshGroup]);
   const run = async (action: () => Promise<unknown>, success?: string) => {
     if (running.current) return;
     running.current = true;
@@ -408,6 +447,7 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
   const selectGroup = (id: string) =>
     run(async () => {
       setPracticeLink(null);
+      setDraftLink(null);
       setDraft(null);
       setNewInvite("");
       await refreshGroup(id);
@@ -455,6 +495,49 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
       await refreshCurrent();
       setDraft(await request<Draft>("/drafts/" + r.id));
     }, "Draft created.");
+  };
+  const startSingle = () => {
+    if (
+      !market ||
+      !profile ||
+      !practiceEnabled ||
+      market.status !== "open" ||
+      market.provenance !== "fixture"
+    )
+      return;
+    const item = market;
+    void run(async () => {
+      let gid = marketGroupId;
+      if (gid === "personal") {
+        gid = (
+          await post<{ id: string }>("/groups", {
+            name: "Personal predictions",
+            description: "My individual prediction slips.",
+            visibility: "private",
+          })
+        ).id;
+      }
+      if (!gid) throw new Error("Choose a group or your personal workspace.");
+      const created = await post<{ id: string }>("/drafts", {
+        groupId: gid,
+        name: item.title.slice(0, 80),
+      });
+      const d = await post<Draft>("/drafts/" + created.id + "/revisions", {
+        revision: 1,
+        picks: [
+          {
+            sourceId: item.sourceId,
+            marketId: item.id,
+            criteriaVersion: item.criteriaVersion,
+            outcomeId: marketSide,
+          },
+        ],
+      });
+      setMarket(null);
+      await refreshGroups();
+      await refreshGroup(gid);
+      setDraft(d);
+    }, "Single prediction saved. Review it or invite friends.");
   };
   const editPick = (item: CatalogItem, outcome: "yes" | "no" | null) => {
     if (!draft) return;
@@ -698,7 +781,11 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
                           <button
                             key={m.sourceId + ":" + m.id}
                             className="market-card"
-                            onClick={() => setMarket(m)}
+                            onClick={() => {
+                              setMarket(m);
+                              setMarketGroupId("");
+                              setMarketSide("yes");
+                            }}
                           >
                             <div className="spread">
                               <span className={"market-mark mark-" + (i % 4)}>
@@ -1081,7 +1168,7 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
                               </form>
                             </div>
                             <div className="subsection">
-                              <h3>Shared drafts</h3>
+                              <h3>Collaborative slips</h3>
                               <p className="muted">
                                 Build a selection together. These are saved
                                 ideas, not financial orders.
@@ -1117,10 +1204,34 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
                                   maxLength={80}
                                 />
                                 <button className="button" disabled={busy}>
-                                  Create draft
+                                  Create slip
                                 </button>
                               </form>
-                              {draft && (
+                              {draft && practiceEnabled && profile && (
+                                <ParlayPanel
+                                  key={profile.id + ":" + draft.id}
+                                  draft={draft}
+                                  group={group}
+                                  profile={profile}
+                                  catalog={catalog}
+                                  onDraft={(d) => {
+                                    setDraft(d);
+                                    setDrafts((old) =>
+                                      old.map((x) =>
+                                        x.id === d.id
+                                          ? {
+                                              id: d.id,
+                                              name: d.name,
+                                              revision: d.revision,
+                                            }
+                                          : x,
+                                      ),
+                                    );
+                                  }}
+                                  onClose={() => setDraft(null)}
+                                />
+                              )}
+                              {draft && !practiceEnabled && (
                                 <div className="draft-panel">
                                   <div className="spread">
                                     <h3>{draft.name}</h3>
@@ -1511,12 +1622,19 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
                   </div>
                 </div>
                 {profile && practiceEnabled ? (
-                  <PracticePredictions
-                    key={profile.id}
-                    profile={profile}
-                    groups={groups}
-                    onGroups={() => openTab("Groups")}
-                  />
+                  <>
+                    <ParlayPredictions
+                      key={"parlay:" + profile.id}
+                      profile={profile}
+                      groups={groups}
+                    />
+                    <PracticePredictions
+                      key={profile.id}
+                      profile={profile}
+                      groups={groups}
+                      onGroups={() => openTab("Groups")}
+                    />
+                  </>
                 ) : (
                   <div className="panel">
                     <Empty
@@ -1852,14 +1970,78 @@ export function ConsumerApp({ practiceEnabled }: { practiceEnabled: boolean }) {
               {market.category} · {market.sourceLabel}
             </span>
             <p>{market.description}</p>
+            {market.sourceUrl && (
+              <a
+                href={market.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="button"
+              >
+                View original market ↗
+              </a>
+            )}
             <div className="callout">
               {market.provenance === "fixture"
                 ? "This is a fixture, not a live source or executable quote."
                 : "Market terms are shown for discovery. Execution is not connected."}
             </div>
             <p className="muted">
-              Create a group to start collecting your predictions.
+              {market.provenance === "fixture"
+                ? "Start an individual slip or combine this selection with others."
+                : "Create a group to start collecting your predictions."}
             </p>
+            {market.provenance === "fixture" &&
+              market.status === "open" &&
+              practiceEnabled &&
+              profile && (
+                <>
+                  <div className="actions">
+                    <button
+                      className={
+                        "chip " + (marketSide === "yes" ? "selected" : "")
+                      }
+                      aria-pressed={marketSide === "yes"}
+                      onClick={() => setMarketSide("yes")}
+                    >
+                      Yes
+                    </button>
+                    <button
+                      className={
+                        "chip " + (marketSide === "no" ? "selected" : "")
+                      }
+                      aria-pressed={marketSide === "no"}
+                      onClick={() => setMarketSide("no")}
+                    >
+                      No
+                    </button>
+                  </div>
+                  <Field label="Save to group">
+                    <select
+                      value={marketGroupId}
+                      onChange={(e) => setMarketGroupId(e.target.value)}
+                    >
+                      <option value="">Choose workspace</option>
+                      {groups
+                        .filter((g) => g.role)
+                        .map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name}
+                          </option>
+                        ))}
+                      <option value="personal">
+                        Create private personal workspace
+                      </option>
+                    </select>
+                  </Field>
+                  <button
+                    className="button primary wide"
+                    disabled={busy || !marketGroupId}
+                    onClick={startSingle}
+                  >
+                    Build single prediction
+                  </button>
+                </>
+              )}
             <button
               className="button primary wide"
               onClick={() => {

@@ -1379,6 +1379,113 @@ details > summary {
 .practice-receipt summary small {
   color: var(--muted);
 }
+.parlay-panel {
+  padding: clamp(12px, 2vw, 22px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.parlay-section {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: clamp(12px, 2vw, 18px);
+  background: #122017;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.parlay-section h3,
+.parlay-section h4,
+.parlay-section p {
+  margin: 0;
+}
+.parlay-people {
+  display: grid;
+  gap: 8px;
+}
+.parlay-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #101913;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.parlay-person small,
+.parlay-person > span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+}
+.parlay-person b {
+  overflow-wrap: anywhere;
+}
+.parlay-check {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.parlay-check input {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.parlay-leg-summary {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1px 12px;
+}
+.parlay-leg-summary .pick-row,
+.parlay-leg-summary .list-row {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.parlay-leg-summary .pick-row > div:first-child,
+.parlay-leg-summary .list-row > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.parlay-lock {
+  border-top: 1px solid var(--border);
+  padding-top: 13px;
+}
+.parlay-receipt {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.parlay-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 600px) {
+  .parlay-section .inline-form {
+    flex-wrap: wrap;
+  }
+  .parlay-section .inline-form select {
+    width: 100%;
+  }
+  .parlay-section .pick-row {
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .parlay-section .pick-row > div:first-child {
+    flex-basis: 100%;
+  }
+  .parlay-section .actions {
+    flex-wrap: wrap;
+  }
+  .parlay-person > span:last-child {
+    text-align: left;
+  }
+}
 @media (max-width: 760px) {
   .practice-created,
   .practice-detail {
