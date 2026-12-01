@@ -59,7 +59,7 @@ const usdc = (raw: bigint) =>
     minimumFractionDigits: 2,
   });
 
-/** Slide-over detail for one market: price, chart, three facts, recent updates and Buy Yes / No. */
+/** Slide-over detail for one market: price, chart, three facts and recent updates. */
 export function EventSheet({
   target,
   onClose,
@@ -298,8 +298,7 @@ export function EventSheet({
           ) : (
             <p className="fine">
               {target.kind === "live"
-                ? (target.unavailable ??
-                  "Trading for this squad opens in live mode.")
+                ? (target.unavailable ?? "Trading is closed for this market.")
                 : ""}
             </p>
           )}

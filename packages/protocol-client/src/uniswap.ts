@@ -10,13 +10,9 @@ import {
   type PublicClient,
 } from 'viem';
 import { lopmmEngineAbi, vertigoUniswapHookAbi } from './abi.js';
-import {
-  encodeCapacityAuth,
-  encodeTradeArgs,
-  type CapacityAuthorization,
-  type TransactionRequest,
-} from './engine.js';
-import type { AmountQuoteResult } from './amount.js';
+import { encodeCapacityAuth, type CapacityAuthorization, type TransactionRequest } from './core.js';
+import { encodeTradeArgs } from './trade.js';
+import type { AmountQuoteResult } from './amount-trade.js';
 
 /** Official Uniswap v4 deployments on Ethereum Sepolia. */
 export const UNISWAP_SEPOLIA = {

@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { encodeFunctionData, erc20Abi, keccak256, namehash, toBytes, type Address, type Hex } from "viem";
-import { normalize } from "viem/ens";
-import { vertigoFactoryAbi, vertigoRegistryAbi } from "@vertigo/protocol-client/abi";
-import { addresses, chain, publicClient } from "../lib/config";
+import { encodeFunctionData, type Address } from "viem";
+import { vertigoRegistryAbi } from "@vertigo/protocol-client/abi";
+import { addresses, chain } from "../lib/config";
 import type { EngineView } from "../lib/data";
-import { asAddress, parseUsdc, same, short } from "../lib/format";
+import { asAddress, same, short } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { Action, AddressLink, Field } from "./ui";
 
@@ -21,126 +20,9 @@ const mintAbi = [
 ] as const;
 export { mintAbi };
 
-const ZERO_NODE = `0x${"0".repeat(64)}` as Hex;
-
 interface Props {
   engines: EngineView[];
   refresh(): Promise<void>;
-}
-
-export function CreateSquad({ refresh }: Props) {
-  const { account, send } = useWallet();
-  const [name, setName] = useState("");
-  const [ens, setEns] = useState("");
-  const [funding, setFunding] = useState("500");
-  const [liquidity, setLiquidity] = useState("100");
-  const [feeBps, setFeeBps] = useState("30");
-  const [questions, setQuestions] = useState("");
-  const [minutes, setMinutes] = useState("60");
-
-  async function create() {
-    if (!account) throw new Error("Connect a wallet");
-    if (!name.trim()) throw new Error("Name the squad");
-    const amount = parseUsdc(funding);
-    if (amount <= 0n) throw new Error("Funding must be positive");
-    const texts = questions.split("\n").map((l) => l.trim()).filter(Boolean);
-    if (texts.length > 8) throw new Error("At most 8 events per engine");
-    const closesAt = BigInt(Math.floor(Date.now() / 1000) + Math.max(1, Number(minutes)) * 60);
-    const ensNode = ens.trim() ? namehash(normalize(ens.trim())) : ZERO_NODE;
-
-    // Test collateral only: top up from the permissionless test mint, then approve the factory.
-    const balance = await publicClient.readContract({
-      address: addresses.collateral,
-      abi: erc20Abi,
-      functionName: "balanceOf",
-      args: [account],
-    });
-    if (balance < amount) {
-      await send("Mint test collateral", {
-        to: addresses.collateral,
-        data: encodeFunctionData({ abi: mintAbi, functionName: "mint", args: [account, amount - balance] }),
-      });
-    }
-    await send("Approve factory", {
-      to: addresses.collateral,
-      data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [addresses.factory, amount] }),
-    });
-    const [engine] = await publicClient.readContract({
-      address: addresses.factory,
-      abi: vertigoFactoryAbi,
-      functionName: "predictNext",
-      args: [account],
-    });
-    await send(`Create squad "${name.trim()}"`, {
-      to: addresses.factory,
-      data: encodeFunctionData({
-        abi: vertigoFactoryAbi,
-        functionName: "createSquad",
-        args: [
-          {
-            name: name.trim(),
-            ensNode,
-            config: {
-              eventCount: 8,
-              liquidityWad: parseUsdc(liquidity) * 10n ** 12n,
-              feeBps: Number(feeBps),
-              floorWad: 2n * 10n ** 16n,
-            },
-            events: texts.map((text, eventId) => ({
-              eventId,
-              criteriaHash: keccak256(toBytes(text)),
-              closesAt,
-              resolver: account,
-            })),
-            funding: amount,
-          },
-        ],
-      }),
-    });
-    for (const [eventId, text] of texts.entries()) {
-      if (!addresses.registry) break;
-      await send(`Publish text #${eventId}`, {
-        to: addresses.registry,
-        data: encodeFunctionData({ abi: vertigoRegistryAbi, functionName: "setEventText", args: [engine, eventId, text] }),
-      });
-    }
-    setName("");
-    setQuestions("");
-    await refresh();
-  }
-
-  return (
-    <div className="card">
-      <h3>Create squad</h3>
-      <div className="sub">Deploys an isolated engine funded by your wallet. You become its admin.</div>
-      <div className="row">
-        <Field label="Name">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Mumbai Builders" />
-        </Field>
-        <Field label="ENS name (optional)">
-          <input value={ens} onChange={(e) => setEns(e.target.value)} placeholder="mumbai.vertigo-mumbai-2026.eth" />
-        </Field>
-      </div>
-      <div className="row">
-        <Field label="Funding (test tokens)">
-          <input value={funding} onChange={(e) => setFunding(e.target.value)} />
-        </Field>
-        <Field label="Liquidity b (tokens)">
-          <input value={liquidity} onChange={(e) => setLiquidity(e.target.value)} />
-        </Field>
-        <Field label="Fee (bps)">
-          <input value={feeBps} onChange={(e) => setFeeBps(e.target.value)} />
-        </Field>
-      </div>
-      <Field label="Initial events (one per line, optional)">
-        <textarea value={questions} onChange={(e) => setQuestions(e.target.value)} />
-      </Field>
-      <Field label="Initial events close in (minutes)">
-        <input value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-      </Field>
-      <Action label="Create squad" run={create} disabled={!account} />
-    </div>
-  );
 }
 
 function randomNonce(): bigint {

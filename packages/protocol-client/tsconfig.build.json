@@ -8,6 +8,7 @@
   },
   "include": [
     "src/aqua.ts",
+    "src/core.ts",
     "src/engine.ts",
     "src/abi.ts",
     "src/amount.ts",

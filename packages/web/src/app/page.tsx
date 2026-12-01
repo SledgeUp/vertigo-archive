@@ -34,23 +34,10 @@ import {
 } from "../lib/wallet-session";
 import { worldVerificationFailure } from "../lib/world-errors";
 import { LiveTrading } from "../features/live-trading";
-import { EnsPermissions } from "../features/ens-permissions";
-
-import { SquadGlobe } from "../components/SquadGlobe";
 import { LiveMarketGrid } from "../components/LiveMarketGrid";
 import { EventSheet, type SheetTarget } from "../components/EventSheet";
 const api = createClient();
 const SAMPLE: Address = "0x000000000000000000000000000000000000dEaD";
-const short = [
-  "ETH ↑",
-  "BTC ↑",
-  "ETH / BTC",
-  "Base fee",
-  "Activity",
-  "Our pitch",
-  "Live demo",
-  "Attendance",
-];
 function money(v: string) {
   return v;
 }
@@ -80,12 +67,7 @@ export default function Home() {
       environment: "staging" | "sandbox" | "production";
       signal: string;
       rp_context: RpContext;
-    } | null>(null),
-    [ensName, setEnsName] = useState(""),
-    [ensRecords, setEnsRecords] = useState<Record<string, string> | null>(null),
-    [recordKey, setRecordKey] = useState("org.vertigo.evidence"),
-    [recordValue, setRecordValue] = useState(""),
-    [receipt, setReceipt] = useState<string | null>(null);
+    } | null>(null);
   useEffect(() => {
     setLiveCount(null);
     setPartialCount(false);
@@ -405,45 +387,6 @@ export default function Home() {
     setWorldRequest(r);
     setWorldOpen(true);
   }
-  async function publishRecord() {
-    if (!wallet || !connectedWallet)
-      throw new Error("Connect and authenticate a wallet first.");
-    const provider = connectedWallet.provider,
-      client = createWalletClient({
-        chain: sepolia,
-        transport: custom(provider),
-      }),
-      publicClient = createPublicClient({
-        chain: sepolia,
-        transport: custom(provider),
-      });
-    if ((await client.getChainId()) !== 11155111)
-      throw new Error("Switch your wallet to Ethereum Sepolia.");
-    const accounts = await client.getAddresses();
-    if (accounts[0]?.toLowerCase() !== wallet.toLowerCase())
-      throw new Error(
-        "Your wallet account changed. Connect and sign in again.",
-      );
-    const tx = await api.request<{ to: Address; data: Hex; chainId: number }>(
-      "/api/ens/prepare-write",
-      { name: ensName, key: recordKey, value: recordValue },
-    );
-    await provider.request({
-      method: "eth_call",
-      params: [{ from: wallet, to: tx.to, data: tx.data }, "latest"],
-    });
-    const hash = await client.sendTransaction({
-      account: wallet,
-      to: tx.to,
-      data: tx.data,
-    });
-    const r = await publicClient.waitForTransactionReceipt({ hash });
-    if (r.status !== "success") throw new Error("ENS transaction reverted.");
-    setReceipt(hash);
-    setNotice(
-      "Record transaction confirmed on Sepolia. This does not finalize an event.",
-    );
-  }
   const roundFinal = markets.length > 0 && markets.every((m) => m.state === 2);
   const selected = markets.filter((m) => legs.some((l) => l.eventId === m.id));
   const filtered = markets.filter(
@@ -472,8 +415,8 @@ export default function Home() {
           </button>
         </div>
         <p>
-          Select the browser wallet you want to use for signing in and
-          publishing records.
+          Select the browser wallet you want to use to sign in and claim
+          payouts.
         </p>
         <div className="wallet-options">
           {wallets.map((option) => (
@@ -631,8 +574,9 @@ export default function Home() {
               <span>for your circle.</span>
             </h1>
             <p>
-              Create a squad with friends. Predict individual events or combine
-              outcomes in one position.
+              Follow every squad market, review your positions and claim
+              resolved payouts. Trading is closed; prices and history stay
+              visible.
             </p>
           </div>
         </section>
@@ -659,8 +603,6 @@ export default function Home() {
             onTrade={() => setTab("Explore")}
             wallet={wallet}
             provider={connectedWallet?.provider}
-            onVerify={() => void run("world", startWorld)}
-            parent={config.ens.parentName}
           />
         )}
         {config?.mode === "fixture" && (
@@ -668,32 +610,11 @@ export default function Home() {
             <div className="content">
               {tab === "Explore" && (
                 <>
-                  <section className="constellation">
-                    <div className="panel-title">
-                      <div>
-                        <span className="mini-label">
-                          Sample squad · Mumbai
-                        </span>
-                        <h2>Every squad, on the map</h2>
-                      </div>
-                      <span className="subtle-tag">
-                        {markets.length} fixture events
-                      </span>
-                    </div>
-
-                    <SquadGlobe
-                      markets={markets}
-                      chosen={chosenIds}
-                      labels={short}
-                    />
-                  </section>
                   <LiveMarketGrid />
                   <section className="events-section sample-section">
                     <div className="events-heading">
                       <h2>Practice markets</h2>
-                      <span>
-                        {markets.length} sample events · build a demo slip
-                      </span>
+                      <span>{markets.length} sample events</span>
                     </div>
                     <div
                       className="filters"
@@ -834,14 +755,15 @@ export default function Home() {
                             {p.quote.legs
                               .map(
                                 (l) =>
-                                  short[l.eventId] +
+                                  (markets.find((m) => m.id === l.eventId)
+                                    ?.question ?? `Event ${l.eventId}`) +
                                   " " +
                                   (l.yes ? "Yes" : "No"),
                               )
                               .join(" + ")}
                           </h3>
                           <p>
-                            Paid {money(p.quote.total)} test tokens ·{" "}
+                            Paid {money(p.quote.total)} vTEST ·{" "}
                             {p.claimed
                               ? "Claimed " + money(p.payout ?? "0")
                               : "Awaiting outcomes"}
@@ -857,7 +779,7 @@ export default function Home() {
                               setNotice(
                                 "Demo claim recorded: " +
                                   result.payout +
-                                  " test tokens. No tokens were transferred.",
+                                  " vTEST. No tokens were transferred.",
                               );
                             })
                           }
@@ -913,15 +835,14 @@ export default function Home() {
                   </span>
                   <h2>Mumbai builders</h2>
                   <p className="muted">
-                    A sample room for the first Vertigo build. Live squad
-                    creation and member/event names need the deployed factory
-                    and an owned ENS namespace.
+                    A sample squad. In live mode, members, votes and results
+                    come from the deployed contracts.
                   </p>
                   <div className="members">
                     <div>
                       <span className="avatar">Y</span>
                       <strong>You</strong>
-                      <small>App · World · ENS</small>
+                      <small>App · identity</small>
                     </div>
                     <div>
                       <span className="avatar violet">A</span>
@@ -929,108 +850,6 @@ export default function Home() {
                       <small>Protocol · pricing</small>
                     </div>
                   </div>
-                  <div className="callout">
-                    <strong>Discovery and permissions with ENS</strong>
-                    <p>
-                      Read an actual configured resolver, or publish a permitted
-                      record using your Sepolia wallet. Record edits do not
-                      settle a market.
-                    </p>
-                  </div>
-                  <label>
-                    Squad or event name
-                    <input
-                      value={ensName}
-                      onChange={(e) => setEnsName(e.target.value)}
-                      placeholder="squad.your-parent.eth"
-                    />
-                  </label>
-                  <button
-                    className="secondary"
-                    disabled={!config?.ens.configured || !!busy || !ensName}
-                    onClick={() =>
-                      void run("ens-read", async () => {
-                        const result = await api.request<{
-                          records: Record<string, string>;
-                        }>(
-                          `/api/ens/records?name=${encodeURIComponent(ensName)}`,
-                        );
-                        setEnsRecords(result.records);
-                      })
-                    }
-                  >
-                    {config?.ens.configured
-                      ? "Read ENS records"
-                      : "ENS connection not configured"}
-                  </button>
-                  {ensRecords && (
-                    <dl className="records">
-                      {Object.entries(ensRecords).map(([k, v]) => (
-                        <div key={k}>
-                          <dt>{k}</dt>
-                          <dd>{v || "Not set"}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                  <label>
-                    Record key
-                    <select
-                      value={recordKey}
-                      onChange={(e) => setRecordKey(e.target.value)}
-                    >
-                      {[
-                        "org.vertigo.chain",
-                        "org.vertigo.evidence",
-                        "org.vertigo.outcome",
-                        "org.vertigo.engine",
-                        "org.vertigo.question",
-                        "org.vertigo.rule",
-                      ].map((k) => (
-                        <option key={k}>{k}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Record value
-                    <input
-                      value={recordValue}
-                      onChange={(e) => setRecordValue(e.target.value)}
-                      placeholder="Evidence reference or agreed outcome payload"
-                    />
-                  </label>
-                  <button
-                    className="secondary"
-                    disabled={
-                      !config?.ens.configured ||
-                      !wallet ||
-                      !!busy ||
-                      !recordValue ||
-                      !ensName
-                    }
-                    onClick={() => void run("ens-write", publishRecord)}
-                  >
-                    Simulate permission & publish record ↗
-                  </button>
-                  {receipt && (
-                    <a
-                      href={"https://sepolia.etherscan.io/tx/" + receipt}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      View confirmed record transaction ↗
-                    </a>
-                  )}
-                  <EnsPermissions
-                    wallet={wallet}
-                    provider={connectedWallet?.provider}
-                    parent={config?.ens.parentName ?? null}
-                  />
-                  <p className="fine">
-                    Reads use ENS resolution and check the configured squad
-                    resolver. Writes require the connected wallet's onchain
-                    permissions. Record edits do not finalize event outcomes.
-                  </p>
                 </section>
               )}
             </div>
@@ -1122,7 +941,7 @@ export default function Home() {
                   <div className="quote-line total">
                     <span>Total</span>
                     <strong>
-                      {money(quote.total)} <small>test USD</small>
+                      {money(quote.total)} <small>vTEST</small>
                     </strong>
                   </div>
                   <details open>
@@ -1215,7 +1034,7 @@ export default function Home() {
                       : "Connect your wallet to check World verification"}
                 </p>
                 <div className="demo-identity">
-                  <span>SEPARATE DEMO IDENTITY · NO WORLD PROOF</span>
+                  <span>Sample identity · no World proof</span>
                   <button
                     disabled={demoIdentity || !!busy}
                     onClick={() =>
@@ -1235,8 +1054,7 @@ export default function Home() {
                 </div>
               </div>
               <p className="slip-disclaimer">
-                No real funds. No live odds. All activity in this build is a
-                labeled reference preview.
+                Sample data only. No real funds or live prices.
               </p>
             </aside>
           </div>

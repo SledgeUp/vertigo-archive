@@ -14,7 +14,6 @@
   "dependencies": {
     "@hono/node-server": "1.19.9",
     "@upstash/redis": "1.39.0",
-    "@vertigo/ens": "workspace:*",
     "@vertigo/interfaces": "workspace:*",
     "@vertigo/lopmm-core": "workspace:*",
     "@vertigo/protocol-client": "workspace:*",
