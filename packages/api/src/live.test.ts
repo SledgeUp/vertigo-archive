@@ -1,9 +1,6 @@
 import { it, expect, vi, afterEach } from "vitest";
-import { privateKeyToAccount } from "viem/accounts";
-import { keccak256, stringToHex } from "viem";
 import { LiveService } from "./live";
 import { Store } from "./store";
-import { WorldService } from "./world";
 const mocks = vi.hoisted(() => ({
   client: {
     call: vi.fn(),
@@ -26,8 +23,7 @@ vi.mock("@vertigo/protocol-client/core", async (original) => ({
   readSquads: mocks.readSquads,
 }));
 const a = "0x0000000000000000000000000000000000000001",
-  b = "0x0000000000000000000000000000000000000002",
-  key = ("0x" + "11".repeat(32)) as `0x${string}`;
+  b = "0x0000000000000000000000000000000000000002";
 const stores: Store[] = [];
 afterEach(() => {
   stores.splice(0).forEach((s) => s.close());
@@ -36,17 +32,6 @@ afterEach(() => {
 function setup() {
   const store = new Store();
   stores.push(store);
-  const config = {
-    appId: "app_test",
-    rpId: "rp_test",
-    signingKey: key,
-    humanSalt: "public-test-only-123456789012345678901",
-    action: "test",
-    environment: "staging" as const,
-    capacityKey: key,
-    gate: a as `0x${string}`,
-  };
-  const world = new WorldService(store, config);
   const manifest = {
     factory: a,
     registry: a,
@@ -58,22 +43,12 @@ function setup() {
     collateral: a,
     positions: a,
     squadPositions: a,
-    capacitySigner: privateKeyToAccount(key).address,
+    capacitySigner: a,
   };
-  const live = new LiveService(manifest, "https://rpc.invalid", store, world);
+  const live = new LiveService(manifest, "https://rpc.invalid", store);
   mocks.client.getChainId.mockResolvedValue(11155111);
-  mocks.client.readContract.mockImplementation(
-    async ({ functionName, args }: any) =>
-      functionName === "decimals"
-          ? 6
-          : functionName === "signer"
-            ? manifest.capacitySigner
-            : [
-                keccak256(stringToHex(args[0].toLowerCase())),
-                20000000n,
-                false,
-                true,
-              ],
+  mocks.client.readContract.mockImplementation(async ({ functionName }: any) =>
+    functionName === "decimals" ? 6 : a,
   );
   mocks.readEngine.mockImplementation(async (_c, engine) => ({
     engine,
@@ -82,26 +57,29 @@ function setup() {
     collateral: a,
     positions: a,
   }));
-  return { live, store, world };
+  return { live, store };
 }
-it("rejects unlisted engines, signer mismatch and chain mismatch", async () => {
+it("rejects unlisted engines, chain mismatch and a mismatched collateral", async () => {
   const { live } = setup();
   expect(() => live.engine("attacker")).toThrow(/manifest/);
   mocks.client.getChainId.mockResolvedValue(1);
   await expect(live.ready("public")).rejects.toThrow(/Sepolia/);
   mocks.client.getChainId.mockResolvedValue(11155111);
   mocks.client.readContract.mockImplementation(async ({ functionName }: any) =>
-    functionName === "decimals" ? 6 : a,
+    functionName === "decimals" ? 18 : a,
   );
-  await expect(live.ready("public")).rejects.toThrow(/signer rotation/);
+  await expect(live.ready("public")).rejects.toThrow(/decimals/);
 });
-it("checks engines without a venue router or ENS record", async () => {
+it("checks engines without a venue router, ENS record or World capacity signer", async () => {
   const { live } = setup();
   await expect(live.ready("mumbai")).resolves.toMatchObject({ engine: b });
   await expect(live.ready(b)).resolves.toMatchObject({ engine: b });
   const called = mocks.client.readContract.mock.calls.map(([r]: any) => r.functionName);
   expect(called).not.toContain("AQUA");
-  expect(called).toEqual(expect.arrayContaining(["decimals", "signer", "pools"]));
+  // Reads and claims never depend on World ID: no capacity signer or gate registration lookups.
+  expect(called).not.toContain("signer");
+  expect(called).not.toContain("pools");
+  expect(called).toContain("decimals");
 });
 it("reads current NFT holdings and enables settlement for payable and zero-payout positions", async () => {
   const { live } = setup();

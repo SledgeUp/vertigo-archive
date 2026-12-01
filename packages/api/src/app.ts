@@ -42,9 +42,10 @@ export function createApp(options: AppOptions = {}) {
   const provider = mode === "fixture" ? new FixtureProvider(store) : null,
     auth = new Auth(store, origin),
     world = options.world ? new WorldService(store, options.world) : null;
+  // Reads, votes, activity and claims need only an RPC and the manifest, never World config.
   const live =
-    mode === "live" && world && options.rpcUrl && options.liveManifest
-      ? new LiveService(options.liveManifest, options.rpcUrl, store, world)
+    mode === "live" && options.rpcUrl && options.liveManifest
+      ? new LiveService(options.liveManifest, options.rpcUrl, store)
       : null;
   function liveService() {
     if (!live)

@@ -6,7 +6,6 @@ import {
   stringToHex,
   type Address,
 } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
 import {
   createEngineReadClient,
   readEngine,
@@ -16,12 +15,10 @@ import {
   vertigoFactoryAbi,
   buildClaimTransaction,
   lopmmEngineAbi,
-  capacityGateAbi,
 } from "@vertigo/protocol-client/core";
 import { VertigoError, type Engine } from "@vertigo/interfaces";
 import type { DocumentStore } from "./store";
 import communityEvents from "../../../deployments/community-events.json";
-import { WorldService } from "./world";
 export interface LiveManifest {
   chainId: number;
   engine: string;
@@ -47,7 +44,6 @@ export class LiveService {
     readonly manifest: LiveManifest,
     readonly rpc: string,
     readonly store: DocumentStore,
-    readonly world: WorldService,
   ) {
     this.client = createEngineReadClient(rpc);
   }
@@ -172,33 +168,10 @@ export class LiveService {
     });
     if (decimals !== 6)
       throw new Error("Collateral decimals differ from the deployment.");
-    const signer = await this.client.readContract({
-      address: snap.gate,
-      abi: capacityGateAbi,
-      functionName: "signer",
-    });
-    const key = this.world.config.capacityKey;
-    if (
-      !key ||
-      !eq(signer, privateKeyToAccount(key).address) ||
-      !eq(signer, m.capacitySigner)
-    )
-      throw new Error(
-        "Capacity signer rotation does not match the API and manifest.",
-      );
-    const pool = await this.client.readContract({
-      address: snap.gate,
-      abi: capacityGateAbi,
-      functionName: "pools",
-      args: [engine],
-    });
-    if (!pool[3] || pool[0] !== keccak256(stringToHex(engine.toLowerCase())))
-      throw new Error(
-        "Engine is not correctly registered with the capacity gate.",
-      );
     // The engine address itself comes from the manifest or the factory (engine() above), and its
-    // gate, collateral and position token are checked against the deployment. No venue router or
-    // ENS record is consulted: claims and reads call the engine directly.
+    // gate, collateral and position token are checked against the deployment. No venue router,
+    // ENS record or World capacity signer is consulted: reads and claims call the engine directly
+    // and work without World ID credentials (the capacity gate only mattered for buying).
     return snap;
   }
   async market(id: string, wallet?: Address) {
