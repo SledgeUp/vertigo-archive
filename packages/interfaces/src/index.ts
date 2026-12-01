@@ -21,7 +21,6 @@ export interface Engine {
   id: string;
   address: Address | null;
   name: string;
-  ensName: string | null;
   chainId: number;
 }
 export interface Leg {
@@ -68,7 +67,6 @@ export interface Position {
 export interface Squad {
   id: string;
   name: string;
-  ensName: string | null;
   engineId: string;
   members: { name: string; role: string }[];
   funding: string;
@@ -86,7 +84,6 @@ export interface Config {
     environment: "staging" | "sandbox" | "production";
     action: string;
   };
-  ens: { configured: boolean; parentName: string | null };
   protocolReady: boolean;
 }
 export interface CapacityVoucher {

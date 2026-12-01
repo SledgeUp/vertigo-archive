@@ -1,11 +1,9 @@
 "use client";
 import { useState, type ReactNode } from "react";
 const panels = [
-  ["overview", "Your squad", "Members, invites & events", "01"],
-  ["voting", "Voting room", "Review, challenge & decide", "02"],
-  ["outcomes", "Publish a result", "Sign & share through ENS", "03"],
-  ["permissions", "ENS access", "Manage publishing permissions", "04"],
-  ["activity", "Activity", "Trades, results & payouts", "05"],
+  ["overview", "Members", "Members, invitations & results", "01"],
+  ["voting", "Voting", "Review, challenge & decide", "02"],
+  ["activity", "Activity", "Trades, results & payouts", "03"],
 ] as const;
 export function SquadWorkspace({
   name,
@@ -33,18 +31,16 @@ export function SquadWorkspace({
     <div className="squad-workspace">
       <header className="sw-heading">
         <div>
-          <span className="sw-eyebrow">A space for your people</span>
-          <h1>Predict together.</h1>
-          <p>
-            A shared space for your group’s events, predictions and results.
-          </p>
+          <span className="sw-eyebrow">Squads</span>
+          <h1>Your squad</h1>
+          <p>Members, votes and results for each squad market.</p>
         </div>
         <button
           className="primary"
           disabled={busy || !engine}
           onClick={onTrade}
         >
-          Trade this squad <span aria-hidden="true">↗</span>
+          View markets
         </button>
       </header>
       <div className="sw-context">
@@ -72,8 +68,7 @@ export function SquadWorkspace({
       </div>
       {!wallet && (
         <p className="sw-callout">
-          Explore any squad. Connect and sign in with your wallet when you’re
-          ready to join, create or vote.
+          Browse any squad. Connect a wallet to join, vote or claim.
         </p>
       )}
       <div className="sw-layout">
@@ -93,47 +88,11 @@ export function SquadWorkspace({
               <span aria-hidden="true">↗</span>
             </button>
           ))}
-          <p>
-            One squad. One shared pool.
-            <br />
-            Everyone owns their positions.
-          </p>
         </nav>
         <div className="sw-content">
           {panels.map(([id], i) => (
             <div key={id} hidden={panel !== id} className="sw-panel">
-              {id === "outcomes" && (
-                <ol className="sw-steps">
-                  <li>
-                    <b>1</b>
-                    <span>
-                      Sign<small>Proposer wallet</small>
-                    </span>
-                  </li>
-                  <li>
-                    <b>2</b>
-                    <span>
-                      Publish<small>Two ENS records</small>
-                    </span>
-                  </li>
-                  <li>
-                    <b>3</b>
-                    <span>
-                      Import<small>After event closes</small>
-                    </span>
-                  </li>
-                </ol>
-              )}
               {children[i]}
-              {id === "outcomes" && (
-                <button
-                  className="secondary sw-next"
-                  onClick={() => setPanel("voting")}
-                  disabled={busy}
-                >
-                  Continue to the voting room →
-                </button>
-              )}
             </div>
           ))}
         </div>

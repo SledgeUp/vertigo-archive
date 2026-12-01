@@ -1,18 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { displayName, formatCoord, orbit, placeFor, type GlobeMarker } from "@vertigo/design";
+import { displayName } from "@vertigo/design";
 import type { EngineView } from "../lib/data";
 import { outcomeLabel, pct, stateLabel, usdc, when } from "../lib/format";
 import type { Tab } from "./AdminConsole";
 import { AddressLink } from "./ui";
-import { VenueSwitch, venueLabel } from "./Venues";
-
-const Globe = dynamic(() => import("@vertigo/design/globe"), {
-  ssr: false,
-  loading: () => <div className="v-globe" />,
-});
 
 const TONE = ["no", "yes", "void"] as const;
 
@@ -34,45 +27,6 @@ export function Dashboard({
   const [selected, setSelected] = useState<string | null>(null);
   const active = engines.find((e) => e.engine === selected) ?? null;
 
-  const places = useMemo(
-    () => new Map(engines.map((e) => [e.engine, placeFor(e.name, e.engine, e.promotional)])),
-    [engines],
-  );
-
-  const markers = useMemo<GlobeMarker[]>(() => {
-    const max = engines.reduce((m, e) => (e.balanceUsdc > m ? e.balanceUsdc : m), 1n);
-    const list: GlobeMarker[] = engines.map((e) => {
-      const at = places.get(e.engine)!;
-      return {
-        id: e.engine,
-        lat: at.lat,
-        lng: at.lng,
-        label: displayName(e.name),
-        detail: `${usdc(e.balanceUsdc)} vTEST`,
-        kind: e.promotional ? "public" : "squad",
-        weight: Number((e.balanceUsdc * 100n) / max) / 100,
-        tone: e.promotional ? "silver" : "accent",
-        pinned: true,
-      };
-    });
-    if (active) {
-      const defined = active.events.filter((ev) => ev.defined);
-      defined.forEach((ev, i) => {
-        const at = orbit(places.get(active.engine)!, i, defined.length);
-        list.push({
-          id: `${active.engine}:${ev.id}`,
-          lat: at.lat,
-          lng: at.lng,
-          label: ev.text ? ev.text.slice(0, 48) : `Event ${ev.id}`,
-          detail: ev.resolved ? outcomeLabel(ev.outcome) : `Yes ${pct(ev.yesWad)}`,
-          kind: "event",
-          tone: ev.resolved ? TONE[ev.outcome] ?? "muted" : "silver",
-        });
-      });
-    }
-    return list;
-  }, [engines, places, active]);
-
   const totals = useMemo(() => {
     const funds = engines.reduce((s, e) => s + e.balanceUsdc, 0n);
     const reserved = engines.reduce((s, e) => s + e.reservedUsdc, 0n);
@@ -81,54 +35,27 @@ export function Dashboard({
     return { funds, reserved, open, positions };
   }, [engines]);
 
-  const select = (id: string | null) => {
-    if (id && id.includes(":")) return; // event markers are informational
-    setSelected(id);
-  };
-
   return (
     <>
       <section className="command">
-        <div className="command-stage v-survey">
-          <Globe
-            markers={markers}
-            selectedId={selected}
-            onSelect={select}
-            zoom
-            ariaLabel="Globe of Vertigo engines. Drag to rotate, select a marker to inspect an engine."
-            fallback={<span className="muted">WebGL is unavailable. Use the ledger below.</span>}
-          />
-          <div className="command-hud" aria-hidden="true">
-            <div className="tl">
-              <span className="v-index">Total collateral</span>
-              <span className="big">{loading ? "—" : usdc(totals.funds)}</span>
-              <span className="v-coord">vTEST across {engines.length} engines</span>
+        <div className="command-stats">
+          {[
+            ["Total collateral", loading ? "—" : `${usdc(totals.funds)} vTEST`, `Across ${engines.length} engines`],
+            ["Reserved for payouts", loading ? "—" : `${usdc(totals.reserved)} vTEST`, "Covered by engine balances"],
+            ["Open markets", loading ? "—" : String(totals.open), "Trading is closed in the app"],
+            ["Positions", loading ? "—" : String(totals.positions), "Minted across all engines"],
+          ].map(([label, value, note]) => (
+            <div key={label} className="v-stat">
+              <span className="v-stat__label">{label}</span>
+              <span className="v-stat__value">{value}</span>
+              <span className="muted">{note}</span>
             </div>
-            <div className="tr">
-              <span className="v-index">Open markets</span>
-              <span className="big">{loading ? "—" : totals.open}</span>
-              <span className="v-coord">{totals.positions} positions minted</span>
-            </div>
-            <div className="bl">
-              <span className="v-coord">
-                {active ? formatCoord(places.get(active.engine)!) : "Drag to survey · select an engine"}
-              </span>
-            </div>
-            <div className="br">
-              <span className="v-coord">Liabilities reserved {usdc(totals.reserved)}</span>
-            </div>
-          </div>
+          ))}
         </div>
 
         <aside className="drawer" aria-live="polite">
           {active ? (
-            <EngineDrawer
-              engine={active}
-              coord={formatCoord(places.get(active.engine)!)}
-              go={go}
-              refresh={refresh}
-              onClose={() => setSelected(null)}
-            />
+            <EngineDrawer engine={active} go={go} onClose={() => setSelected(null)} />
           ) : (
             <Overview engines={engines} loading={loading} onPick={setSelected} />
           )}
@@ -140,14 +67,12 @@ export function Dashboard({
           <thead>
             <tr>
               <th>Engine</th>
-              <th>Location</th>
               <th>Collateral</th>
               <th>Reserved</th>
               <th>Utilisation</th>
               <th>Positions</th>
               <th>Members</th>
               <th>Open</th>
-              <th>Venue</th>
             </tr>
           </thead>
           <tbody>
@@ -164,7 +89,6 @@ export function Dashboard({
                   <td>
                     {displayName(e.name)} <span className="badge">{e.promotional ? "public" : "squad"}</span>
                   </td>
-                  <td className="v-coord">{places.get(e.engine)?.place}</td>
                   <td className="num">{usdc(e.balanceUsdc)}</td>
                   <td className="num">{usdc(e.reservedUsdc)}</td>
                   <td>
@@ -178,16 +102,13 @@ export function Dashboard({
                   <td className="num">{(e.nextPositionId - 1n).toString()}</td>
                   <td className="num">{e.members.length}</td>
                   <td className="num">{e.events.filter((ev) => ev.defined && ev.state === 0).length}</td>
-                  <td>
-                    <span className={`badge venue-${e.venueMode}`}>{venueLabel(e.venueMode)}</span>
-                  </td>
                 </tr>
               );
             })}
             {loading &&
               [0, 1, 2].map((i) => (
                 <tr key={i}>
-                  <td colSpan={9}>
+                  <td colSpan={7}>
                     <div className="v-skeleton" style={{ height: 14 }} />
                   </td>
                 </tr>
@@ -212,10 +133,10 @@ function Overview({
   return (
     <>
       <div className="drawer-sec">
-        <span className="v-index">Survey</span>
+        <span className="v-index">Engines</span>
         <h2>All engines</h2>
         <p className="muted" style={{ margin: "var(--s-2) 0 0" }}>
-          Select an engine on the globe or in the ledger to inspect its book and act on it.
+          Select an engine here or in the ledger to inspect its markets and act on it.
         </p>
       </div>
       <div className="drawer-sec">
@@ -245,15 +166,11 @@ const rowButton = {
 
 function EngineDrawer({
   engine,
-  coord,
   go,
-  refresh,
   onClose,
 }: {
   engine: EngineView;
-  coord: string;
   go: (tab: Tab) => void;
-  refresh(): Promise<void>;
   onClose: () => void;
 }) {
   const util = ratio(engine.reservedUsdc, engine.balanceUsdc);
@@ -270,7 +187,6 @@ function EngineDrawer({
         </div>
         <h2>{displayName(engine.name)}</h2>
         {engine.name !== displayName(engine.name) && <span className="v-coord">{engine.name}</span>}
-        <span className="v-coord">{coord}</span>
         <div className="muted" style={{ marginTop: "var(--s-3)", fontSize: "var(--fs-12)" }}>
           Engine <AddressLink address={engine.engine} /> · owner <AddressLink address={engine.owner} />
         </div>
@@ -301,13 +217,6 @@ function EngineDrawer({
         <div className="meter-legend">
           <span>Reserved {usdc(engine.reservedUsdc)}</span>
           <span>{util.toFixed(1)}% of collateral</span>
-        </div>
-      </div>
-
-      <div className="drawer-sec">
-        <span className="v-index">Trading venue</span>
-        <div style={{ marginTop: "var(--s-2)" }}>
-          <VenueSwitch engine={engine} refresh={refresh} />
         </div>
       </div>
 

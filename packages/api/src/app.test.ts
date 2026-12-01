@@ -107,7 +107,11 @@ it("rejects foreign-origin mutations and missing integration configuration", asy
   expect((await app.request("/api/idkit/rp-signature", json({}))).status).toBe(
     503,
   );
-  expect((await app.request("/api/ens/records?name=x.eth")).status).toBe(503);
+  // ENS and venue trading routes are removed from the API.
+  for (const path of ["/api/ens/records?name=x.eth", "/api/live/ens-vote?event=0"])
+    expect((await app.request(path)).status).toBe(404);
+  for (const path of ["/api/live/quote", "/api/live/sell", "/api/live/mint", "/api/live/selection"])
+    expect((await app.request(path, json({}))).status).toBe(404);
 });
 
 it("requires authentication before returning World verification status", async () => {

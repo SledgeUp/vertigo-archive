@@ -2,8 +2,8 @@ import { it, expect, vi, afterEach } from "vitest";
 import { VotingService, votingActions } from "./voting";
 import { Store } from "./store";
 const mock = vi.hoisted(() => ({ vote: vi.fn(), eligibility: vi.fn() }));
-vi.mock("@vertigo/protocol-client/engine", async (original) => ({
-  ...(await original<typeof import("@vertigo/protocol-client/engine")>()),
+vi.mock("@vertigo/protocol-client/core", async (original) => ({
+  ...(await original<typeof import("@vertigo/protocol-client/core")>()),
   readVote: mock.vote,
   canVote: mock.eligibility,
 }));

@@ -6,11 +6,9 @@ import manifest from "../../../../deployments/11155111.json";
 export const deployment = manifest as typeof manifest & {
   registry?: string;
   voteResolver?: string;
-  uniswap?: { hook: string; poolManager: string; universalRouter: string; pools: Record<string, string> };
 };
 
 export const addresses = {
-  router: deployment.router as Address,
   collateral: deployment.collateral as Address,
   gate: deployment.gate as Address,
   factory: deployment.factory as Address,
@@ -19,14 +17,7 @@ export const addresses = {
   engineBeacon: deployment.engineBeacon as Address,
   positionsBeacon: deployment.positionsBeacon as Address,
   publicEngine: deployment.engine as Address,
-  uniswapHook: (deployment.uniswap?.hook ?? "") as Address,
-  poolManager: (deployment.uniswap?.poolManager ?? "") as Address,
 };
-
-/** Uniswap v4 pool id per engine, from the rollout receipts. */
-export const uniswapPools: Record<string, string> = Object.fromEntries(
-  Object.entries(deployment.uniswap?.pools ?? {}).map(([engine, id]) => [engine.toLowerCase(), id]),
-);
 
 export const chain = sepolia;
 export const rpcUrl =

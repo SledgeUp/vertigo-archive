@@ -5,65 +5,34 @@ import {
   createPublicClient,
   custom,
   formatUnits,
-  parseUnits,
-  erc20Abi,
-  parseAbi,
   type Address,
   type Hex,
   type EIP1193Provider,
 } from "viem";
 import { sepolia } from "viem/chains";
 import { createClient } from "@vertigo/protocol-client";
-import { displayName } from "@vertigo/design";
-import { SquadGlobe } from "../components/SquadGlobe";
 import { SquadPicker } from "../components/SquadPicker";
 import { PositionDialog } from "../components/PositionDialog";
 import { LiveMarketGrid } from "../components/LiveMarketGrid";
-import { LIVE_ENGINES, loadEngineHistory } from "../lib/event-history";
-import { addMarketLeg } from "../lib/trading-selection";
+import { MarketOverview } from "../components/MarketOverview";
+import { LIVE_ENGINES } from "../lib/event-history";
 import { Voting } from "./voting";
 import { Activity } from "./activity";
-import { EnsOutcomes } from "./ens-outcomes";
 import { SquadWorkspace } from "../components/SquadWorkspace";
 import { useFeedback } from "../components/Feedback";
 import { Squads } from "./squads";
-import { EnsPermissions } from "./ens-permissions";
 const api = createClient();
-const EMPTY_EVENTS: any[] = [];
-const EMPTY_IDS: number[] = [];
-const EMPTY_LABELS: string[] = [];
-const permit2Abi = [
-  {
-    type: "function",
-    name: "allowance",
-    stateMutability: "view",
-    inputs: [
-      { name: "user", type: "address" },
-      { name: "token", type: "address" },
-      { name: "spender", type: "address" },
-    ],
-    outputs: [
-      { name: "amount", type: "uint160" },
-      { name: "expiration", type: "uint48" },
-      { name: "nonce", type: "uint48" },
-    ],
-  },
-] as const;
 
 type Tx = { to: Address; data: Hex; value?: string };
 export function LiveTrading({
   wallet,
   provider,
-  onVerify,
-  parent,
   activeTab = "Explore",
   onTrade,
   onOpenCount,
 }: {
   wallet: Address | null;
   provider?: EIP1193Provider;
-  onVerify: () => void;
-  parent: string | null;
   activeTab?: string;
   onTrade?: () => void;
   onOpenCount?: (count: number | null, partial: boolean) => void;
@@ -86,22 +55,13 @@ export function LiveTrading({
   useEffect(() => {
     void refreshSquads().catch((e) => setError(e.message));
   }, []);
-  const [sales, setSales] = useState<Record<string, any>>({});
   const [engine, setEngine] = useState("mumbai"),
     [market, setMarket] = useState<any>(null),
-    [legs, setLegs] = useState<{ eventId: number; yes: boolean }[]>([]),
-    [budget, setBudget] = useState("2"),
-    [quote, setQuote] = useState<any>(null),
     [positions, setPositions] = useState<any[]>([]),
-    [cursor, setCursor] = useState<number | null>(1),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [hash, setHash] = useState<Hex | null>(null),
-    [confirmedTrade, setConfirmedTrade] = useState<{
-      quoteId: string;
-      hash: Hex;
-    } | null>(null);
+    [hash, setHash] = useState<Hex | null>(null);
   const [preferencesReady, setPreferencesReady] = useState(false);
   useEffect(() => {
     try {
@@ -127,12 +87,6 @@ export function LiveTrading({
     );
   }
   useEffect(() => {
-    setLegs([]);
-  }, [engine]);
-  useEffect(() => {
-    setQuote(null);
-    setSales({});
-    setCursor(1);
     setMarket(null);
     let active = true;
     api
@@ -171,7 +125,7 @@ export function LiveTrading({
   }
   function clients() {
     if (!wallet || !provider)
-      throw new Error("Connect and sign in with your trading wallet.");
+      throw new Error("Connect and sign in with your wallet.");
     return {
       wc: createWalletClient({ chain: sepolia, transport: custom(provider) }),
       pc: createPublicClient({ chain: sepolia, transport: custom(provider) }),
@@ -214,8 +168,7 @@ export function LiveTrading({
     });
     onSubmitted?.(h);
     const r = await pc.waitForTransactionReceipt({ hash: h });
-    if (r.status !== "success")
-      throw new Error("Transaction reverted. Review a fresh quote.");
+    if (r.status !== "success") throw new Error("Transaction reverted.");
     feedback({
       id: "action",
       title: `${label} confirmed.`,
@@ -274,7 +227,6 @@ export function LiveTrading({
         return;
       setPositions(r.positions);
       setFailedSquads(r.failedSquads);
-      setCursor(null);
       countCallback.current?.(r.openCount, r.failedSquads.length > 0);
     } catch (e) {
       if (
@@ -294,189 +246,11 @@ export function LiveTrading({
     }
   }
   const positionKey = (p: any) => `${p.engine.toLowerCase()}:${p.positionId}`;
-  function select(eventId: number, yes: boolean) {
-    setQuote(null);
-    setLegs((old) => {
-      const found = old.find((l) => l.eventId === eventId);
-      if (found?.yes === yes) return old.filter((l) => l.eventId !== eventId);
-      if (!found && old.length >= 3) return old;
-      return [
-        ...old.filter((l) => l.eventId !== eventId),
-        { eventId, yes },
-      ].sort((a, b) => a.eventId - b.eventId);
-    });
-  }
-  async function mint() {
-    await send(await api.request<Tx>(`/api/live/mint?engine=${engine}`, {}));
-    await load();
-    setNotice("20 vTEST added to your wallet.");
-  }
-  function applySharedSlip(p: any) {
-    const eventIds = Array.from({ length: 8 }, (_, id) => id).filter(
-      (id) => (p.mask & (1 << id)) !== 0,
-    );
-    if (
-      !eventIds.length ||
-      eventIds.length > 3 ||
-      eventIds.some(
-        (id: number) =>
-          market.events.find((e: any) => e.id === id)?.state !== 0,
-      )
-    ) {
-      setError(
-        "This shared slip includes unavailable events. Choose open events instead.",
-      );
-      return;
-    }
-    setQuote(null);
-    setLegs(
-      eventIds.map((eventId: number, i: number) => ({
-        eventId,
-        yes: ((p.side >> (eventIds.length - 1 - i)) & 1) === 1,
-      })),
-    );
-  }
-  async function getQuote() {
-    setQuote(null);
-    feedback({
-      id: "action",
-      title: "Calculating price and every scenario payout…",
-      kind: "progress",
-    });
-    setQuote(
-      await api.request("/api/live/quote", {
-        engineId: engine,
-        legs,
-        budget: budget.trim(),
-      }),
-    );
-  }
-  async function buy() {
-    if (Date.now() / 1000 >= quote.expiresAt)
-      throw new Error("Quote expired. Review a fresh quote.");
-    const { pc } = clients();
-    // The engine's venue is chosen by the operator in the admin portal; the backend returns the
-    // matching transactions, so the member never picks one.
-    if (quote.venue === "uniswap") {
-      // Uniswap v4: collateral -> Permit2 -> Universal Router, each only when missing.
-      for (const a of quote.approvals ?? []) {
-        const needed = BigInt(a.amount);
-        if (a.kind === "erc20") {
-          const current = await pc.readContract({
-            address: a.token,
-            abi: erc20Abi,
-            functionName: "allowance",
-            args: [wallet!, a.spender],
-          });
-          if (current < needed) await send(a.tx, undefined, "Token approval");
-        } else {
-          const [amount, expiration] = await pc.readContract({
-            address: a.permit2,
-            abi: permit2Abi,
-            functionName: "allowance",
-            args: [wallet!, a.token, a.spender],
-          });
-          if (amount < needed || expiration <= Math.floor(Date.now() / 1000))
-            await send(a.tx, undefined, "Token approval");
-        }
-      }
-      if (Date.now() / 1000 >= quote.expiresAt)
-        throw new Error(
-          "Approvals succeeded but the quote expired. Get a fresh quote; approvals remain onchain.",
-        );
-    } else {
-      await pc.call({
-        account: wallet!,
-        to: quote.quote.to,
-        data: quote.quote.data,
-      });
-      const allowance = await pc.readContract({
-        address: market.collateral,
-        abi: erc20Abi,
-        functionName: "allowance",
-        args: [wallet!, market.router],
-      });
-      if (allowance < BigInt(quote.totalPaymentUsdc)) {
-        await send(quote.approve, undefined, "Token approval");
-      }
-      if (Date.now() / 1000 >= quote.expiresAt)
-        throw new Error(
-          "Approval succeeded but quote expired. Get a fresh quote; approval remains onchain.",
-        );
-      await pc.call({
-        account: wallet!,
-        to: quote.quote.to,
-        data: quote.quote.data,
-      });
-    }
-    const h = await send(quote.transaction, undefined, "Purchase");
-    setConfirmedTrade({ quoteId: quote.id, hash: h });
-    setQuote(null);
-    await api.request("/api/live/confirm", {
-      quoteId: quote.id,
-      hash: h,
-    });
-    setQuote(null);
-    await load();
-    await list(true);
-    void loadEngineHistory(market.engine, true)
-      .then(() => setHistoryRevision((v) => v + 1))
-      .catch(() => {});
-    setNotice("Purchase confirmed. Position NFT is held by your wallet.");
-  }
-  async function verifyConfirmed() {
-    await api.request("/api/live/confirm", confirmedTrade);
-    await load();
-    await list(true);
-    setNotice("Confirmed purchase verified and positions refreshed.");
-  }
   async function claim(p: any) {
     await send(p.claim, undefined, "Payout claim");
     await list(true);
     await load();
     setNotice("Claim confirmed and position refreshed.");
-  }
-  async function priceSale(p: any) {
-    const sale = await api.request("/api/live/sell", {
-      engineId: p.engine,
-      positionId: String(p.positionId),
-    });
-    setSales((all) => ({ ...all, [positionKey(p)]: sale }));
-  }
-  async function sell(p: any) {
-    const id = String(p.positionId);
-    const key = positionKey(p);
-    let sale = sales[key];
-    if (!sale || Date.now() / 1000 >= sale.expiresAt) {
-      await priceSale(p);
-      throw new Error("The sale price refreshed. Check it and sell again.");
-    }
-    const { pc } = clients();
-    // One position approval to the contract that moves it: the 1inch router or the engine.
-    const approved = await pc.readContract({
-      address: p.positionContract,
-      abi: parseAbi(["function getApproved(uint256) view returns (address)"]),
-      functionName: "getApproved",
-      args: [BigInt(id)],
-    });
-    if (approved.toLowerCase() !== String(sale.spender).toLowerCase())
-      await send(sale.approve);
-    try {
-      await send(sale.transaction);
-    } catch (e) {
-      // The price moved between quote and signature; drop the stale quote so the next click reprices.
-      setSales((all) => ({ ...all, [key]: undefined }));
-      throw e;
-    }
-    setSales((all) => ({ ...all, [key]: undefined }));
-    await list(true);
-    await load();
-    void loadEngineHistory(p.engine, true)
-      .then(() => setHistoryRevision((v) => v + 1))
-      .catch(() => {});
-    setNotice(
-      `Sold position #${id} for ${sale.refund} test tokens via ${sale.venue === "uniswap" ? "Uniswap v4" : "1inch Aqua"}.`,
-    );
   }
 
   const engines: any[] = squadData?.engines || [
@@ -492,74 +266,14 @@ export function LiveTrading({
       })) || LIVE_ENGINES,
     [squadData],
   );
-  const [incoming, setIncoming] = useState<{
-    engine: Address;
-    eventId: number;
-    yes: boolean;
-  } | null>(null);
-  const [switchRequest, setSwitchRequest] = useState<typeof incoming>(null);
-  const [historyRevision, setHistoryRevision] = useState(0);
-  function applyMarket(target: NonNullable<typeof incoming>) {
-    setIncoming(target);
-    setQuote(null);
-    setEngine(
-      squadData?.engines.find(
-        (e: any) => e.address.toLowerCase() === target.engine.toLowerCase(),
-      )?.id || target.engine.toLowerCase(),
-    );
-  }
-  function queueMarket(address: Address, eventId: number, yes: boolean) {
-    if (busy) {
-      setError("Finish the current wallet action first.");
-      return;
-    }
-    const target = { engine: address, eventId, yes };
-    if (
-      legs.length &&
-      market?.engine?.toLowerCase() !== address.toLowerCase()
-    ) {
-      setSwitchRequest(target);
-      return;
-    }
-    applyMarket(target);
-  }
-  useEffect(() => {
-    if (
-      !incoming ||
-      !market ||
-      market.engine.toLowerCase() !== incoming.engine.toLowerCase()
-    )
-      return;
-    const event = market.events.find((e: any) => e.id === incoming.eventId);
-    if (
-      !event ||
-      event.state !== 0 ||
-      Number(event.closesAt) <= Date.now() / 1000
-    )
-      setError("This event is closed or unavailable. Choose an open market.");
-    else {
-      try {
-        setLegs(addMarketLeg(legs, incoming.eventId, incoming.yes));
-        setError("");
-        document
-          .getElementById("trading-slip")
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      } catch (e) {
-        setError((e as Error).message);
-      }
-    }
-    setIncoming(null);
-  }, [incoming, market]);
-
+  const poolEngines = useMemo(
+    () => livePools.map((p: { engine: Address }) => p.engine),
+    [livePools],
+  );
   const shownPositions = positions.filter(
     (p) =>
       portfolioScope === "all" || p.engine.toLowerCase() === portfolioScope,
   );
-  const openEvents: any[] = market?.events ?? [];
-  const eventName = (id: number) => {
-    const e = openEvents.find((x) => x.id === id);
-    return e ? e.title || e.publishedText || e.question : `Event ${id}`;
-  };
   return (
     <section className="live-trading">
       {(busy || error || notice || hash) && (
@@ -586,268 +300,15 @@ export function LiveTrading({
               target="_blank"
               rel="noreferrer"
             >
-              View latest transaction ↗
+              View transaction
             </a>
           )}
         </div>
       )}
 
-      {switchRequest && (
-        <div className="message" role="status">
-          <p>
-            This market is in another pool. Replace your current slip to switch?
-          </p>
-          <button
-            disabled={busy}
-            onClick={() => {
-              setLegs([]);
-              applyMarket(switchRequest);
-              setSwitchRequest(null);
-            }}
-          >
-            Replace slip and switch
-          </button>
-          <button onClick={() => setSwitchRequest(null)}>
-            Keep current slip
-          </button>
-        </div>
-      )}
       <div className="lt-explore" hidden={activeTab !== "Explore"}>
-        <div className="lt-main">
-          <SquadGlobe
-            markets={EMPTY_EVENTS}
-            chosen={EMPTY_IDS}
-            labels={EMPTY_LABELS}
-            liveMode
-            pools={livePools}
-            onBuy={queueMarket}
-          />
-          {!market && !error && (
-            <p role="status" className="lt-loading">
-              Loading market…
-            </p>
-          )}
-
-          {market?.squad && market.squad.parlays.length > 0 && (
-            <div className="lt-shared">
-              <span className="mini-label">
-                Shared slips · {market.squad.members.length} members
-              </span>
-              <div className="lt-chips">
-                {market.squad.parlays.map((p: any) => (
-                  <button
-                    key={p.index}
-                    className="chip"
-                    disabled={busy}
-                    onClick={() => applySharedSlip(p)}
-                  >
-                    {p.title}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <LiveMarketGrid
-            pools={livePools}
-            onBuy={queueMarket}
-            revision={historyRevision}
-          />
-        </div>
-
-        <aside
-          id="trading-slip"
-          className="lt-console"
-          aria-label="Funds console"
-        >
-          <div className="lt-console-head">
-            <span className="mini-label">Your prediction</span>
-            <span className="slip-count">
-              {legs.length}
-              <small>/3</small>
-            </span>
-          </div>
-          <div className="lt-balance">
-            <span className="fine">Wallet balance</span>
-            <strong className="num">
-              {market?.balance == null
-                ? "—"
-                : formatUnits(BigInt(market.balance), 6)}
-            </strong>
-            <span className="fine">
-              {wallet ? "vTEST" : "Connect a wallet to trade"} ·{" "}
-              {displayName(current?.ensName || current?.name || engine)}
-            </span>
-          </div>
-
-          <div className="lt-legs">
-            {legs.length === 0 ? (
-              <p className="slip-empty">
-                Select one to three events. Every outcome's payout is shown
-                before you buy.
-              </p>
-            ) : (
-              legs.map((l, i) => (
-                <div className="lt-leg" key={l.eventId}>
-                  <span className="v-index">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="lt-leg-name">{eventName(l.eventId)}</span>
-                  <button
-                    className={`side-pill ${l.yes ? "yes" : "no"}`}
-                    disabled={busy}
-                    onClick={() => select(l.eventId, !l.yes)}
-                    title="Switch side"
-                  >
-                    {l.yes ? "Yes" : "No"}
-                  </button>
-                  <button
-                    className="text-button"
-                    aria-label="Remove leg"
-                    disabled={busy}
-                    onClick={() => select(l.eventId, l.yes)}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-
-          <button
-            className="secondary full lt-funding"
-            disabled={busy || !wallet || !market}
-            onClick={() => void run(mint)}
-          >
-            + Get 20 vTEST
-          </button>
-
-          <label className="lt-amount">
-            <span>Amount to spend</span>
-            <div className="lt-amount-field">
-              <input
-                value={budget}
-                inputMode="decimal"
-                disabled={busy}
-                onChange={(e) => {
-                  setBudget(e.target.value);
-                  setQuote(null);
-                }}
-              />
-              <span>vTEST</span>
-            </div>
-          </label>
-          <p className="fine">
-            Includes fees. Any unused tokens stay in your wallet.
-          </p>
-
-          <button
-            className="primary full"
-            disabled={busy || !wallet || !legs.length}
-            onClick={() => void run(getQuote)}
-          >
-            Review prediction
-          </button>
-
-          {quote && (
-            <div className="lt-quote">
-              <div className="lt-total">
-                <span className="fine">Total</span>
-                <strong className="num">{quote.total}</strong>
-                <span className="fine">test tokens</span>
-              </div>
-              <dl className="lt-breakdown">
-                <div>
-                  <dt>Entered</dt>
-                  <dd className="num">{quote.budget}</dd>
-                </div>
-                <div>
-                  <dt>Price</dt>
-                  <dd className="num">{quote.premium}</dd>
-                </div>
-                <div>
-                  <dt>Fee</dt>
-                  <dd className="num">{quote.fee}</dd>
-                </div>
-              </dl>
-              {quote.warnings?.map((warning: string) => (
-                <p key={warning} className="message">
-                  {warning}
-                </p>
-              ))}
-              <p className="fine">
-                {quote.targetRule === "graded"
-                  ? "Graded contract payouts: each correct leg adds the same increment. Read the zero-match row too; a base payout can remain on previously traded books."
-                  : quote.targetRule === "proportional"
-                    ? "Legacy payouts: partial outcomes can share a base payout. Review every scenario before buying."
-                    : "Review every outcome below. These payouts are fixed when you buy."}
-              </p>
-              <div className="payout-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Outcome</th>
-                      {quote.legs.length > 1 && <th>Legs right</th>}
-                      <th>Payout</th>
-                      <th>Net</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...quote.rows]
-                      .sort((a: any, b: any) => {
-                        const x = parseUnits(a.payout, 6);
-                        const y = parseUnits(b.payout, 6);
-                        return x < y ? 1 : x > y ? -1 : 0;
-                      })
-                      .map((r: any) => (
-                        <tr key={r.scenario}>
-                          <td>{r.scenario}</td>
-                          {quote.legs.length > 1 && (
-                            <td className="num">
-                              {
-                                [...String(r.scenario)].filter(
-                                  (c, i) => (c === "Y") === quote.legs[i]?.yes,
-                                ).length
-                              }{" "}
-                              of {quote.legs.length}
-                            </td>
-                          )}
-                          <td className="num">{r.payout}</td>
-                          <td
-                            className={`num ${String(r.net).startsWith("-") ? "neg" : "pos"}`}
-                          >
-                            {r.net}
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="fine">
-                Expires {new Date(quote.expiresAt * 1000).toLocaleTimeString()}{" "}
-                · World {quote.authorizationEnvironment}
-              </p>
-              <button
-                className="primary full"
-                disabled={
-                  busy || quote.owner.toLowerCase() !== wallet?.toLowerCase()
-                }
-                onClick={() => void run(buy)}
-              >
-                Confirm prediction
-              </button>
-            </div>
-          )}
-          {confirmedTrade && (
-            <button
-              className="secondary full"
-              disabled={busy || !wallet}
-              onClick={() => void run(verifyConfirmed)}
-            >
-              Verify confirmed purchase
-            </button>
-          )}
-        </aside>
+        <MarketOverview engines={poolEngines} />
+        <LiveMarketGrid pools={livePools} />
       </div>
 
       <div className="lt-positions" hidden={activeTab !== "Positions"}>
@@ -872,15 +333,6 @@ export function LiveTrading({
             >
               Refresh positions
             </button>
-            {cursor !== null && positions.length > 0 && (
-              <button
-                className="secondary"
-                disabled={busy || !wallet}
-                onClick={() => void run(() => list())}
-              >
-                Load more positions
-              </button>
-            )}
           </div>
         </div>
         <div
@@ -936,9 +388,9 @@ export function LiveTrading({
             <div className="empty-state">
               {wallet
                 ? portfolioScope === "all"
-                  ? "No positions yet. Choose a market to make your first prediction."
-                  : "No positions in this squad yet. Choose a market to make your first prediction."
-                : "Connect a wallet to see its positions."}
+                  ? "This wallet holds no positions."
+                  : "This wallet holds no positions in this squad."
+                : "Connect a wallet to see its positions and claim resolved payouts."}
             </div>
           )}
         <div className="lt-position-grid">
@@ -1033,15 +485,9 @@ export function LiveTrading({
                       </strong>
                     </div>
                   </div>
-                  {p.legs.length > 1 && (
-                    <p className="fine">
-                      {p.payoutRule === "graded"
-                        ? "Graded payout rule · fixed at purchase"
-                        : p.payoutRule === "proportional"
-                          ? "Legacy payout rule · original terms preserved"
-                          : "Stored contract payouts · fixed at purchase"}
-                    </p>
-                  )}
+                  <p className="fine">
+                    Payouts were fixed when this position was bought.
+                  </p>
                   <section className="position-payouts">
                     <h4>Possible payouts</h4>
                     <div className="payout-scroll">
@@ -1116,45 +562,19 @@ export function LiveTrading({
                       </table>
                     </div>
                     <p className="fine">
-                      Payout is the gross amount received. Net subtracts your
-                      purchase cost. A payout can still be a loss, even when it
-                      is above zero.
+                      Payout is the amount received. Net subtracts what you
+                      paid, so a payout can still be a net loss.
                     </p>
                   </section>
 
                   <p>
                     {p.status === "sold"
-                      ? `Sold for ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens (paid ${formatUnits(BigInt(p.paidUsdc), 6)}).`
+                      ? `Sold for ${formatUnits(BigInt(p.payoutUsdc), 6)} vTEST (paid ${formatUnits(BigInt(p.paidUsdc), 6)}).`
                       : p.payoutUsdc === null
-                        ? "Exact payout will be known when all selected events resolve."
-                        : `${p.status === "claimed" ? "Paid" : "Final payout"}: ${formatUnits(BigInt(p.payoutUsdc), 6)} test tokens`}
+                        ? "The payout is known once every event in this position resolves."
+                        : `${p.status === "claimed" ? "Paid" : "Final payout"}: ${formatUnits(BigInt(p.payoutUsdc), 6)} vTEST`}
                   </p>
-                  {p.canSell ? (
-                    <>
-                      {sales[positionKey(p)] ? (
-                        <button
-                          className="primary full"
-                          disabled={busy}
-                          onClick={() => void run(() => sell(p))}
-                        >
-                          Sell for {sales[positionKey(p)].refund} test tokens
-                        </button>
-                      ) : (
-                        <button
-                          className="secondary full"
-                          disabled={busy}
-                          onClick={() => void run(() => priceSale(p))}
-                        >
-                          Get sell price
-                        </button>
-                      )}
-                      <p className="fine">
-                        {sales[positionKey(p)]
-                          ? `Paid ${sales[positionKey(p)].paid} · fee ${sales[positionKey(p)].fee} · via ${sales[positionKey(p)].venue === "uniswap" ? "Uniswap v4" : "1inch Aqua"}. The price holds until someone else trades.`
-                          : "Sell back to the market before the event closes, or hold to resolution."}
-                      </p>
-                    </>
-                  ) : p.status === "sold" ? null : (
+                  {p.status === "sold" ? null : (
                     <>
                       <button
                         className={
@@ -1170,9 +590,9 @@ export function LiveTrading({
                             : "Claim payout"}
                       </button>
                       <p className="fine">
-                        {p.status === "open" && p.legs.length > 1
-                          ? "Multi-event positions are held to resolution."
-                          : "Claims need every selected event resolved and this wallet to hold the NFT."}
+                        {p.status === "open"
+                          ? "You can claim once every event in this position resolves."
+                          : "Claiming sends the payout to the wallet holding this position."}
                       </p>
                     </>
                   )}
@@ -1211,13 +631,6 @@ export function LiveTrading({
             market={market}
             data={squadData}
             clients={clients}
-            send={send}
-            run={run}
-            busy={busy}
-            refresh={async () => {
-              await refreshSquads();
-              await load();
-            }}
             choose={(id: string) =>
               setEngine(
                 squadData?.engines.find(
@@ -1226,6 +639,13 @@ export function LiveTrading({
                 )?.id || id,
               )
             }
+            send={send}
+            run={run}
+            busy={busy}
+            refresh={async () => {
+              await refreshSquads();
+              await load();
+            }}
           />
           <Voting
             engine={engine}
@@ -1240,16 +660,6 @@ export function LiveTrading({
               if (wallet) await list(true);
             }}
           />
-          <EnsOutcomes
-            engine={engine}
-            market={market}
-            wallet={wallet}
-            clients={clients}
-            send={send}
-            run={run}
-            busy={busy}
-          />
-          <EnsPermissions wallet={wallet} provider={provider} parent={parent} />
           <Activity
             engine={engine}
             active={activeTab === "Squad" || joinMode}

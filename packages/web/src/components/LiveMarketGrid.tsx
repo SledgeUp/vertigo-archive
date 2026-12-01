@@ -53,16 +53,13 @@ function categoryOf(c: Card) {
 /**
  * The real markets on Sepolia: live Yes price, move since open, sparkline, trades and volume,
  * read straight from the engines (no backend needed). Most active first; filter by squad.
- * Clicking a card opens the market sheet; with `onBuy` (live mode) its Buy Yes / No switches the
- * trading slip to that squad and adds the leg.
+ * Clicking a card opens the read-only market sheet.
  */
 export function LiveMarketGrid({
   pools = LIVE_ENGINES,
-  onBuy,
   revision = 0,
 }: {
   pools?: { name: string; engine: Address }[];
-  onBuy?: (engine: Address, eventId: number, yes: boolean) => void;
   revision?: number;
 }) {
   const [refreshTick, setRefreshTick] = useState(0);
@@ -141,7 +138,7 @@ export function LiveMarketGrid({
   return (
     <section className="live-grid-section">
       <div className="events-heading">
-        <h2>Explore predictions</h2>
+        <h2>Markets</h2>
         <button
           className="secondary"
           disabled={loading}
@@ -327,20 +324,7 @@ export function LiveMarketGrid({
         </p>
       )}
 
-      {sheet && (
-        <EventSheet
-          target={{
-            ...sheet,
-            ...(sheet.kind === "live" && onBuy
-              ? {
-                  onBuy: (yes: boolean) =>
-                    onBuy(sheet.engine, sheet.eventId, yes),
-                }
-              : {}),
-          }}
-          onClose={() => setSheet(null)}
-        />
-      )}
+      {sheet && <EventSheet target={sheet} onClose={() => setSheet(null)} />}
     </section>
   );
 }

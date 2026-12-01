@@ -7,22 +7,20 @@ import { same, timeIst, usdc } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { Dashboard } from "./Dashboard";
 import { CreateEvents, ParlayBuilder, ResolvePanel } from "./Events";
-import { CreateSquad, MembersAndInvites } from "./Squads";
+import { MembersAndInvites } from "./Squads";
 import { SystemControls, Treasury } from "./System";
-import { VenuesPanel } from "./Venues";
 import { VotesPanel } from "./Votes";
 import { ActivityFeed, AddressLink, ConnectBar } from "./ui";
 
-const TABS = ["Command", "Venues", "Events & parlays", "Resolve", "Votes", "Squads & invites", "Treasury", "System"] as const;
+const TABS = ["Command", "Events & parlays", "Resolve", "Votes", "Squads & invites", "Treasury", "System"] as const;
 export type Tab = (typeof TABS)[number];
 
 const HEADINGS: Record<Tab, [string, string]> = {
   Command: ["Command", "Every engine on Sepolia: collateral, liabilities and open markets."],
-  Venues: ["Venues", "Choose where each engine trades: 1inch Aqua or Uniswap v4. The app follows automatically."],
   "Events & parlays": ["Events & parlays", "Define events with frozen criteria and publish parlay presets."],
   Resolve: ["Resolve", "Post final outcomes. Results are immutable once written."],
   Votes: ["Votes", "Squad resolution: proposal, challenge, vote and finalize."],
-  "Squads & invites": ["Squads & invites", "Create funded squads, manage members and signed invites."],
+  "Squads & invites": ["Squads & invites", "Manage squad members and signed invites."],
   Treasury: ["Treasury", "Mint test collateral, fund engines, withdraw excess above reserves."],
   System: ["System", "Gate, signer, engine registration and upgrades."],
 };
@@ -157,7 +155,6 @@ export function AdminConsole() {
           {tab === "Command" && (
             <Dashboard engines={engines} loading={loading && !engines.length} go={setTab} refresh={refresh} />
           )}
-          {tab === "Venues" && <VenuesPanel engines={engines} refresh={refresh} />}
           {tab === "Events & parlays" && (
             <div className="grid">
               <CreateEvents {...props} />
@@ -167,10 +164,7 @@ export function AdminConsole() {
           {tab === "Resolve" && <ResolvePanel {...props} />}
           {tab === "Votes" && <VotesPanel {...props} />}
           {tab === "Squads & invites" && (
-            <div className="grid">
-              <CreateSquad {...props} />
-              <MembersAndInvites {...props} />
-            </div>
+            <MembersAndInvites {...props} />
           )}
           {tab === "Treasury" && <Treasury {...props} />}
           {tab === "System" && <SystemControls {...props} />}
