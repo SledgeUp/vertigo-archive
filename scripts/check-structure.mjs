@@ -20,6 +20,7 @@ const packages = [
   "consumer-contracts",
   "consumer-api",
   "consumer-web",
+  "prediction-core",
 ];
 const names = new Set(packages.map((name) => `@vertigo/${name}`));
 for (const name of packages) {
@@ -51,7 +52,8 @@ for (const name of packages) {
   if (name === "api") assert.ok(!dependencies.includes("@vertigo/web"));
   if (name === "api-host") assert.ok(!dependencies.some((d) => d === "@vertigo/web" || d === "@vertigo/admin"));
   if (name === "lopmm-core") assert.equal(dependencies.length, 0);
-  if (name.startsWith("consumer-")) assert.ok(!dependencies.some((d) => d.startsWith("@vertigo/") && !d.startsWith("@vertigo/consumer-")), "Consumer imports legacy workspace dependency");
+  if (name.startsWith("consumer-")) assert.ok(!dependencies.some((d) => d.startsWith("@vertigo/") && !d.startsWith("@vertigo/consumer-") && d !== "@vertigo/prediction-core"), "Consumer imports legacy workspace dependency");
+  if (name === "prediction-core") assert.equal(dependencies.length, 0, "prediction-core must stay pure (no dependencies)");
 }
 for (const path of [
   "docs/VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md",
