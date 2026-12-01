@@ -1,5 +1,7 @@
 import {
   createConsumerApi,
+  economics,
+  overtimeVenue,
   postgres,
   type Database,
 } from "@vertigo/consumer-api";
@@ -10,6 +12,11 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 let runtimeDatabase: Promise<Database> | undefined;
+// Engineer A economics (sandbox credits): pools, competitions, ledger, resolution jobs.
+const econ = economics({
+  grantEpoch: Number(process.env.CONSUMER_GRANT_EPOCH ?? 1),
+  venue: overtimeVenue({ apiKey: process.env.OVERTIME_API_KEY }),
+});
 async function databaseForRequest() {
   const dsn = process.env.CONSUMER_DATABASE_URL;
   if (!dsn) return undefined;
@@ -65,6 +72,13 @@ async function handler(request: Request) {
     origin: configuredOrigin(),
     authenticate: verifiedIdentity,
     jobSecret: process.env.CONSUMER_JOB_SECRET,
+    // Sandbox only until the funded-release gate; testnet/live use their own adapters.
+    mountEconomics:
+      process.env.CONSUMER_ENVIRONMENT === "sandbox" ? econ.mount : undefined,
+    drainJobs:
+      database && process.env.CONSUMER_ENVIRONMENT === "sandbox"
+        ? () => econ.drain(database!)
+        : undefined,
   }).fetch(request);
 }
 export { handler as GET, handler as POST, handler as PATCH };
