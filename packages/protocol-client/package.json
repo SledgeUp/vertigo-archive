@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./aqua": "./src/aqua.ts",
+    "./core": "./src/core.ts",
     "./engine": "./src/engine.ts",
     "./abi": "./src/abi.ts",
     "./history": "./src/history.ts"

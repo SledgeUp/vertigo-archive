@@ -324,11 +324,11 @@ export function Voting({
           {v.phase === "open" && (
             <>
               <p>
-                Use Publish a result to sign and publish through ENS. The direct
-                proposer-only fallback is available after close.
+                After the event closes, the designated proposer submits the
+                outcome with an evidence link.
               </p>
               <details>
-                <summary>Direct proposal fallback</summary>
+                <summary>Propose the outcome</summary>
                 <label>
                   Result
                   <select

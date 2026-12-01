@@ -12,13 +12,40 @@ import {
   voteTransactions,
   lopmmEngineAbi,
   capacityGateAbi,
-} from "@vertigo/protocol-client/engine";
+} from "@vertigo/protocol-client/core";
 import { vertigoRegistryAbi } from "@vertigo/protocol-client/abi";
 import { VertigoError } from "@vertigo/interfaces";
-import { encodeOutcomeRecord } from "@vertigo/ens";
 import { randomUUID } from "node:crypto";
 import { LiveService, wire } from "./live";
 import type { Session } from "./auth";
+/**
+ * Validates a direct proposal and returns its canonical outcome payload. Copied from the legacy
+ * ENS helper package so direct proposals keep the same evidence rules without importing ENS code.
+ */
+export function encodeOutcomeRecord(record: {
+  engine: Address;
+  eventId: number;
+  outcome: "YES" | "NO";
+  evidence: string;
+}) {
+  if (
+    !isAddress(record.engine) ||
+    record.engine.toLowerCase() === zeroAddress ||
+    !Number.isInteger(record.eventId) ||
+    record.eventId < 0 ||
+    record.eventId > 7 ||
+    !["YES", "NO"].includes(record.outcome) ||
+    !/^(https:\/\/|ipfs:\/\/|ar:\/\/)[!-~]+$/.test(record.evidence) ||
+    /[;]/.test(record.evidence)
+  )
+    throw Error(
+      "Invalid outcome record. Use Yes/No and an ASCII evidence URI without semicolons.",
+    );
+  const payload = `v1;engine=${record.engine.toLowerCase()};event=${record.eventId};outcome=${record.outcome};evidence=${record.evidence}`;
+  if (payload.length > 256)
+    throw Error("Outcome record exceeds 256 ASCII bytes.");
+  return payload;
+}
 export function votingActions(v: any, wallet?: Address) {
   const active = v.supported && !v.info.resolved,
     now = Number(v.now),

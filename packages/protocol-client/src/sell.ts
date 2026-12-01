@@ -9,7 +9,7 @@ import {
   type PublicClient,
 } from 'viem';
 import { lopmmEngineAbi, lopmmEngineLensAbi, vertigoPositionsAbi } from './abi.js';
-import type { TransactionRequest } from './engine.js';
+import type { TransactionRequest } from './core.js';
 import { UNISWAP_SEPOLIA, V4_SWAP, type PoolKey } from './uniswap.js';
 
 /**

@@ -51,14 +51,12 @@ export class FixtureProvider implements ProtocolProvider {
         id: "mumbai",
         address: null,
         name: "Mumbai builders",
-        ensName: null,
         chainId: 31337,
       },
       {
         id: "public",
         address: null,
         name: "Public sandbox",
-        ensName: null,
         chainId: 31337,
       },
       ...(await this.store.list<Engine>("engine-definition")),
@@ -79,7 +77,6 @@ export class FixtureProvider implements ProtocolProvider {
         id,
         address: null,
         name: "Mumbai builders",
-        ensName: null,
         chainId: 31337,
       });
       await this.store.set("engine", id, {
